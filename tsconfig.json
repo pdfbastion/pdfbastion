@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "isolatedDeclarations": false,
+    "declaration": false
+  },
+  "include": ["*.ts", "*.js", "tooling/**/*.ts", "tooling/**/*.js"]
+}

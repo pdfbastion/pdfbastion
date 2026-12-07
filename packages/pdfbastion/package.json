@@ -1,0 +1,62 @@
+{
+  "name": "pdfbastion",
+  "version": "0.0.0",
+  "description": "The privacy-first PDF toolkit: merge, compress, sign, redact and sanitize PDFs in the browser or Node, without uploading a file.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "privacy",
+    "local",
+    "browser",
+    "merge",
+    "compress",
+    "redact",
+    "sign"
+  ],
+  "homepage": "https://github.com/pdfbastion/pdfbastion#readme",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/pdfbastion"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@pdfbastion/annotate": "workspace:*",
+    "@pdfbastion/core": "workspace:*",
+    "@pdfbastion/forms": "workspace:*",
+    "@pdfbastion/optimize": "workspace:*",
+    "@pdfbastion/secure": "workspace:*"
+  }
+}

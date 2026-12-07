@@ -1,0 +1,49 @@
+{
+  "name": "@pdfbastion/cli",
+  "version": "0.0.0",
+  "description": "Command-line interface for PDF Bastion: merge, split, compress, redact and run recipes locally.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "cli"
+  ],
+  "homepage": "https://github.com/pdfbastion/pdfbastion#readme",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

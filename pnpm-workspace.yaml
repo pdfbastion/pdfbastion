@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+# examples/* are NOT workspace members: they install the packages from `pnpm pack` tarballs (step 8).
+permissions:
+  tsdown:
+    skills: false
