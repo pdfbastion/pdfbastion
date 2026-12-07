@@ -99,7 +99,7 @@ export async function encodeImage(
   image: RgbaImage,
   format: ImageFormat,
   quality: number,
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
   if (format === 'webp' && (image.width > MAX_WEBP_SIDE || image.height > MAX_WEBP_SIDE)) {
     throw new PdfBastionError(
       'LIMIT_EXCEEDED',

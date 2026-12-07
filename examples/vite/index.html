@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Bastion with Vite</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>PDF Bastion with Vite</h1>
+      <p>Your files never leave this page: they are processed in a Web Worker, on this device.</p>
+      <label>
+        PDF files
+        <input id="files" type="file" accept="application/pdf" multiple />
+      </label>
+      <button id="merge" type="button" disabled>Merge and download</button>
+      <p id="status" role="status"></p>
+      <div id="pages" class="pages"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

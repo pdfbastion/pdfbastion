@@ -23,6 +23,7 @@ import { getConfig } from '../config.ts';
 import { isPdfBastionError, PdfBastionError } from '../errors.ts';
 import type { RenderCapableAdapter } from '../engines/pdfium/adapter.ts';
 import { colorSchema, pageSelectionSchema, parseRecipe } from '../recipe/schema.ts';
+import { exact } from './bytes.ts';
 import { readInput } from './read-input.ts';
 import {
   getOperation,
@@ -519,7 +520,9 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       const files: OutputFile[] = [];
       for (const part of outputs ?? []) {
         check();
-        const bytes = await guard(engine.save(part.doc, { ...saveOptions, incremental: false }));
+        const bytes = exact(
+          await guard(engine.save(part.doc, { ...saveOptions, incremental: false })),
+        );
         files.push({ name: `${part.name}.pdf`, bytes, mimeType: 'application/pdf' });
       }
       result = { kind: 'pdfs', files };
@@ -548,7 +551,7 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       const images = await guard(renderImages(renderer, doc, imageOptions ?? {}, check));
       result = { kind: 'images', images };
     } else {
-      result = { kind: 'pdf', bytes: await guard(engine.save(doc, saveOptions)) };
+      result = { kind: 'pdf', bytes: exact(await guard(engine.save(doc, saveOptions))) };
     }
     progress('save', units);
     return result;

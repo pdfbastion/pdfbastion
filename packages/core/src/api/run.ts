@@ -16,7 +16,7 @@ export interface RunRecipeOptions extends RunOptions {
 
 /** Result of `runRecipe`, discriminated by the recipe's `output.kind`. @public */
 export type RecipeResult =
-  | { readonly kind: 'pdf'; readonly bytes: Uint8Array }
+  | { readonly kind: 'pdf'; readonly bytes: Uint8Array<ArrayBuffer> }
   | { readonly kind: 'pdfs'; readonly files: readonly OutputFile[] }
   | { readonly kind: 'images'; readonly images: readonly RenderedPage[] }
   | { readonly kind: 'text'; readonly text: string | readonly TextRun[] }

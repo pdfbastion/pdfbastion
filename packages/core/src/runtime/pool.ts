@@ -53,10 +53,10 @@ type NodeWorkerConstructor = new (url: URL) => NodeWorker;
 
 function nodeWorkerUrl(): URL {
   // Built: dist/<chunk>.js sits next to dist/worker.js. From source (tests; Node strips types):
-  // src/runtime/pool.ts → src/worker.ts.
-  return import.meta.url.endsWith('.ts')
-    ? new URL('../worker.ts', import.meta.url)
-    : new URL('./worker.js', import.meta.url);
+  // src/runtime/pool.ts → src/worker.ts. The path is not a literal in `new URL('…',
+  // import.meta.url)`, which bundlers would copy into browser builds as an unused asset.
+  const file = import.meta.url.endsWith('.ts') ? '../worker.ts' : './worker.js';
+  return new URL(file, import.meta.url);
 }
 
 function nodeSpawner(WorkerClass: NodeWorkerConstructor): Spawner {

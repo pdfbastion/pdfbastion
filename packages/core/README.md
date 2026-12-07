@@ -146,8 +146,24 @@ package ships them in `dist/wasm/`.
 
 - **Node**: nothing to do; the files are read from the installed packages.
 - **Bundlers**: the engines load their file with `new URL('x.wasm', import.meta.url)`, which Vite,
-  webpack and Rollup emit as assets. With Vite, keep them out of dependency pre-bundling:
-  `optimizeDeps: { exclude: ['@embedpdf/pdfium', '@jsquash/png', '@jsquash/jpeg', '@jsquash/webp'] }`.
+  webpack and Rollup emit as assets. Next.js (Turbopack or webpack) needs no configuration. Vite
+  needs the settings below (checked with Vite 8, in `vite build` and in the dev server):
+
+  ```ts
+  // vite.config.ts
+  export default defineConfig({
+    optimizeDeps: {
+      // Keep the engines next to their WASM files.
+      exclude: ['@embedpdf/pdfium', '@jsquash/png', '@jsquash/jpeg', '@jsquash/webp'],
+      // pdf-lib is imported only by the worker, which the dev server does not scan, and it has a
+      // CommonJS dependency. Write 'pdfbastion > @pdfbastion/core > @cantoo/pdf-lib' when you
+      // install the `pdfbastion` package.
+      include: ['@pdfbastion/core > @cantoo/pdf-lib'],
+    },
+    worker: { format: 'es' }, // the worker loads its engines on demand
+  });
+  ```
+
 - **Self-hosting**: copy `dist/wasm/` to your server and set
   `configure({ wasm: { baseUrl: '/assets/pdfbastion/' } })`.
 - **Full control**: `configure({ wasm: { resolve: (asset) => urlOrBytes } })`, called with the

@@ -1,0 +1,55 @@
+[
+  {
+    "name": "App entry: the example's code and the PDF Bastion API (pipeline, recipes, worker pool)",
+    "path": "dist/assets/index-*.js",
+    "limit": "30 kB",
+    "gzip": true
+  },
+  {
+    "name": "Worker script, loaded on the first run",
+    "path": "dist/assets/worker-*.js",
+    "limit": "25 kB",
+    "gzip": true
+  },
+  {
+    "name": "pdf-lib engine chunk, loaded on the first page operation (two copies: worker and inline fallback; a page downloads one)",
+    "path": "dist/assets/pages-*.js",
+    "limit": "520 kB",
+    "gzip": true
+  },
+  {
+    "name": "Other chunks loaded on demand: PDFium glue, operations, render, image codecs (two copies each, as above)",
+    "path": [
+      "dist/assets/adapter-*.js",
+      "dist/assets/operations-*.js",
+      "dist/assets/render-*.js",
+      "dist/assets/codecs-*.js",
+      "dist/assets/limits-*.js",
+      "dist/assets/wasm-*.js",
+      "dist/assets/utils-*.js",
+      "dist/assets/encode-*.js",
+      "dist/assets/decode-*.js",
+      "dist/assets/webp_enc-*.js",
+      "dist/assets/webp_enc_simd-*.js"
+    ],
+    "limit": "165 kB",
+    "gzip": true
+  },
+  {
+    "name": "PDFium WASM, loaded by the worker on the first render",
+    "path": "dist/assets/pdfium-*.wasm",
+    "limit": "2.2 MB",
+    "gzip": true
+  },
+  {
+    "name": "Image codec WASM (PNG, JPEG, WebP), each loaded on first use",
+    "path": [
+      "dist/assets/squoosh_png_bg-*.wasm",
+      "dist/assets/mozjpeg_enc-*.wasm",
+      "dist/assets/webp_enc_simd-*.wasm",
+      "dist/assets/webp_dec-*.wasm"
+    ],
+    "limit": "350 kB",
+    "gzip": true
+  }
+]

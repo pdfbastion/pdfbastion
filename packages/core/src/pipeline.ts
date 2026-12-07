@@ -224,7 +224,7 @@ class Pipeline implements PdfPipeline {
     return this.compileFor({ kind: 'pdf' }, options?.includeSecrets === true);
   }
 
-  async save(options?: SaveOptions): Promise<Uint8Array> {
+  async save(options?: SaveOptions): Promise<Uint8Array<ArrayBuffer>> {
     const output = withOptions(
       'pdf',
       outputOptions(options, ['incremental', 'deterministic', 'keepJavaScript']),

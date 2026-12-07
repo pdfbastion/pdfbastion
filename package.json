@@ -19,7 +19,9 @@
     "changeset": "changeset",
     "changeset:status": "changeset status --since=origin/develop",
     "prepare": "husky",
-    "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md"
+    "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md",
+    "examples:pack": "node tooling/examples/pack.ts",
+    "examples:check": "node tooling/examples/check.ts"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",

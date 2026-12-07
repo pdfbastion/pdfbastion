@@ -12,6 +12,7 @@
 import type { WasmAsset } from '../api/config.ts';
 import { getConfig } from '../config.ts';
 import { PdfBastionError } from '../errors.ts';
+import { exact } from '../runtime/bytes.ts';
 
 function isNode(): boolean {
   const proc = (globalThis as { process?: { versions?: { node?: string } } }).process;
@@ -93,18 +94,6 @@ export async function wasmBytes(
       cause,
     });
   }
-}
-
-/** The bytes in a plain ArrayBuffer of their own (WASM and transfers refuse views). */
-function exact(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  if (
-    bytes.buffer instanceof ArrayBuffer &&
-    bytes.byteOffset === 0 &&
-    bytes.byteLength === bytes.buffer.byteLength
-  ) {
-    return bytes as Uint8Array<ArrayBuffer>;
-  }
-  return bytes.slice();
 }
 
 /** Compile WASM bytes. @internal */

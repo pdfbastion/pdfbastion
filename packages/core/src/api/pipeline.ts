@@ -166,7 +166,7 @@ export interface PdfPipeline {
   toRecipe(options?: ToRecipeOptions): Recipe;
 
   // terminal methods
-  save(options?: SaveOptions): Promise<Uint8Array>;
+  save(options?: SaveOptions): Promise<Uint8Array<ArrayBuffer>>;
   toImages(options?: ToImagesOptions): Promise<RenderedPage[]>;
   toText(options?: ToTextOptions & { readonly withPositions?: false }): Promise<string>;
   toText(options: ToTextOptions & { readonly withPositions: true }): Promise<TextRun[]>;
