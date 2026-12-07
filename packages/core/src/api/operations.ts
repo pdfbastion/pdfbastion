@@ -1,0 +1,413 @@
+/**
+ * Arguments of every pipeline operation planned up to milestone M3.
+ *
+ * Core declares all of them so the fluent API is fully typed out of the box; the plugin that
+ * implements an operation validates its arguments at run time (zod) and executes it. Running an
+ * operation whose plugin is not registered fails with `UNSUPPORTED_OPERATION`.
+ */
+import type { Anchor, Color, Margins, PageSize, Point, Points, Rect } from './geometry.ts';
+import type { BinaryInput, FontInput, ImageInput, PdfSource } from './inputs.ts';
+import type { PageNumber, PageSelection } from './pages.ts';
+import type { SecretRef } from './recipe.ts';
+
+/** A secret value (password) given directly, or as a reference resolved by `runRecipe`. @public */
+export type Secret = string | SecretRef;
+
+// ─── pages (core) ────────────────────────────────────────────────────────────────────────────
+
+/** @public */
+export interface MergeOptions {
+  /** Where to insert the other documents. Default: after the last page. */
+  readonly at?: 'start' | 'end' | { readonly after: PageNumber };
+  /** Keep the bookmarks of every document (nested under one entry per file). Default `true`. */
+  readonly bookmarks?: boolean;
+}
+
+/** How to cut a document into several PDFs. @public */
+export type SplitOptions =
+  | { readonly ranges: readonly PageSelection[] }
+  | { readonly every: number }
+  | { readonly maxBytes: number }
+  | { readonly byBookmarks: { readonly level?: number } };
+
+/** @public */
+export interface SplitNaming {
+  /**
+   * File name of each part, without extension. Placeholders: `{name}` (input file name when
+   * known, else `document`), `{index}` (1-based), `{from}`, `{to}`. Default `'{name}-{index}'`.
+   */
+  readonly fileName?: string;
+}
+
+/** Clockwise rotation added to the current rotation of each page. @public */
+export type RotationDegrees = 90 | 180 | 270 | -90 | -180 | -270;
+
+/** @public */
+export interface RotateOptions {
+  readonly pages?: PageSelection;
+  readonly degrees: RotationDegrees;
+}
+
+/** @public */
+export interface DuplicateOptions {
+  readonly pages: PageSelection;
+  /** How many copies to insert after each selected page. Default 1. */
+  readonly copies?: number;
+}
+
+/** @public */
+export interface InsertBlankOptions {
+  /** Insert after this page; `0` inserts before the first page. Default: after the last page. */
+  readonly after?: PageNumber;
+  /** Default 1. */
+  readonly count?: number;
+  /** Default: same size as the neighbouring page. */
+  readonly size?: PageSize;
+}
+
+/** @public */
+export interface CropOptions {
+  readonly pages?: PageSelection;
+  /** Area to keep, in displayed-page coordinates; or margins to cut from every side. */
+  readonly box: Rect | { readonly margins: Margins };
+}
+
+/** @public */
+export interface ResizeOptions {
+  readonly pages?: PageSelection;
+  readonly size: PageSize;
+  /** `'fit'` scales content to fit, keeping proportions (default); `'none'` only changes the box. */
+  readonly scale?: 'fit' | 'none';
+}
+
+/** Document information dictionary + XMP. `null` removes a field. @public */
+export interface MetadataPatch {
+  readonly title?: string | null;
+  readonly author?: string | null;
+  readonly subject?: string | null;
+  readonly keywords?: readonly string[] | null;
+  readonly creator?: string | null;
+  readonly producer?: string | null;
+  readonly creationDate?: Date | null;
+  readonly modificationDate?: Date | null;
+}
+
+// ─── create (core) ───────────────────────────────────────────────────────────────────────────
+
+/** @public */
+export interface FromImagesOptions {
+  /** `'image'` makes each page exactly the image size (default). */
+  readonly pageSize?: PageSize | 'image';
+  readonly orientation?: 'auto' | 'portrait' | 'landscape';
+  readonly margin?: Margins;
+  /** How the image fills the area inside the margins. Default `'contain'`. */
+  readonly fit?: 'contain' | 'cover' | 'stretch';
+}
+
+// ─── content (core) ──────────────────────────────────────────────────────────────────────────
+
+/** The 14 standard PDF fonts: no embedding, Latin-1 (WinAnsi) characters only. @public */
+export type StandardFont =
+  | 'Helvetica'
+  | 'Helvetica-Bold'
+  | 'Helvetica-Oblique'
+  | 'Helvetica-BoldOblique'
+  | 'Times-Roman'
+  | 'Times-Bold'
+  | 'Times-Italic'
+  | 'Times-BoldItalic'
+  | 'Courier'
+  | 'Courier-Bold'
+  | 'Courier-Oblique'
+  | 'Courier-BoldOblique'
+  | 'Symbol'
+  | 'ZapfDingbats';
+
+/** @public */
+export interface TextStyle {
+  /** Standard font name or font file to embed (subset). Default `'Helvetica'`. */
+  readonly font?: StandardFont | { readonly file: FontInput };
+  /** Default 12. */
+  readonly size?: Points;
+  /** Default `'#000000'`. */
+  readonly color?: Color;
+  /** 0–1. Default 1. */
+  readonly opacity?: number;
+}
+
+/** @public */
+export interface AddTextOptions extends TextStyle {
+  readonly text: string;
+  readonly pages?: PageSelection;
+  readonly at: Point;
+  /** Wrap inside this width. */
+  readonly maxWidth?: Points;
+  readonly lineHeight?: number;
+  readonly align?: 'left' | 'center' | 'right';
+  /** Degrees, counter-clockwise. */
+  readonly rotate?: number;
+}
+
+/** @public */
+export interface AddImageOptions {
+  readonly image: ImageInput;
+  readonly pages?: PageSelection;
+  /** `width`/`height` may be omitted to keep the image ratio. */
+  readonly at: Point & { readonly width?: Points; readonly height?: Points };
+  readonly opacity?: number;
+}
+
+/** @public */
+export type Shape =
+  | ({ readonly type: 'rectangle' } & Rect)
+  | ({ readonly type: 'ellipse' } & Rect)
+  | { readonly type: 'line'; readonly from: Point; readonly to: Point };
+
+/** @public */
+export interface AddShapeOptions {
+  readonly shape: Shape;
+  readonly pages?: PageSelection;
+  readonly stroke?: Color;
+  readonly strokeWidth?: Points;
+  readonly fill?: Color;
+  readonly opacity?: number;
+}
+
+/** @public */
+export type WatermarkOptions = (
+  ({ readonly text: string } & TextStyle) | { readonly image: ImageInput; readonly width?: Points }
+) & {
+  readonly pages?: PageSelection;
+  /** Default `'center'`. */
+  readonly position?: Anchor;
+  /** Degrees, counter-clockwise. Default 45 for text, 0 for images. */
+  readonly rotate?: number;
+  /** Default 0.3. */
+  readonly opacity?: number;
+  /** Draw behind the existing content. Default `false`. */
+  readonly behind?: boolean;
+};
+
+/** @public */
+export interface PageNumbersOptions extends TextStyle {
+  readonly pages?: PageSelection;
+  /** Placeholders `{page}`, `{total}`. Default `'{page}'`. */
+  readonly format?: string;
+  /** Default `'bottom'`. */
+  readonly position?: Anchor;
+  /** Number shown on the first selected page. Default: its real page number. */
+  readonly startAt?: number;
+  readonly margin?: Points;
+}
+
+/** @public */
+export interface HeaderFooterOptions extends TextStyle {
+  readonly pages?: PageSelection;
+  /** Placeholders `{page}`, `{total}`, `{date}`, `{title}`. */
+  readonly header?: { readonly left?: string; readonly center?: string; readonly right?: string };
+  readonly footer?: { readonly left?: string; readonly center?: string; readonly right?: string };
+  readonly margin?: Points;
+}
+
+/** @public */
+export interface AddLinkOptions {
+  readonly page: PageNumber;
+  readonly area: Rect;
+  /** External URI (stored in the PDF, never opened by the library) or internal page. */
+  readonly to: { readonly url: string } | { readonly page: PageNumber };
+}
+
+// ─── annotate (@pdfbastion/annotate) ─────────────────────────────────────────────────────────
+
+/** @public */
+export type AnnotationInput =
+  | {
+      readonly type: 'highlight' | 'underline' | 'strikeout';
+      readonly page: PageNumber;
+      readonly areas: readonly Rect[];
+      readonly color?: Color;
+      readonly note?: string;
+    }
+  | { readonly type: 'note'; readonly page: PageNumber; readonly at: Point; readonly text: string }
+  | ({
+      readonly type: 'freeText';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly text: string;
+    } & TextStyle)
+  | {
+      readonly type: 'ink';
+      readonly page: PageNumber;
+      readonly paths: readonly (readonly Point[])[];
+      readonly color?: Color;
+      readonly width?: Points;
+    }
+  | {
+      readonly type: 'stamp';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly image: ImageInput;
+    };
+
+/** @public */
+export interface AnnotationFilter {
+  readonly pages?: PageSelection;
+  readonly types?: readonly string[];
+  /** Ids from `PdfDocument.annotations.list()`. */
+  readonly ids?: readonly string[];
+}
+
+// ─── forms & sign (@pdfbastion/forms) ────────────────────────────────────────────────────────
+
+/** Value per field name: text, checkbox, radio/choice export value, or several choices. @public */
+export type FormValues = Readonly<Record<string, string | boolean | readonly string[]>>;
+
+/** @public */
+export interface FillFormOptions {
+  /** Unknown field names throw `FORM_FIELD_NOT_FOUND` unless `true`. Default `false`. */
+  readonly ignoreUnknownFields?: boolean;
+  /** Flatten the form after filling. Default `false`. */
+  readonly flatten?: boolean;
+}
+
+/** @public */
+export interface SignVisualOptions {
+  readonly signature: { readonly image: ImageInput } | ({ readonly text: string } & TextStyle);
+  readonly page: PageNumber | 'all' | 'last';
+  readonly area: Rect;
+  /** Add the date under the signature. Format: Intl date style. */
+  readonly date?: boolean | { readonly locale?: string; readonly style?: 'short' | 'long' };
+  /** Also add these initials on every other page. */
+  readonly initials?: { readonly text: string; readonly position?: Anchor } & TextStyle;
+}
+
+// ─── secure (@pdfbastion/secure) ─────────────────────────────────────────────────────────────
+
+/** @public */
+export interface Permissions {
+  readonly print?: boolean | 'low-resolution';
+  readonly copy?: boolean;
+  readonly modify?: boolean;
+  readonly annotate?: boolean;
+  readonly fillForms?: boolean;
+  readonly assemble?: boolean;
+  readonly accessibility?: boolean;
+}
+
+/** @public */
+export interface ProtectOptions {
+  /** Required to open the document. */
+  readonly userPassword?: Secret;
+  /** Required to change permissions. Default: a random password (permissions then fixed). */
+  readonly ownerPassword?: Secret;
+  readonly permissions?: Permissions;
+  /** Default `'aes-256'`. */
+  readonly algorithm?: 'aes-256' | 'aes-128';
+}
+
+/** Built-in personal-data detectors. @public */
+export type PiiDetector =
+  'email' | 'phone' | 'iban' | 'credit-card' | 'fr-nir' | 'fr-siret' | 'fr-siren' | 'date-of-birth';
+
+/** @public */
+export interface RedactOptions {
+  /** Areas to remove, per page. */
+  readonly areas?: readonly { readonly page: PageNumber; readonly rect: Rect }[];
+  /** Exact strings to remove wherever they appear. */
+  readonly text?: readonly string[];
+  /** Patterns to remove (JavaScript RegExp, serialized as source + flags in recipes). */
+  readonly patterns?: readonly RegExp[];
+  /** Personal data to detect and remove. */
+  readonly detect?: readonly PiiDetector[];
+  /** Fill color of the redaction boxes. Default `'#000000'`. */
+  readonly fill?: Color;
+  /** Text drawn in each box, e.g. `'[REDACTED]'`. */
+  readonly overlayText?: string;
+}
+
+/** What `sanitize()` removes. Every flag defaults to `true`. @public */
+export interface SanitizeOptions {
+  readonly metadata?: boolean;
+  readonly javascript?: boolean;
+  readonly embeddedFiles?: boolean;
+  readonly hiddenLayers?: boolean;
+  readonly formActions?: boolean;
+  readonly links?: boolean;
+  readonly thumbnails?: boolean;
+  readonly privateData?: boolean;
+}
+
+// ─── optimize (@pdfbastion/optimize) ─────────────────────────────────────────────────────────
+
+/** @public */
+export interface CompressOptions {
+  /** Preset. Default `'balanced'`. */
+  readonly level?: 'light' | 'balanced' | 'strong';
+  /** Downsample images above this resolution. Preset decides when omitted. */
+  readonly imageDpi?: number;
+  /** JPEG quality 1–100. Preset decides when omitted. */
+  readonly imageQuality?: number;
+}
+
+// ─── structure (core) ────────────────────────────────────────────────────────────────────────
+
+/** @public */
+export interface BookmarkInput {
+  readonly title: string;
+  readonly page: PageNumber;
+  readonly children?: readonly BookmarkInput[];
+}
+
+/** @public */
+export interface AttachmentInput {
+  readonly file: BinaryInput;
+  readonly name: string;
+  readonly description?: string;
+  readonly mimeType?: string;
+}
+
+/**
+ * Every operation and its arguments, keyed by recipe op name. Third-party plugins add theirs
+ * through declaration merging; core-provided names are reserved.
+ *
+ * @public
+ */
+export interface OperationArgs {
+  merge: { readonly inputs: readonly PdfSource[] } & MergeOptions;
+  split: SplitOptions & SplitNaming;
+  extract: { readonly pages: PageSelection };
+  removePages: { readonly pages: PageSelection };
+  reorder: { readonly order: readonly PageNumber[] };
+  rotate: RotateOptions;
+  duplicate: DuplicateOptions;
+  insertBlank: InsertBlankOptions;
+  crop: CropOptions;
+  resize: ResizeOptions;
+  setMetadata: MetadataPatch;
+  repair: Record<string, never>;
+  addText: AddTextOptions;
+  addImage: AddImageOptions;
+  addShape: AddShapeOptions;
+  watermark: WatermarkOptions;
+  pageNumbers: PageNumbersOptions;
+  headerFooter: HeaderFooterOptions;
+  addLink: AddLinkOptions;
+  setBookmarks: { readonly bookmarks: readonly BookmarkInput[] };
+  addAttachment: AttachmentInput;
+  removeAttachments: { readonly names?: readonly string[] };
+  addAnnotation: { readonly annotations: readonly AnnotationInput[] };
+  removeAnnotations: AnnotationFilter;
+  flattenAnnotations: { readonly pages?: PageSelection };
+  fillForm: { readonly values: FormValues } & FillFormOptions;
+  flattenForm: Record<string, never>;
+  signVisual: SignVisualOptions;
+  protect: ProtectOptions;
+  unlock: Record<string, never>;
+  redact: RedactOptions;
+  sanitize: SanitizeOptions;
+  compress: CompressOptions;
+  grayscale: { readonly pages?: PageSelection };
+}
+
+/** Name of a pipeline operation, as stored in recipes. @public */
+export type OpName = Extract<keyof OperationArgs, string>;
