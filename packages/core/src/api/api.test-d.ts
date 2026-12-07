@@ -43,7 +43,7 @@ export async function pipelineUsage(): Promise<void> {
     .compress({ level: 'balanced' })
     .protect({ userPassword: 'secret', permissions: { print: true, copy: false } })
     .save({ onProgress: (p) => p.percent, signal: controller.signal });
-  expectTypeOf(bytes).toEqualTypeOf<Uint8Array>();
+  expectTypeOf(bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
 
   // immutable pipelines can be branched
   const base = pdf(fileA).removePages('1-2, last');
@@ -75,13 +75,13 @@ export async function recipeUsage(): Promise<void> {
     inputs: { 'input-1': fileA, 'input-2': fileB },
     secrets: { userPassword: 'x' },
   });
-  if (result.kind === 'pdf') expectTypeOf(result.bytes).toEqualTypeOf<Uint8Array>();
+  if (result.kind === 'pdf') expectTypeOf(result.bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
   expectTypeOf(result).toEqualTypeOf<RecipeResult>();
 }
 
 export async function documentUsage(): Promise<void> {
   await using doc = await openDocument(fileA, { password: 'secret' });
   const page = await doc.getPage(1);
-  expectTypeOf((await page.render({ dpi: 144 })).bytes).toEqualTypeOf<Uint8Array>();
+  expectTypeOf((await page.render({ dpi: 144 })).bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
   expectTypeOf(await doc.search('invoice')).items.toHaveProperty('boxes');
 }

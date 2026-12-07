@@ -8,7 +8,7 @@ import type { Rect } from './geometry.ts';
 export interface OutputFile {
   /** File name with extension, e.g. `invoice-2.pdf`. */
   readonly name: string;
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
   readonly mimeType: string;
 }
 
@@ -18,7 +18,7 @@ export type ImageFormat = 'png' | 'jpeg' | 'webp';
 /** One rendered page. @public */
 export interface RenderedPage {
   readonly page: PageNumber;
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
   readonly mimeType: `image/${ImageFormat}`;
   /** Pixels. */
   readonly width: number;
