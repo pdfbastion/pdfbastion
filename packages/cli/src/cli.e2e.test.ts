@@ -58,7 +58,8 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-describe('pdfbastion (binary)', () => {
+// Each command is a new Node process: slower than unit tests, especially on CI runners.
+describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
   it('prints help and version', async () => {
     const help = await cli(['--help']);
     expect(help.code).toBe(0);
@@ -73,11 +74,13 @@ describe('pdfbastion (binary)', () => {
   });
 
   it('describes every corpus file', async () => {
-    for (const [name, file] of Object.entries(CORPUS)) {
-      const extra = file.password === undefined ? [] : ['--password', file.password];
-      const info = await infoOf(corpus(name), ...extra);
-      expect(info.pageCount, name).toBe(file.pageCount);
-    }
+    await Promise.all(
+      Object.entries(CORPUS).map(async ([name, file]) => {
+        const extra = file.password === undefined ? [] : ['--password', file.password];
+        const info = await infoOf(corpus(name), ...extra);
+        expect(info.pageCount, name).toBe(file.pageCount);
+      }),
+    );
     expect((await infoOf(corpus('javascript.pdf'))).hasJavaScript).toBe(true);
     expect((await infoOf(corpus('form.pdf'))).form).toEqual({ type: 'acroform', fieldCount: 2 });
     const encrypted = await infoOf(corpus('encrypted-aes256.pdf'), '--password', 'user');
