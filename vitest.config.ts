@@ -1,9 +1,40 @@
+import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'tooling/**/*.test.ts'],
-    environment: 'node',
     passWithNoTests: false,
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['packages/*/src/**/*.test.ts', 'tooling/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        // Engine capability spikes (step 3): real WASM engines, slower.
+        test: {
+          name: 'spikes',
+          include: ['spikes/*/src/**/*.spike.test.ts'],
+          exclude: ['**/browser/**'],
+          environment: 'node',
+          testTimeout: 60_000,
+        },
+      },
+      {
+        test: {
+          name: 'spikes-browser',
+          include: ['spikes/*/src/browser/**/*.spike.test.ts'],
+          testTimeout: 60_000,
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+    ],
   },
 });
