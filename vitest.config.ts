@@ -9,6 +9,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['packages/*/src/**/*.test.ts', 'tooling/**/*.test.ts'],
+          exclude: ['**/*.browser.test.ts'],
           environment: 'node',
         },
       },
@@ -20,6 +21,20 @@ export default defineConfig({
           exclude: ['**/browser/**'],
           environment: 'node',
           testTimeout: 60_000,
+        },
+      },
+      {
+        // Packages in a real browser, against their build output (`dist/`).
+        test: {
+          name: 'browser',
+          include: ['packages/*/src/**/*.browser.test.ts'],
+          testTimeout: 60_000,
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
         },
       },
       {

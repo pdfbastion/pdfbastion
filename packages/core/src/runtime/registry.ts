@@ -161,6 +161,11 @@ export function loadEngine(id: EngineId): Promise<EngineAdapter> {
   return pending;
 }
 
+/** Whether an operation is implemented by `@pdfbastion/core` itself (available in workers). @internal */
+export function isBuiltIn(definition: OperationDefinition): boolean {
+  return corePlugin.operations.includes(definition);
+}
+
 /** Operations that return several documents and must be the last step (`pdfs` output). @internal */
 export const MULTI_OUTPUT_OPS: ReadonlySet<OpName> = new Set<OpName>(['split']);
 
