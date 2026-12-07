@@ -1,0 +1,308 @@
+/**
+ * The fluent pipeline: an immutable list of steps, compiled to a recipe and executed by a
+ * terminal method.
+ */
+import type { OpenOptions, PdfInput, PdfSource } from './api/inputs.ts';
+import type {
+  AddImageOptions,
+  AddLinkOptions,
+  AddShapeOptions,
+  AddTextOptions,
+  AnnotationFilter,
+  AnnotationInput,
+  AttachmentInput,
+  BookmarkInput,
+  CompressOptions,
+  CropOptions,
+  DuplicateOptions,
+  FillFormOptions,
+  FormValues,
+  HeaderFooterOptions,
+  InsertBlankOptions,
+  MergeOptions,
+  MetadataPatch,
+  OperationArgs,
+  OpName,
+  PageNumbersOptions,
+  ProtectOptions,
+  RedactOptions,
+  ResizeOptions,
+  RotateOptions,
+  SanitizeOptions,
+  SignVisualOptions,
+  SplitNaming,
+  SplitOptions,
+  WatermarkOptions,
+} from './api/operations.ts';
+import type { PageNumber, PageSelection } from './api/pages.ts';
+import type {
+  ExtractImagesOptions,
+  PdfPipeline,
+  RunOptions,
+  SaveOptions,
+  SplitPipeline,
+  ToImagesOptions,
+  ToTextOptions,
+} from './api/pipeline.ts';
+import type { JsonValue, Recipe, RecipeOutput, ToRecipeOptions } from './api/recipe.ts';
+import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './api/results.ts';
+import type { RecipeResult, RunRecipeOptions } from './api/run.ts';
+import { PdfBastionError } from './errors.ts';
+import { compile, type LiveStep } from './recipe/compile.ts';
+import { execute } from './runtime/execute.ts';
+
+type Main = { readonly input: PdfInput; readonly options: OpenOptions };
+
+function runOptions(options: RunOptions | undefined): RunOptions {
+  const out: { -readonly [K in keyof RunOptions]: RunOptions[K] } = {};
+  if (options?.signal) out.signal = options.signal;
+  if (options?.onProgress) out.onProgress = options.onProgress;
+  if (options?.onWarning) out.onWarning = options.onWarning;
+  return out;
+}
+
+function outputOptions(
+  options: object | undefined,
+  keys: readonly string[],
+): { readonly [key: string]: JsonValue } | undefined {
+  if (!options) return undefined;
+  const out: Record<string, JsonValue> = {};
+  for (const key of keys) {
+    const value = (options as Record<string, unknown>)[key];
+    if (value !== undefined) out[key] = value as JsonValue;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function withOptions<K extends 'pdf' | 'pdfs' | 'images' | 'text'>(
+  kind: K,
+  options: { readonly [key: string]: JsonValue } | undefined,
+): RecipeOutput {
+  return options ? { kind, options } : { kind };
+}
+
+class Pipeline implements PdfPipeline {
+  readonly #main: Main;
+  readonly #steps: readonly LiveStep[];
+
+  constructor(main: Main, steps: readonly LiveStep[]) {
+    this.#main = main;
+    this.#steps = steps;
+  }
+
+  #with<K extends OpName>(op: K, args: unknown): Pipeline {
+    return new Pipeline(this.#main, [...this.#steps, { op, args }]);
+  }
+
+  async #run(output: RecipeOutput, options: RunOptions | undefined): Promise<RecipeResult> {
+    const { recipe, files, secrets } = compile(this.#main, this.#steps, output, false);
+    return execute(recipe, { ...runOptions(options), inputs: files, secrets });
+  }
+
+  /** @internal */
+  compileFor(output: RecipeOutput, includeSecrets: boolean): Recipe {
+    return compile(this.#main, this.#steps, output, includeSecrets).recipe;
+  }
+
+  /** @internal */
+  runFor(output: RecipeOutput, options: RunOptions | undefined): Promise<RecipeResult> {
+    return this.#run(output, options);
+  }
+
+  merge(inputs: readonly PdfSource[], options?: MergeOptions): PdfPipeline {
+    return this.#with('merge', { ...options, inputs });
+  }
+  split(options: SplitOptions & SplitNaming): SplitPipeline {
+    return new Split(this.#with('split', options));
+  }
+  extract(pages: PageSelection): PdfPipeline {
+    return this.#with('extract', { pages });
+  }
+  removePages(pages: PageSelection): PdfPipeline {
+    return this.#with('removePages', { pages });
+  }
+  reorder(order: readonly PageNumber[]): PdfPipeline {
+    return this.#with('reorder', { order });
+  }
+  rotate(options: RotateOptions): PdfPipeline {
+    return this.#with('rotate', options);
+  }
+  duplicate(options: DuplicateOptions): PdfPipeline {
+    return this.#with('duplicate', options);
+  }
+  insertBlank(options?: InsertBlankOptions): PdfPipeline {
+    return this.#with('insertBlank', options ?? {});
+  }
+  crop(options: CropOptions): PdfPipeline {
+    return this.#with('crop', options);
+  }
+  resize(options: ResizeOptions): PdfPipeline {
+    return this.#with('resize', options);
+  }
+  setMetadata(patch: MetadataPatch): PdfPipeline {
+    return this.#with('setMetadata', patch);
+  }
+  repair(): PdfPipeline {
+    return this.#with('repair', {});
+  }
+  addText(options: AddTextOptions): PdfPipeline {
+    return this.#with('addText', options);
+  }
+  addImage(options: AddImageOptions): PdfPipeline {
+    return this.#with('addImage', options);
+  }
+  addShape(options: AddShapeOptions): PdfPipeline {
+    return this.#with('addShape', options);
+  }
+  watermark(options: WatermarkOptions): PdfPipeline {
+    return this.#with('watermark', options);
+  }
+  pageNumbers(options?: PageNumbersOptions): PdfPipeline {
+    return this.#with('pageNumbers', options ?? {});
+  }
+  headerFooter(options: HeaderFooterOptions): PdfPipeline {
+    return this.#with('headerFooter', options);
+  }
+  addLink(options: AddLinkOptions): PdfPipeline {
+    return this.#with('addLink', options);
+  }
+  setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline {
+    return this.#with('setBookmarks', { bookmarks });
+  }
+  addAttachment(attachment: AttachmentInput): PdfPipeline {
+    return this.#with('addAttachment', attachment);
+  }
+  removeAttachments(names?: readonly string[]): PdfPipeline {
+    return this.#with('removeAttachments', names === undefined ? {} : { names });
+  }
+  addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline {
+    return this.#with('addAnnotation', { annotations });
+  }
+  removeAnnotations(filter?: AnnotationFilter): PdfPipeline {
+    return this.#with('removeAnnotations', filter ?? {});
+  }
+  flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline {
+    return this.#with('flattenAnnotations', options ?? {});
+  }
+  fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline {
+    return this.#with('fillForm', { ...options, values });
+  }
+  flattenForm(): PdfPipeline {
+    return this.#with('flattenForm', {});
+  }
+  signVisual(options: SignVisualOptions): PdfPipeline {
+    return this.#with('signVisual', options);
+  }
+  protect(options: ProtectOptions): PdfPipeline {
+    return this.#with('protect', options);
+  }
+  unlock(): PdfPipeline {
+    return this.#with('unlock', {});
+  }
+  redact(options: RedactOptions): PdfPipeline {
+    return this.#with('redact', options);
+  }
+  sanitize(options?: SanitizeOptions): PdfPipeline {
+    return this.#with('sanitize', options ?? {});
+  }
+  compress(options?: CompressOptions): PdfPipeline {
+    return this.#with('compress', options ?? {});
+  }
+  grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline {
+    return this.#with('grayscale', options ?? {});
+  }
+  op<K extends OpName>(name: K, args: OperationArgs[K]): PdfPipeline {
+    if (typeof name !== 'string' || (name as string) === '') {
+      throw new PdfBastionError('INVALID_ARGUMENT', 'op() needs an operation name.');
+    }
+    return this.#with(name, args);
+  }
+
+  toRecipe(options?: ToRecipeOptions): Recipe {
+    return this.compileFor({ kind: 'pdf' }, options?.includeSecrets === true);
+  }
+
+  async save(options?: SaveOptions): Promise<Uint8Array> {
+    const output = withOptions(
+      'pdf',
+      outputOptions(options, ['incremental', 'deterministic', 'keepJavaScript']),
+    );
+    const result = await this.#run(output, options);
+    if (result.kind !== 'pdf') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    return result.bytes;
+  }
+
+  async toImages(options?: ToImagesOptions): Promise<RenderedPage[]> {
+    const output = withOptions(
+      'images',
+      outputOptions(options, ['pages', 'format', 'dpi', 'quality', 'background']),
+    );
+    const result = await this.#run(output, options);
+    if (result.kind !== 'images') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    return [...result.images];
+  }
+
+  toText(options?: ToTextOptions & { readonly withPositions?: false }): Promise<string>;
+  toText(options: ToTextOptions & { readonly withPositions: true }): Promise<TextRun[]>;
+  async toText(
+    options?: ToTextOptions & { readonly withPositions?: boolean },
+  ): Promise<string | TextRun[]> {
+    const output = withOptions('text', outputOptions(options, ['pages', 'withPositions']));
+    const result = await this.#run(output, options);
+    if (result.kind !== 'text') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    return typeof result.text === 'string' ? result.text : [...result.text];
+  }
+
+  extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {
+    return Promise.reject(
+      new PdfBastionError(
+        'UNSUPPORTED_OPERATION',
+        'extractImages() needs the PDFium engine, which this version of @pdfbastion/core does not include yet.',
+        { details: { op: 'extractImages', pages: options?.pages ?? 'all' } },
+      ),
+    );
+  }
+
+  async info(options?: RunOptions): Promise<DocumentInfo> {
+    const result = await this.#run({ kind: 'info' }, options);
+    if (result.kind !== 'info') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    return result.info;
+  }
+}
+
+class Split implements SplitPipeline {
+  readonly #pipeline: Pipeline;
+
+  constructor(pipeline: Pipeline) {
+    this.#pipeline = pipeline;
+  }
+
+  async saveAll(options?: RunOptions): Promise<OutputFile[]> {
+    const result = await this.#pipeline.runFor({ kind: 'pdfs' }, options);
+    if (result.kind !== 'pdfs') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    return [...result.files];
+  }
+
+  toRecipe(options?: ToRecipeOptions): Recipe {
+    return this.#pipeline.compileFor({ kind: 'pdfs' }, options?.includeSecrets === true);
+  }
+}
+
+/**
+ * Start a pipeline from a PDF. Nothing is read until a terminal method (`save`, `saveAll`,
+ * `info`…) runs.
+ *
+ * @public
+ */
+export function pdf(input: PdfInput, options: OpenOptions = {}): PdfPipeline {
+  return new Pipeline({ input, options }, []);
+}
+
+/**
+ * Validate then execute a recipe.
+ *
+ * @public
+ */
+export function runRecipe(recipe: Recipe, options: RunRecipeOptions): Promise<RecipeResult> {
+  return execute(recipe, options);
+}

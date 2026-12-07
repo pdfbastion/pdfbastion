@@ -29,6 +29,11 @@ export type InputKind = 'pdf' | 'image' | 'font' | 'file';
 export interface RecipeInput {
   readonly id: string;
   readonly kind: InputKind;
+  /**
+   * Password of an encrypted input: a secret reference resolved by `runRecipe`, or the clear
+   * value when the recipe was built with `toRecipe({ includeSecrets: true })`.
+   */
+  readonly password?: SecretRef | string;
 }
 
 /** @public */

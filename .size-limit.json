@@ -1,0 +1,18 @@
+[
+  {
+    "name": "@pdfbastion/core entry (ESM, dependencies excluded)",
+    "path": "packages/core/dist/index.js",
+    "limit": "30 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core pdf-lib engine chunks, loaded on first use (dependencies excluded)",
+    "path": [
+      "packages/core/dist/adapter-*.js",
+      "packages/core/dist/operations-*.js",
+      "packages/core/dist/pages-*.js"
+    ],
+    "limit": "20 kB",
+    "gzip": true
+  }
+]

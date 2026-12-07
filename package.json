@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "size": "size-limit",
     "typecheck": "turbo run typecheck && tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -24,6 +25,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@size-limit/file": "14.3.0",
     "@types/node": "26.6.11",
     "@vitest/browser-playwright": "5.1.2",
     "eslint": "10.16.0",
@@ -33,6 +35,7 @@
     "lint-staged": "17.7.0",
     "playwright": "1.65.2",
     "prettier": "3.10.2",
+    "size-limit": "14.3.0",
     "tsdown": "0.23.8",
     "turbo": "2.11.14",
     "typescript": "6.0.3",
