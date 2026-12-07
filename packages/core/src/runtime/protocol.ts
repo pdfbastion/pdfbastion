@@ -18,9 +18,35 @@ export interface RunMessage {
   readonly names: Readonly<Record<string, string>>;
   readonly secrets: Readonly<Record<string, string>>;
   readonly limits: { readonly maxPages: number; readonly maxInputBytes: number };
+  readonly wasm: WasmSettings;
   readonly progress: boolean;
   readonly warnings: boolean;
 }
+
+/**
+ * The calling thread's `wasm` configuration, as a worker can receive it: `resolve` is a function,
+ * so the worker asks for each asset with a `wasm` message instead.
+ *
+ * @internal
+ */
+export interface WasmSettings {
+  /** Absolute URL. */
+  readonly baseUrl?: string;
+  readonly resolve: boolean;
+}
+
+/** Answer to a worker's `wasm` request: the asset's bytes or absolute URL. @internal */
+export interface WasmReply {
+  readonly type: 'wasm';
+  readonly id: number;
+  readonly asset: string;
+  readonly bytes?: Uint8Array;
+  readonly url?: string;
+  readonly error?: SerializedError;
+}
+
+/** @internal */
+export type ToWorkerMessage = RunMessage | WasmReply;
 
 /** @internal */
 export interface SerializedError {
@@ -34,6 +60,7 @@ export type WorkerMessage =
   | { readonly type: 'ready' }
   | { readonly type: 'progress'; readonly id: number; readonly progress: Progress }
   | { readonly type: 'warning'; readonly id: number; readonly warning: PdfBastionWarning }
+  | { readonly type: 'wasm'; readonly id: number; readonly asset: string }
   | { readonly type: 'result'; readonly id: number; readonly result: RecipeResult }
   | { readonly type: 'error'; readonly id: number; readonly error: SerializedError };
 

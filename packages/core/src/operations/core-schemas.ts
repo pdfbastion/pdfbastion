@@ -5,8 +5,10 @@ import * as z from 'zod/mini';
 
 import {
   inputRefSchema,
+  type JsonMargins,
   type JsonPageSelection,
   type JsonPageSize,
+  marginsSchema,
   pageNumberSchema,
   pageSelectionSchema,
   pageSizeSchema,
@@ -18,6 +20,13 @@ type NullableText = Opt<string | null>;
 
 /** Validated arguments of the core operations (recipe/JSON form). @internal */
 export interface CoreArgsMap {
+  fromImages: {
+    images: { $input: string }[];
+    pageSize?: Opt<JsonPageSize | 'image'>;
+    orientation?: Opt<'auto' | 'portrait' | 'landscape'>;
+    margin?: Opt<JsonMargins>;
+    fit?: Opt<'contain' | 'cover' | 'stretch'>;
+  };
   merge: {
     inputs: { $input: string }[];
     at?: Opt<'start' | 'end' | { after: number }>;
@@ -54,6 +63,13 @@ const nullableText = z.optional(z.nullable(z.string()));
 
 /** @internal */
 export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<CoreArgsMap[K]> } = {
+  fromImages: z.strictObject({
+    images: z.array(inputRefSchema).check(z.minLength(1), z.maxLength(5000)),
+    pageSize: z.optional(z.union([pageSizeSchema, z.literal('image')])),
+    orientation: z.optional(z.enum(['auto', 'portrait', 'landscape'])),
+    margin: z.optional(marginsSchema),
+    fit: z.optional(z.enum(['contain', 'cover', 'stretch'])),
+  }),
   merge: z.strictObject({
     inputs: z.array(inputRefSchema).check(z.minLength(1)),
     at: z.optional(

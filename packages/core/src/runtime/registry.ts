@@ -169,4 +169,7 @@ export function isBuiltIn(definition: OperationDefinition): boolean {
 /** Operations that return several documents and must be the last step (`pdfs` output). @internal */
 export const MULTI_OUTPUT_OPS: ReadonlySet<OpName> = new Set<OpName>(['split']);
 
+/** Operations that start a pipeline from other files instead of a PDF (first step only). @internal */
+export const SOURCE_OPS: ReadonlySet<OpName> = new Set<OpName>(['fromImages']);
+
 register(corePlugin);

@@ -6,7 +6,7 @@ import type { Recipe } from '../api/recipe.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
 import { abortError, execute, planRecipe, timeoutError, type ExecuteOptions } from './execute.ts';
-import { transferable } from './protocol.ts';
+import { transferable, type WasmSettings } from './protocol.ts';
 import { detectSpawner, WorkerPool, WorkersUnavailableError } from './pool.ts';
 import { readInput } from './read-input.ts';
 import { isBuiltIn } from './registry.ts';
@@ -23,6 +23,32 @@ function getPool(): Promise<WorkerPool | undefined> {
       : undefined,
   );
   return pool;
+}
+
+/** A URL made absolute against this page, so a worker resolves it the same way. */
+function absolute(url: string | URL): string {
+  const base = (globalThis as { location?: { href?: string } }).location?.href;
+  try {
+    return new URL(String(url), base).href;
+  } catch {
+    return String(url); // Node file path: read as is
+  }
+}
+
+function wasmSettings(): WasmSettings {
+  const { baseUrl, resolve } = getConfig().wasm;
+  return {
+    ...(baseUrl === undefined ? {} : { baseUrl: absolute(baseUrl) }),
+    resolve: resolve !== undefined,
+  };
+}
+
+/** Answer a worker's request for a WASM asset with this thread's `wasm.resolve`. */
+async function resolveWasm(asset: string): Promise<{ bytes?: Uint8Array; url?: string }> {
+  const resolve = getConfig().wasm.resolve;
+  if (!resolve) return {};
+  const located = await resolve(asset);
+  return located instanceof Uint8Array ? { bytes: located } : { url: absolute(located) };
 }
 
 /** Pool counters, `undefined` before the first worker run (tests, diagnostics). @internal */
@@ -89,12 +115,14 @@ export async function run(recipe: Recipe, options: ExecuteOptions): Promise<Reci
         names,
         secrets,
         limits: { maxPages: config.limits.maxPages, maxInputBytes: config.limits.maxInputBytes },
+        wasm: wasmSettings(),
         progress: onProgress !== undefined,
         warnings: options.onWarning !== undefined,
       },
       transfer: transferable(fresh),
       onProgress,
       onWarning: options.onWarning,
+      resolveWasm,
       signal: options.signal,
       timeout:
         timeoutMs === undefined

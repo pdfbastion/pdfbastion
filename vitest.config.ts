@@ -1,6 +1,8 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+const WASM_PACKAGES = ['@embedpdf/pdfium', '@jsquash/png', '@jsquash/jpeg', '@jsquash/webp'];
+
 export default defineConfig({
   test: {
     passWithNoTests: false,
@@ -25,6 +27,9 @@ export default defineConfig({
       },
       {
         // Packages in a real browser, against their build output (`dist/`).
+        // Engines load their WASM with `new URL('x.wasm', import.meta.url)`: Vite must serve them
+        // from their package, not pre-bundle them (the same setting applications need).
+        optimizeDeps: { exclude: WASM_PACKAGES },
         test: {
           name: 'browser',
           include: ['packages/*/src/**/*.browser.test.ts'],
@@ -33,7 +38,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             provider: playwright(),
-            instances: [{ browser: 'chromium' }],
+            instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
           },
         },
       },

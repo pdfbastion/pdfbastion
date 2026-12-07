@@ -4,5 +4,12 @@
  *
  * @packageDocumentation
  */
-export { encryptedPdf, loadPdf, pageLabels, samplePdf } from './pdfs.ts';
+export {
+  encryptedPdf,
+  loadPdf,
+  pageLabels,
+  renderTestPdf,
+  samplePdf,
+  withExifOrientation,
+} from './pdfs.ts';
 export type { SamplePdfOptions } from './pdfs.ts';

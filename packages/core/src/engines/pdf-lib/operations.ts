@@ -21,22 +21,15 @@ import type {
 import { PdfBastionError } from '../../errors.ts';
 import type { CoreArgs, CoreOp } from '../../operations/core-schemas.ts';
 import { pageIndex, resolvePages } from '../../runtime/pages.ts';
+import { pageSizePoints } from '../page-sizes.ts';
 import type { PdfLibDocument } from './document.ts';
 import { normalizedRotation } from './info.ts';
 import { arrayOf, dictOf, name, nameOf } from './objects.ts';
 import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } from './outline.ts';
+import { fromImages } from './from-images.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
 
 type Context = OperationContext<PdfLibDocument>;
-
-const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
-  A3: [841.89, 1190.55],
-  A4: [595.28, 841.89],
-  A5: [419.53, 595.28],
-  Letter: [612, 792],
-  Legal: [612, 1008],
-  Tabloid: [792, 1224],
-};
 
 function implementation<K extends CoreOp>(
   run: (
@@ -363,11 +356,8 @@ const insertBlank = implementation<'insertBlank'>((ctx, args) => {
   if (args.size === undefined) {
     const neighbour = pages[Math.max(0, at - 1)];
     size = neighbour ? displayedSize(neighbour) : [595.28, 841.89];
-  } else if (typeof args.size === 'string') {
-    const named = PAGE_SIZES[args.size];
-    size = named ? [named[0], named[1]] : [595.28, 841.89];
   } else {
-    size = [args.size.width, args.size.height];
+    size = pageSizePoints(args.size);
   }
   for (let i = 0; i < (args.count ?? 1); i += 1) pdf.insertPage(at + i, size);
   return Promise.resolve();
@@ -421,6 +411,7 @@ const setMetadata = implementation<'setMetadata'>((ctx, args) => {
 
 /** @internal */
 export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
+  fromImages: implementation<'fromImages'>(fromImages),
   merge,
   split,
   extract,

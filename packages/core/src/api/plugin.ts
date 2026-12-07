@@ -42,6 +42,8 @@ export interface EngineAdapter<D = unknown> {
   /** Whether the document was encrypted when opened. */
   wasEncrypted(doc: D): boolean;
   close(doc: D): void | Promise<void>;
+  /** A new empty document, for operations that start a pipeline (`fromImages`). */
+  create?(): Promise<D>;
 }
 
 /** Context given to an operation implementation. @beta */
@@ -55,6 +57,8 @@ export interface OperationContext<D = unknown> {
   openInput(ref: InputRef): Promise<D>;
   /** File name (without extension) of an input when known. */
   inputName(ref: InputRef): string | undefined;
+  /** Bytes of a recipe input (images, fonts, attachments). */
+  readInput(ref: InputRef): Promise<Uint8Array>;
   readonly signal: AbortSignal;
   readonly warn: (code: string, message: string, page?: number) => void;
 }

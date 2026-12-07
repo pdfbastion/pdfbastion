@@ -7,11 +7,17 @@ import type { Progress } from '../api/pipeline.ts';
 import type { PdfBastionWarning } from '../api/results.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { PdfBastionError } from '../errors.ts';
-import { deserializeError, type RunMessage, type WorkerMessage } from './protocol.ts';
+import {
+  deserializeError,
+  serializeError,
+  type RunMessage,
+  type ToWorkerMessage,
+  type WorkerMessage,
+} from './protocol.ts';
 
 /** A started worker, whatever the platform. @internal */
 export interface WorkerHandle {
-  post(message: RunMessage, transfer: ArrayBuffer[]): void;
+  post(message: ToWorkerMessage, transfer: ArrayBuffer[]): void;
   terminate(): void;
   /** Node: let the process exit while the worker is idle. */
   idle(isIdle: boolean): void;
@@ -143,6 +149,10 @@ export interface JobRequest {
   readonly transfer: ArrayBuffer[];
   readonly onProgress?: ((progress: Progress) => void) | undefined;
   readonly onWarning?: ((warning: PdfBastionWarning) => void) | undefined;
+  /** Locate a WASM asset the worker asked for (`wasm.resolve` on this thread). */
+  readonly resolveWasm?:
+    | ((asset: string) => Promise<{ readonly bytes?: Uint8Array; readonly url?: string }>)
+    | undefined;
   readonly signal?: AbortSignal | undefined;
   /** Rejects with this error (and terminates the worker) after `timeoutMs`. */
   readonly timeout?: { readonly ms: number; readonly error: () => Error } | undefined;
@@ -358,6 +368,9 @@ export class WorkerPool {
       case 'warning':
         job.onWarning?.(message.warning);
         return;
+      case 'wasm':
+        this.#answerWasm(slot, job, message.asset);
+        return;
       case 'result':
         this.#settle(job, () => {
           job.resolve(message.result);
@@ -371,6 +384,37 @@ export class WorkerPool {
         this.#release(slot);
         return;
     }
+  }
+
+  #answerWasm(slot: Slot, job: Job, asset: string): void {
+    const reply = (
+      answer: Omit<ToWorkerMessage & { type: 'wasm' }, 'type' | 'id' | 'asset'>,
+    ): void => {
+      if (slot.job !== job) return; // the job ended meanwhile
+      try {
+        slot.handle.post({ type: 'wasm', id: job.id, asset, ...answer }, []);
+      } catch (cause) {
+        this.#fail(
+          job,
+          new PdfBastionError('WORKER_FAILED', 'Could not send a WASM asset to a worker.', {
+            cause,
+          }),
+          true,
+        );
+      }
+    };
+    if (!job.resolveWasm) {
+      reply({ error: serializeError(new PdfBastionError('INTERNAL', 'No WASM resolver.')) });
+      return;
+    }
+    job.resolveWasm(asset).then(
+      (located) => {
+        reply(located);
+      },
+      (error: unknown) => {
+        reply({ error: serializeError(error) });
+      },
+    );
   }
 
   /** Reject a job; a running job's worker is terminated (that is what frees its memory). */

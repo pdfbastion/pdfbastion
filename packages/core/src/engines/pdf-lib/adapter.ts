@@ -117,5 +117,11 @@ export const pdfLibAdapter: InfoCapableAdapter<PdfLibDocument> = {
   close: () => {
     // pdf-lib documents are plain JavaScript objects: nothing to free.
   },
+  create: async () => ({
+    pdf: await PDFDocument.create({ updateMetadata: false }),
+    encryption: null,
+    incremental: false,
+    modificationDateSet: false,
+  }),
   info: documentInfo,
 };

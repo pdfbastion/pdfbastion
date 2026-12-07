@@ -373,6 +373,7 @@ export interface AttachmentInput {
  * @public
  */
 export interface OperationArgs {
+  fromImages: { readonly images: readonly ImageInput[] } & FromImagesOptions;
   merge: { readonly inputs: readonly PdfSource[] } & MergeOptions;
   split: SplitOptions & SplitNaming;
   extract: { readonly pages: PageSelection };

@@ -2,7 +2,7 @@
  * The fluent pipeline: an immutable list of steps, compiled to a recipe and executed by a
  * terminal method.
  */
-import type { OpenOptions, PdfInput, PdfSource } from './api/inputs.ts';
+import type { ImageInput, OpenOptions, PdfInput, PdfSource } from './api/inputs.ts';
 import type {
   AddImageOptions,
   AddLinkOptions,
@@ -17,6 +17,7 @@ import type {
   DuplicateOptions,
   FillFormOptions,
   FormValues,
+  FromImagesOptions,
   HeaderFooterOptions,
   InsertBlankOptions,
   MergeOptions,
@@ -51,7 +52,8 @@ import { PdfBastionError } from './errors.ts';
 import { compile, type LiveStep } from './recipe/compile.ts';
 import { run } from './runtime/run.ts';
 
-type Main = { readonly input: PdfInput; readonly options: OpenOptions };
+/** The PDF given to `pdf()`; `undefined` for pipelines started by `fromImages()`. */
+type Main = { readonly input: PdfInput; readonly options: OpenOptions } | undefined;
 
 function runOptions(options: RunOptions | undefined): RunOptions {
   const out: { -readonly [K in keyof RunOptions]: RunOptions[K] } = {};
@@ -296,6 +298,22 @@ class Split implements SplitPipeline {
  */
 export function pdf(input: PdfInput, options: OpenOptions = {}): PdfPipeline {
   return new Pipeline({ input, options }, []);
+}
+
+/**
+ * Start a pipeline from images (JPEG, PNG, WebP), one page each. Nothing is read until a
+ * terminal method runs.
+ *
+ * @public
+ */
+export function fromImages(
+  images: readonly ImageInput[],
+  options: FromImagesOptions = {},
+): PdfPipeline {
+  if (!Array.isArray(images) || images.length === 0) {
+    throw new PdfBastionError('INVALID_ARGUMENT', 'fromImages() needs at least one image.');
+  }
+  return new Pipeline(undefined, [{ op: 'fromImages', args: { ...options, images } }]);
 }
 
 /**

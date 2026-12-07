@@ -6,7 +6,7 @@
  */
 export { configure } from './config.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
-export { pdf, runRecipe } from './pipeline.ts';
+export { fromImages, pdf, runRecipe } from './pipeline.ts';
 export { use } from './runtime/registry.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
 

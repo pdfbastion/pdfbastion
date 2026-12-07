@@ -4,11 +4,14 @@
  */
 import type { PDFRef } from '@cantoo/pdf-lib';
 import {
+  degrees,
   PDFDocument,
+  type PDFPage,
   PDFHexString,
   PDFName,
   PDFNumber,
   PDFString,
+  rgb,
   StandardFonts,
   type PDFDict,
 } from '@cantoo/pdf-lib';
@@ -128,4 +131,99 @@ export function loadPdf(bytes: Uint8Array, password?: string): Promise<PDFDocume
     updateMetadata: false,
     ...(password === undefined ? {} : { password }),
   });
+}
+
+/**
+ * Pages for render tests: overlapping opaque and translucent shapes, text, a rotated page and a
+ * cropped page with a filled form field. Small pages, so golden images stay a few kB.
+ */
+export async function renderTestPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  doc.setCreationDate(FIXED_DATE);
+  doc.setModificationDate(FIXED_DATE);
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  const draw = (page: PDFPage, dx = 0, dy = 0): void => {
+    page.drawRectangle({
+      x: dx + 10,
+      y: dy + 10,
+      width: 90,
+      height: 60,
+      color: rgb(0.9, 0.1, 0.1),
+    });
+    page.drawRectangle({
+      x: dx + 60,
+      y: dy + 40,
+      width: 90,
+      height: 60,
+      color: rgb(0.1, 0.2, 0.9),
+      opacity: 0.5,
+    });
+    page.drawCircle({ x: dx + 160, y: dy + 30, size: 20, color: rgb(0.1, 0.7, 0.2) });
+    page.drawLine({
+      start: { x: dx + 10, y: dy + 140 },
+      end: { x: dx + 190, y: dy + 110 },
+      thickness: 3,
+      color: rgb(0, 0, 0),
+    });
+    page.drawText('Bastion 42', { x: dx + 20, y: dy + 115, size: 18, font, color: rgb(0, 0, 0) });
+  };
+  draw(doc.addPage([200, 150]));
+  const rotated = doc.addPage([200, 150]);
+  draw(rotated);
+  rotated.setRotation(degrees(90));
+  const cropped = doc.addPage([300, 300]);
+  draw(cropped, 50, 50);
+  cropped.setCropBox(40, 40, 220, 170);
+  const field = doc.getForm().createTextField('name');
+  field.setText('Field');
+  field.addToPage(cropped, { x: 150, y: 175, width: 100, height: 30, font });
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: true });
+}
+
+/**
+ * Copy of a JPEG with an EXIF APP1 segment holding only an orientation tag (1–8), as cameras and
+ * phones write it.
+ */
+export function withExifOrientation(
+  jpeg: Uint8Array,
+  orientation: number,
+): Uint8Array<ArrayBuffer> {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new TypeError('Not a JPEG file');
+  // "Exif\0\0", big-endian TIFF header, IFD0 with one SHORT entry (0x0112), no next IFD.
+  const tiff = [
+    0x4d,
+    0x4d,
+    0x00,
+    0x2a,
+    0x00,
+    0x00,
+    0x00,
+    0x08,
+    0x00,
+    0x01,
+    0x01,
+    0x12,
+    0x00,
+    0x03,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x00,
+    orientation,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+  ];
+  const payload = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00, ...tiff];
+  const length = payload.length + 2;
+  const segment = [0xff, 0xe1, length >> 8, length & 0xff, ...payload];
+  const out = new Uint8Array(jpeg.length + segment.length);
+  out.set(jpeg.subarray(0, 2));
+  out.set(segment, 2);
+  out.set(jpeg.subarray(2), 2 + segment.length);
+  return out;
 }
