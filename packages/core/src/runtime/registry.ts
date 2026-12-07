@@ -1,0 +1,167 @@
+/**
+ * Plugin registry: which plugin implements which operation, and the engines they bring.
+ */
+import type { OpName } from '../api/operations.ts';
+import type {
+  EngineAdapter,
+  EngineId,
+  OperationDefinition,
+  OperationImplementation,
+  PdfBastionPlugin,
+} from '../api/plugin.ts';
+import { PdfBastionError } from '../errors.ts';
+import { corePlugin } from '../operations/core-plugin.ts';
+
+interface Registered {
+  readonly definition: OperationDefinition;
+  readonly plugin: PdfBastionPlugin;
+}
+
+const operations = new Map<string, Registered>();
+const engineLoaders = new Map<EngineId, () => Promise<EngineAdapter>>();
+const engines = new Map<EngineId, Promise<EngineAdapter>>();
+const implementations = new Map<OperationDefinition, Promise<OperationImplementation>>();
+const plugins = new Map<string, PdfBastionPlugin>();
+
+/** Package that implements each official operation, for `UNSUPPORTED_OPERATION` messages. */
+const PACKAGE_HINTS: Readonly<Record<string, string>> = {
+  addAnnotation: '@pdfbastion/annotate',
+  removeAnnotations: '@pdfbastion/annotate',
+  flattenAnnotations: '@pdfbastion/annotate',
+  fillForm: '@pdfbastion/forms',
+  flattenForm: '@pdfbastion/forms',
+  signVisual: '@pdfbastion/forms',
+  protect: '@pdfbastion/secure',
+  unlock: '@pdfbastion/secure',
+  redact: '@pdfbastion/secure',
+  sanitize: '@pdfbastion/secure',
+  compress: '@pdfbastion/optimize',
+  grayscale: '@pdfbastion/optimize',
+};
+
+function isPlugin(value: unknown): value is PdfBastionPlugin {
+  if (typeof value !== 'object' || value === null) return false;
+  const p = value as Partial<PdfBastionPlugin>;
+  return (
+    typeof p.name === 'string' &&
+    typeof p.version === 'string' &&
+    Array.isArray(p.operations) &&
+    p.operations.every(
+      (d: Partial<OperationDefinition>) =>
+        typeof d.op === 'string' &&
+        typeof d.engine === 'string' &&
+        typeof d.parse === 'function' &&
+        typeof d.load === 'function',
+    )
+  );
+}
+
+function register(plugin: PdfBastionPlugin): void {
+  const known = plugins.get(plugin.name);
+  if (known) {
+    if (known === plugin || known.version === plugin.version) return;
+    throw new PdfBastionError(
+      'INVALID_ARGUMENT',
+      `Plugin "${plugin.name}" is already registered with version ${known.version}; cannot also register ${plugin.version}.`,
+      { details: { plugin: plugin.name } },
+    );
+  }
+  for (const definition of plugin.operations) {
+    const existing = operations.get(definition.op);
+    if (existing) {
+      throw new PdfBastionError(
+        'INVALID_ARGUMENT',
+        `Operation "${definition.op}" is already implemented by "${existing.plugin.name}"; "${plugin.name}" cannot replace it.`,
+        { details: { op: definition.op, plugin: plugin.name, registeredBy: existing.plugin.name } },
+      );
+    }
+  }
+  plugins.set(plugin.name, plugin);
+  for (const definition of plugin.operations) operations.set(definition.op, { definition, plugin });
+  for (const [id, loader] of Object.entries(plugin.engines ?? {}) as [
+    EngineId,
+    () => Promise<EngineAdapter>,
+  ][]) {
+    if (!engineLoaders.has(id)) engineLoaders.set(id, loader);
+  }
+}
+
+/**
+ * Register plugins. Registering the same plugin (name and version) again is a no-op; a plugin
+ * that implements an operation another plugin already implements throws `INVALID_ARGUMENT`.
+ *
+ * @public
+ */
+export function use(...list: readonly PdfBastionPlugin[]): void {
+  for (const plugin of list) {
+    if (!isPlugin(plugin)) {
+      throw new PdfBastionError('INVALID_ARGUMENT', 'use() expects PDF Bastion plugins.');
+    }
+  }
+  for (const plugin of list) register(plugin);
+}
+
+/** @internal */
+export function getOperation(op: string): OperationDefinition {
+  const found = operations.get(op);
+  if (found) return found.definition;
+  const hint = PACKAGE_HINTS[op];
+  throw new PdfBastionError(
+    'UNSUPPORTED_OPERATION',
+    hint
+      ? `Operation "${op}" is provided by ${hint}: install it and call use() with its plugin, or use the all-in-one "pdfbastion" package.`
+      : `Operation "${op}" is not available: no registered plugin implements it.`,
+    { details: hint ? { op, package: hint } : { op } },
+  );
+}
+
+/** @internal */
+export function loadImplementation(
+  definition: OperationDefinition,
+): Promise<OperationImplementation> {
+  let pending = implementations.get(definition);
+  if (!pending) {
+    pending = definition.load().catch((cause: unknown) => {
+      implementations.delete(definition);
+      throw new PdfBastionError('ENGINE_LOAD_FAILED', `Cannot load operation "${definition.op}".`, {
+        details: { op: definition.op },
+        cause,
+      });
+    });
+    implementations.set(definition, pending);
+  }
+  return pending;
+}
+
+/** @internal */
+export function loadEngine(id: EngineId): Promise<EngineAdapter> {
+  let pending = engines.get(id);
+  if (!pending) {
+    const loader = engineLoaders.get(id);
+    if (!loader) {
+      return Promise.reject(
+        new PdfBastionError(
+          'UNSUPPORTED_OPERATION',
+          `No registered plugin provides the "${id}" engine.`,
+          {
+            details: { engine: id },
+          },
+        ),
+      );
+    }
+    pending = loader().catch((cause: unknown) => {
+      engines.delete(id);
+      throw new PdfBastionError('ENGINE_LOAD_FAILED', `Cannot load the "${id}" engine.`, {
+        details: { engine: id },
+        cause,
+      });
+    });
+    engines.set(id, pending);
+  }
+  return pending;
+}
+
+/** Operations that return several documents and must be the last step (`pdfs` output). @internal */
+export const MULTI_OUTPUT_OPS: ReadonlySet<OpName> = new Set<OpName>(['split']);
+
+register(corePlugin);

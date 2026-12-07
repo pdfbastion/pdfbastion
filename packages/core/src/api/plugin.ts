@@ -1,22 +1,94 @@
 /**
- * Plugins (spec §8.1): `@pdfbastion/forms`, `annotate`, `secure`, `optimize` register the
- * operations they implement. The all-in-one `pdfbastion` package registers all of them.
+ * Plugins (spec §8.1, ADR 0001 §7): core declares every operation; a plugin brings the
+ * implementations (and the engines they need). `@pdfbastion/core` registers its own operations;
+ * the all-in-one `pdfbastion` package registers every official plugin.
  *
- * The plugin *authoring* contract (how an operation runs on an engine) is defined with the
- * engine adapters in step 4 and stays `@beta` until then.
+ * The authoring contract below is `@beta`: it may change before 1.0 without a major release.
  */
 import type { OpName } from './operations.ts';
+import type { InputRef } from './recipe.ts';
 
-/** Engines an operation can run on (spec §6). @public */
+/** Engines an operation can run on (spec §6, ADR 0002). @public */
 export type EngineId = 'pdfium' | 'pdf-lib' | 'qpdf' | 'image' | 'js';
+
+/** @beta */
+export interface EngineOpenOptions {
+  readonly password?: string;
+  /** The document will be saved as an incremental update of these bytes. */
+  readonly incremental?: boolean;
+}
+
+/** @beta */
+export interface EngineSaveOptions {
+  /** No generated dates or ids: the same input and steps give the same bytes. */
+  readonly deterministic: boolean;
+  /** Keep document JavaScript; stripped otherwise. */
+  readonly keepJavaScript: boolean;
+  /** Append an incremental update (the document was opened with `incremental`). */
+  readonly incremental: boolean;
+}
+
+/**
+ * One PDF engine. `D` is the engine's document handle.
+ *
+ * @beta
+ */
+export interface EngineAdapter<D = unknown> {
+  readonly id: EngineId;
+  /** Throws `PASSWORD_REQUIRED`, `WRONG_PASSWORD` or `CORRUPT_FILE`. */
+  open(bytes: Uint8Array, options: EngineOpenOptions): Promise<D>;
+  save(doc: D, options: EngineSaveOptions): Promise<Uint8Array>;
+  pageCount(doc: D): number;
+  /** Whether the document was encrypted when opened. */
+  wasEncrypted(doc: D): boolean;
+  close(doc: D): void | Promise<void>;
+}
+
+/** Context given to an operation implementation. @beta */
+export interface OperationContext<D = unknown> {
+  readonly engine: EngineAdapter<D>;
+  /** The current document. */
+  readonly doc: D;
+  /** File name (without extension) of the main input when known. */
+  readonly name: string | undefined;
+  /** Open another recipe input with this engine (passwords resolved). Closed after the run. */
+  openInput(ref: InputRef): Promise<D>;
+  /** File name (without extension) of an input when known. */
+  inputName(ref: InputRef): string | undefined;
+  readonly signal: AbortSignal;
+  readonly warn: (code: string, message: string, page?: number) => void;
+}
+
+/** A named output document produced by a multi-output operation (`split`). @beta */
+export interface OperationOutput<D = unknown> {
+  readonly name: string;
+  readonly doc: D;
+}
+
+/** @beta */
+export interface OperationImplementation<D = unknown> {
+  /** Mutates `ctx.doc`, or returns several documents (only allowed as the last step). */
+  run(ctx: OperationContext<D>, args: unknown): Promise<void | readonly OperationOutput<D>[]>;
+}
+
+/** @beta */
+export interface OperationDefinition {
+  readonly op: OpName;
+  readonly engine: EngineId;
+  /** Validate and normalize the recipe arguments; throw on invalid input. */
+  readonly parse: (args: unknown) => unknown;
+  /** Loaded lazily, the first time the operation runs. */
+  readonly load: () => Promise<OperationImplementation>;
+}
 
 /** @beta */
 export interface PdfBastionPlugin {
   /** npm package name, e.g. `@pdfbastion/secure`. */
   readonly name: string;
   readonly version: string;
-  /** Operations implemented by this plugin. */
-  readonly operations: readonly OpName[];
+  readonly operations: readonly OperationDefinition[];
+  /** Engines this plugin provides, loaded lazily. */
+  readonly engines?: Readonly<Partial<Record<EngineId, () => Promise<EngineAdapter>>>>;
 }
 
 /** `use(...plugins)`: register plugins. Registering the same plugin twice is a no-op. @public */

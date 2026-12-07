@@ -2,12 +2,12 @@
  * Core of PDF Bastion: pipeline, recipes, planner, workers, errors and page, render and create
  * operations.
  *
- * Step 2 (ADR 0001) defines the public types; the runtime functions (`pdf`, `fromImages`,
- * `openDocument`, `runRecipe`, `configure`, `use`) are implemented from step 4 on.
- *
  * @packageDocumentation
  */
+export { configure } from './config.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
+export { pdf, runRecipe } from './pipeline.ts';
+export { use } from './runtime/registry.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
 
 export type { BastionConfig, ConfigureFunction, WasmAsset } from './api/config.ts';
@@ -53,7 +53,18 @@ export type {
   ToImagesOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
-export type { EngineId, PdfBastionPlugin, UseFunction } from './api/plugin.ts';
+export type {
+  EngineAdapter,
+  EngineId,
+  EngineOpenOptions,
+  EngineSaveOptions,
+  OperationContext,
+  OperationDefinition,
+  OperationImplementation,
+  OperationOutput,
+  PdfBastionPlugin,
+  UseFunction,
+} from './api/plugin.ts';
 export type {
   InputKind,
   InputRef,

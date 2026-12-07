@@ -1,0 +1,438 @@
+/**
+ * Inline executor: validates a recipe, opens its inputs and runs each step on its engine.
+ *
+ * Every terminal method compiles its pipeline to a recipe and runs it here, so a pipeline and
+ * its `toRecipe()` always behave the same.
+ */
+import * as z from 'zod/mini';
+
+import type { BinaryInput } from '../api/inputs.ts';
+import type { OpName } from '../api/operations.ts';
+import type { Progress, RunOptions } from '../api/pipeline.ts';
+import type {
+  EngineAdapter,
+  EngineId,
+  OperationContext,
+  OperationDefinition,
+  OperationOutput,
+} from '../api/plugin.ts';
+import type { InputRef, JsonValue, Recipe, RecipeInput } from '../api/recipe.ts';
+import type { DocumentInfo, OutputFile } from '../api/results.ts';
+import type { RecipeResult } from '../api/run.ts';
+import { getConfig } from '../config.ts';
+import { isPdfBastionError, PdfBastionError } from '../errors.ts';
+import { parseRecipe } from '../recipe/schema.ts';
+import { readInput } from './read-input.ts';
+import { getOperation, loadEngine, loadImplementation, MULTI_OUTPUT_OPS } from './registry.ts';
+
+/** Adapters may also describe a document; used for the `info` output. @internal */
+export interface InfoCapableAdapter<D> extends EngineAdapter<D> {
+  info(doc: D, bytes: Uint8Array): DocumentInfo;
+}
+
+function hasInfo<D>(engine: EngineAdapter<D>): engine is InfoCapableAdapter<D> {
+  return typeof (engine as Partial<InfoCapableAdapter<D>>).info === 'function';
+}
+
+interface ExecuteOptions extends RunOptions {
+  readonly inputs: Readonly<Record<string, BinaryInput>>;
+  readonly secrets?: Readonly<Record<string, string>>;
+}
+
+const pdfOutputOptions = z.strictObject({
+  incremental: z.optional(z.boolean()),
+  deterministic: z.optional(z.boolean()),
+  keepJavaScript: z.optional(z.boolean()),
+});
+const pdfsOutputOptions = z.strictObject({
+  deterministic: z.optional(z.boolean()),
+  keepJavaScript: z.optional(z.boolean()),
+});
+
+function outputOptions<T>(schema: z.core.$ZodType<T>, value: unknown): T {
+  const result = z.safeParse(schema, value ?? {});
+  if (!result.success) {
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      `Invalid output options: ${z.prettifyError(result.error)}`,
+    );
+  }
+  return result.data;
+}
+
+function isRef<K extends '$input' | '$secret'>(value: unknown, key: K): value is Record<K, string> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    typeof (value as Record<string, unknown>)[key] === 'string'
+  );
+}
+
+/** Replace `$secret` references by their values and check `$input` references. */
+function resolveArgs(
+  value: JsonValue,
+  secrets: Readonly<Record<string, string>>,
+  inputIds: ReadonlySet<string>,
+  path: string,
+): JsonValue {
+  if (Array.isArray(value)) {
+    return (value as readonly JsonValue[]).map((v, i) =>
+      resolveArgs(v, secrets, inputIds, `${path}[${i}]`),
+    );
+  }
+  if (typeof value !== 'object' || value === null) return value;
+  if (isRef(value, '$secret')) return secretValue(value.$secret, secrets, path);
+  if (isRef(value, '$input')) {
+    if (!inputIds.has(value.$input)) {
+      throw new PdfBastionError('INVALID_RECIPE', `${path}: unknown input "${value.$input}".`, {
+        details: { path, input: value.$input },
+      });
+    }
+    return value;
+  }
+  const out: Record<string, JsonValue> = {};
+  for (const [k, v] of Object.entries(value))
+    out[k] = resolveArgs(v, secrets, inputIds, `${path}.${k}`);
+  return out;
+}
+
+function secretValue(
+  name: string,
+  secrets: Readonly<Record<string, string>>,
+  path: string,
+): string {
+  const value = Object.hasOwn(secrets, name) ? secrets[name] : undefined;
+  if (typeof value !== 'string') {
+    throw new PdfBastionError('INVALID_ARGUMENT', `${path}: secret "${name}" was not provided.`, {
+      details: { path, secret: name },
+    });
+  }
+  return value;
+}
+
+function inputPassword(
+  input: RecipeInput,
+  secrets: Readonly<Record<string, string>>,
+): string | undefined {
+  if (input.password === undefined) return undefined;
+  if (typeof input.password === 'string') return input.password;
+  return secretValue(input.password.$secret, secrets, `inputs.${input.id}.password`);
+}
+
+function abortError(): PdfBastionError {
+  return new PdfBastionError('ABORTED', 'The run was aborted.');
+}
+
+function wrap(error: unknown, op: string | undefined): PdfBastionError {
+  if (isPdfBastionError(error)) return error;
+  return new PdfBastionError(
+    'INTERNAL',
+    op ? `Operation "${op}" failed unexpectedly.` : 'Unexpected failure.',
+    { details: op ? { op } : {}, cause: error },
+  );
+}
+
+interface PlannedStep {
+  readonly op: string;
+  readonly definition: OperationDefinition;
+  readonly args: unknown;
+}
+
+/** @internal */
+export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
+  const config = getConfig();
+  const recipe = parseRecipe(recipeValue);
+  const secrets = options.secrets ?? {};
+  const inputIds = new Set(recipe.inputs.map((i) => i.id));
+  const main = recipe.inputs[0];
+  if (!main || main.kind !== 'pdf') {
+    throw new PdfBastionError('INVALID_RECIPE', 'The first recipe input must be the main PDF.');
+  }
+  for (const input of recipe.inputs) {
+    if (!Object.hasOwn(options.inputs, input.id)) {
+      throw new PdfBastionError(
+        'INVALID_ARGUMENT',
+        `Missing bytes for recipe input "${input.id}".`,
+        {
+          details: { input: input.id },
+        },
+      );
+    }
+  }
+
+  // Plan: every operation must be registered and its arguments valid before anything is read.
+  const steps: PlannedStep[] = recipe.steps.map((step, index) => {
+    const definition = getOperation(step.op);
+    const resolved = resolveArgs(step.args, secrets, inputIds, `steps[${index}].args`);
+    return { op: step.op, definition, args: definition.parse(resolved) };
+  });
+  steps.forEach((step, index) => {
+    if (MULTI_OUTPUT_OPS.has(step.definition.op) && index !== steps.length - 1) {
+      throw new PdfBastionError('INVALID_RECIPE', `"${step.op}" must be the last step.`, {
+        details: { op: step.op, step: index },
+      });
+    }
+  });
+  const last = steps.at(-1);
+  const multi = last !== undefined && MULTI_OUTPUT_OPS.has(last.definition.op);
+  if (multi !== (recipe.output.kind === 'pdfs')) {
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      multi
+        ? `A recipe ending with "${last.op}" must have output kind "pdfs".`
+        : 'Output kind "pdfs" needs a recipe ending with "split".',
+    );
+  }
+  const output = recipe.output;
+  if (output.kind === 'images' || output.kind === 'text') {
+    throw new PdfBastionError(
+      'UNSUPPORTED_OPERATION',
+      `The "${output.kind}" output needs the PDFium engine, which this version of @pdfbastion/core does not include yet.`,
+      { details: { output: output.kind } },
+    );
+  }
+  const pdfOptions =
+    output.kind === 'pdf'
+      ? outputOptions(pdfOutputOptions, output.options)
+      : output.kind === 'pdfs'
+        ? outputOptions(pdfsOutputOptions, output.options)
+        : {};
+  const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
+  const saveOptions = {
+    deterministic: pdfOptions.deterministic === true,
+    keepJavaScript: pdfOptions.keepJavaScript === true,
+    incremental,
+  };
+
+  // Abort and timeout.
+  const controller = new AbortController();
+  const onAbort = (): void => {
+    const reason: unknown = options.signal?.reason;
+    controller.abort(isPdfBastionError(reason) ? reason : abortError());
+  };
+  if (options.signal?.aborted) throw abortError();
+  options.signal?.addEventListener('abort', onAbort, { once: true });
+  const timer =
+    config.limits.timeoutMs === undefined
+      ? undefined
+      : setTimeout(() => {
+          controller.abort(
+            new PdfBastionError(
+              'LIMIT_EXCEEDED',
+              `The run took longer than limits.timeoutMs (${config.limits.timeoutMs} ms).`,
+              {
+                details: { limit: 'timeoutMs', max: config.limits.timeoutMs },
+              },
+            ),
+          );
+        }, config.limits.timeoutMs);
+  const signal = controller.signal;
+  const reason = (): Error => (signal.reason instanceof Error ? signal.reason : abortError());
+  const check = (): void => {
+    if (signal.aborted) throw reason();
+  };
+  const guard = <T>(promise: Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      if (signal.aborted) {
+        reject(reason());
+        return;
+      }
+      const stop = (): void => {
+        reject(reason());
+      };
+      signal.addEventListener('abort', stop, { once: true });
+      promise.then(
+        (value) => {
+          signal.removeEventListener('abort', stop);
+          resolve(value);
+        },
+        (error: unknown) => {
+          signal.removeEventListener('abort', stop);
+          reject(error instanceof Error ? error : new Error(String(error)));
+        },
+      );
+    });
+
+  // Progress: load + one unit per step + save.
+  const units = steps.length + 2;
+  let lastPercent = 0;
+  const progress = (stage: Progress['stage'], done: number, step = -1, op?: string): void => {
+    if (!options.onProgress) return;
+    const percent = Math.max(lastPercent, Math.min(100, Math.round((done / units) * 100)));
+    lastPercent = percent;
+    const event: { -readonly [K in keyof Progress]: Progress[K] } = {
+      percent,
+      step,
+      stepCount: steps.length,
+      stage,
+    };
+    if (op !== undefined) event.op = op as OpName;
+    options.onProgress(event);
+  };
+  const warn = (code: string, message: string, page?: number): void => {
+    options.onWarning?.(page === undefined ? { code, message } : { code, message, page });
+  };
+
+  const opened: { engine: EngineAdapter; doc: unknown }[] = [];
+  const names = new Map<string, string | undefined>();
+  const bytesCache = new Map<string, Uint8Array>();
+  const readBytes = async (id: string): Promise<Uint8Array> => {
+    const cached = bytesCache.get(id);
+    if (cached) return cached;
+    const source = options.inputs[id];
+    if (source === undefined)
+      throw new PdfBastionError('INVALID_ARGUMENT', `Missing bytes for recipe input "${id}".`);
+    const read = await guard(readInput(source, config.limits.maxInputBytes));
+    bytesCache.set(id, read.bytes);
+    names.set(id, read.name);
+    return read.bytes;
+  };
+  const open = async (
+    engine: EngineAdapter,
+    bytes: Uint8Array,
+    password: string | undefined,
+    forIncremental: boolean,
+  ): Promise<unknown> => {
+    const doc = await guard(
+      engine.open(bytes, {
+        ...(password === undefined ? {} : { password }),
+        ...(forIncremental ? { incremental: true } : {}),
+      }),
+    );
+    opened.push({ engine, doc });
+    const pages = engine.pageCount(doc);
+    if (pages > config.limits.maxPages) {
+      throw new PdfBastionError(
+        'LIMIT_EXCEEDED',
+        `Document has ${pages} pages, above limits.maxPages (${config.limits.maxPages}).`,
+        {
+          details: { limit: 'maxPages', pages, max: config.limits.maxPages },
+        },
+      );
+    }
+    return doc;
+  };
+
+  let current: string | undefined;
+  try {
+    progress('load', 0);
+    const mainBytes = await readBytes(main.id);
+    check();
+
+    const firstEngine: EngineId = steps[0]?.definition.engine ?? 'pdf-lib';
+    let engine = await guard(loadEngine(firstEngine));
+    progress('open', 1);
+    let doc = await open(engine, mainBytes, inputPassword(main, secrets), incremental);
+    const encrypted = engine.wasEncrypted(doc);
+    if (
+      encrypted &&
+      output.kind !== 'info' &&
+      !steps.some((s) => s.op === 'unlock' || s.op === 'protect')
+    ) {
+      throw new PdfBastionError(
+        'INVALID_ARGUMENT',
+        'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
+      );
+    }
+
+    let outputs: readonly OperationOutput[] | undefined;
+    for (const [index, step] of steps.entries()) {
+      check();
+      current = step.op;
+      progress('run', index + 1, index, step.op);
+      if (step.definition.engine !== engine.id) {
+        const bytes = await guard(
+          engine.save(doc, { deterministic: true, keepJavaScript: true, incremental }),
+        );
+        engine = await guard(loadEngine(step.definition.engine));
+        doc = await open(engine, bytes, undefined, incremental);
+      }
+      const implementation = await guard(loadImplementation(step.definition));
+      const activeEngine = engine;
+      const context: OperationContext = {
+        engine: activeEngine,
+        doc,
+        name: names.get(main.id),
+        signal,
+        warn,
+        openInput: async (ref: InputRef) => {
+          const input = recipe.inputs.find((i) => i.id === ref.$input);
+          if (!input) throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+          return open(
+            activeEngine,
+            await readBytes(input.id),
+            inputPassword(input, secrets),
+            false,
+          );
+        },
+        inputName: (ref: InputRef) => names.get(ref.$input),
+      };
+      const result = await guard(implementation.run(context, step.args));
+      if (result) {
+        if (!MULTI_OUTPUT_OPS.has(step.definition.op)) {
+          throw new PdfBastionError(
+            'INTERNAL',
+            `Operation "${step.op}" returned documents but is not a multi-output operation.`,
+          );
+        }
+        outputs = result;
+        for (const part of result) opened.push({ engine, doc: part.doc });
+      } else {
+        const pages = engine.pageCount(doc);
+        if (pages > config.limits.maxPages) {
+          throw new PdfBastionError(
+            'LIMIT_EXCEEDED',
+            `Document has ${pages} pages, above limits.maxPages (${config.limits.maxPages}).`,
+            {
+              details: { limit: 'maxPages', pages, max: config.limits.maxPages },
+            },
+          );
+        }
+      }
+    }
+    current = undefined;
+    check();
+    progress('save', steps.length + 1);
+
+    let result: RecipeResult;
+    if (output.kind === 'pdfs') {
+      const files: OutputFile[] = [];
+      for (const part of outputs ?? []) {
+        check();
+        const bytes = await guard(engine.save(part.doc, { ...saveOptions, incremental: false }));
+        files.push({ name: `${part.name}.pdf`, bytes, mimeType: 'application/pdf' });
+      }
+      result = { kind: 'pdfs', files };
+    } else if (output.kind === 'info') {
+      if (!hasInfo(engine)) {
+        throw new PdfBastionError(
+          'UNSUPPORTED_OPERATION',
+          `The "${engine.id}" engine cannot describe documents.`,
+        );
+      }
+      const bytes =
+        steps.length === 0
+          ? mainBytes
+          : await guard(engine.save(doc, { ...saveOptions, incremental: false }));
+      result = { kind: 'info', info: engine.info(doc, bytes) };
+    } else {
+      result = { kind: 'pdf', bytes: await guard(engine.save(doc, saveOptions)) };
+    }
+    progress('save', units);
+    return result;
+  } catch (error) {
+    throw wrap(error, current);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onAbort);
+    for (const { engine, doc } of opened.reverse()) {
+      try {
+        await engine.close(doc);
+      } catch {
+        // Closing only frees memory; a failure there must not hide the run's own result.
+      }
+    }
+  }
+}
