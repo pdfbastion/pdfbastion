@@ -1,0 +1,20 @@
+{
+  "name": "pdfbastion-example-node",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "start": "node index.js",
+    "start:cjs": "node index.cjs",
+    "cli": "pdfbastion info out/merged.pdf",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pdfbastion/cli": "file:../.tarballs/pdfbastion-cli.tgz",
+    "pdfbastion": "file:../.tarballs/pdfbastion.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3"
+  }
+}

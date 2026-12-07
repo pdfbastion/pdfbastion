@@ -1,0 +1,21 @@
+{
+  "name": "pdfbastion-example-vite",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "size": "size-limit"
+  },
+  "dependencies": {
+    "pdfbastion": "file:../.tarballs/pdfbastion.tgz"
+  },
+  "devDependencies": {
+    "@size-limit/file": "14.3.0",
+    "size-limit": "14.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

@@ -28,3 +28,9 @@ coverage/
 # local working notes
 PROJECT_PROMPT.md
 AGENTS.md
+
+# examples: tarballs and installs are local (pnpm examples:check)
+examples/.tarballs/
+examples/*/pnpm-lock.yaml
+examples/*/out/
+examples/next/next-env.d.ts
