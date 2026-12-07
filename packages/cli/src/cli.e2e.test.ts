@@ -1,0 +1,334 @@
+/**
+ * End-to-end: the built `pdfbastion` binary, run as a process on the test corpus.
+ * Needs `pnpm build` first (CI builds before testing).
+ */
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import type { DocumentInfo, Recipe } from '@pdfbastion/core';
+import { CORPUS, corpusUrl, loadPdf, pageLabels } from '@pdfbastion/test-utils';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const BIN = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
+const corpus = (name: string): string => fileURLToPath(corpusUrl(name));
+
+interface Result {
+  readonly code: number | null;
+  readonly stdout: Buffer;
+  readonly stderr: string;
+}
+
+let dir: string;
+
+function cli(args: readonly string[], stdin?: Uint8Array): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [BIN, ...args], { cwd: dir });
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
+    child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      resolve({ code, stdout: Buffer.concat(out), stderr: Buffer.concat(err).toString('utf8') });
+    });
+    child.stdin.end(stdin);
+  });
+}
+
+async function infoOf(file: string, ...extra: string[]): Promise<DocumentInfo> {
+  const result = await cli(['info', file, '--json', ...extra]);
+  expect(result.stderr).toBe('');
+  expect(result.code).toBe(0);
+  return JSON.parse(result.stdout.toString('utf8')) as DocumentInfo;
+}
+
+const labels = async (file: string): Promise<string[]> =>
+  pageLabels(await readFile(join(dir, file)));
+
+beforeAll(async () => {
+  if (!existsSync(BIN)) throw new Error('Build the CLI first: pnpm build');
+  dir = await mkdtemp(join(tmpdir(), 'pdfbastion-cli-'));
+});
+
+afterAll(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+describe('pdfbastion (binary)', () => {
+  it('prints help and version', async () => {
+    const help = await cli(['--help']);
+    expect(help.code).toBe(0);
+    expect(help.stdout.toString()).toContain('Usage: pdfbastion <command>');
+    const version = await cli(['--version']);
+    expect(version.stdout.toString()).toMatch(/^\d+\.\d+\.\d+/);
+    expect((await cli([])).code).toBe(2);
+    const mergeHelp = await cli(['merge', '--help']);
+    expect(mergeHelp.stdout.toString()).toContain('Usage: pdfbastion merge');
+    const unknown = await cli(['frobnicate']);
+    expect([unknown.code, unknown.stderr]).toEqual([2, expect.stringContaining('unknown command')]);
+  });
+
+  it('describes every corpus file', async () => {
+    for (const [name, file] of Object.entries(CORPUS)) {
+      const extra = file.password === undefined ? [] : ['--password', file.password];
+      const info = await infoOf(corpus(name), ...extra);
+      expect(info.pageCount, name).toBe(file.pageCount);
+    }
+    expect((await infoOf(corpus('javascript.pdf'))).hasJavaScript).toBe(true);
+    expect((await infoOf(corpus('form.pdf'))).form).toEqual({ type: 'acroform', fieldCount: 2 });
+    const encrypted = await infoOf(corpus('encrypted-aes256.pdf'), '--password', 'user');
+    expect(encrypted.encryption).toEqual({ algorithm: 'aes-256', hasUserPassword: true });
+    const text = await cli(['info', corpus('rotated.pdf')]);
+    expect(text.stdout.toString()).toMatch(/Pages:\s+4/);
+    expect(text.stdout.toString()).toContain('rotated 90°');
+  });
+
+  it('fails with the library error code and exit code 1', async () => {
+    const result = await cli(['info', corpus('encrypted-aes256.pdf')]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('error [PASSWORD_REQUIRED]');
+    const wrong = await cli(['info', corpus('encrypted-aes256.pdf'), '--password', 'nope']);
+    expect(wrong.stderr).toContain('error [WRONG_PASSWORD]');
+    const missing = await cli(['info', 'missing.pdf']);
+    expect([missing.code, missing.stderr]).toEqual([
+      1,
+      expect.stringContaining('error [INPUT_NOT_FOUND]'),
+    ]);
+    const outOfRange = await cli([
+      'rotate',
+      corpus('simple.pdf'),
+      '--degrees',
+      '90',
+      '--pages',
+      '9',
+      '-o',
+      'x.pdf',
+    ]);
+    expect(outOfRange.stderr).toContain('error [PAGE_OUT_OF_RANGE]');
+    expect(existsSync(join(dir, 'x.pdf'))).toBe(false);
+  });
+
+  it('merges files in order, strips JavaScript, and never overwrites without --force', async () => {
+    const args = [
+      'merge',
+      corpus('simple.pdf'),
+      corpus('rotated.pdf'),
+      corpus('javascript.pdf'),
+      '-o',
+      'merged.pdf',
+    ];
+    const result = await cli(args);
+    expect([result.code, result.stdout.toString()]).toEqual([0, 'Wrote merged.pdf\n']);
+    expect(await labels('merged.pdf')).toEqual(['p1', 'p2', 'p3', 'p1', 'p2', 'p3', 'p4', 'p1']);
+    expect((await infoOf('merged.pdf')).hasJavaScript).toBe(false);
+
+    const before = await readFile(join(dir, 'merged.pdf'));
+    const again = await cli(args);
+    expect([again.code, again.stderr]).toEqual([1, expect.stringContaining('[OUTPUT_EXISTS]')]);
+    expect(await readFile(join(dir, 'merged.pdf'))).toEqual(before);
+    expect((await cli([...args, '--force', '--quiet'])).stdout.toString()).toBe('');
+  });
+
+  it('merges keeping the form fields of every input', async () => {
+    expect(
+      (await cli(['merge', corpus('form.pdf'), corpus('simple.pdf'), '-o', 'form.pdf'])).code,
+    ).toBe(0);
+    expect((await infoOf('form.pdf')).form).toEqual({ type: 'acroform', fieldCount: 2 });
+  });
+
+  it('splits by page count, ranges, size and bookmarks', async () => {
+    const every = await cli(['split', corpus('many-pages.pdf'), '--every', '50', '-o', 'every']);
+    expect(every.code).toBe(0);
+    const files = (await readdir(join(dir, 'every'))).sort();
+    expect(files).toEqual(['many-pages-1.pdf', 'many-pages-2.pdf', 'many-pages-3.pdf']);
+    const counts = await Promise.all(
+      files.map(async (f) => (await loadPdf(await readFile(join(dir, 'every', f)))).getPageCount()),
+    );
+    expect(counts).toEqual([50, 50, 20]);
+
+    const ranges = await cli([
+      'split',
+      corpus('simple.pdf'),
+      '--ranges',
+      '1-2',
+      '--ranges',
+      'last',
+      '--name',
+      'part-{from}-{to}',
+      '-o',
+      'ranges',
+    ]);
+    expect(ranges.code).toBe(0);
+    expect((await readdir(join(dir, 'ranges'))).sort()).toEqual(['part-1-2.pdf', 'part-3-3.pdf']);
+    expect(await labels('ranges/part-1-2.pdf')).toEqual(['p1', 'p2']);
+
+    const bookmarks = await cli([
+      'split',
+      corpus('bookmarks.pdf'),
+      '--by-bookmarks',
+      '-o',
+      'chapters',
+    ]);
+    expect(bookmarks.code).toBe(0);
+    const chapters = (await readdir(join(dir, 'chapters'))).sort();
+    expect(await Promise.all(chapters.map((f) => labels(`chapters/${f}`)))).toEqual([
+      ['p1', 'p2'],
+      ['p3', 'p4'],
+      ['p5', 'p6'],
+    ]);
+
+    const sized = await cli([
+      'split',
+      corpus('many-pages.pdf'),
+      '--max-bytes',
+      '20k',
+      '-o',
+      'sized',
+    ]);
+    expect(sized.code).toBe(0);
+    for (const f of await readdir(join(dir, 'sized'))) {
+      expect((await readFile(join(dir, 'sized', f))).length).toBeLessThanOrEqual(20 * 1024);
+    }
+  });
+
+  it('rotates selected pages', async () => {
+    const result = await cli([
+      'rotate',
+      corpus('rotated.pdf'),
+      '--degrees',
+      '90',
+      '--pages',
+      'even',
+      '-o',
+      'turned.pdf',
+    ]);
+    expect(result.code).toBe(0);
+    expect((await infoOf('turned.pdf')).pages.map((p) => p.rotation)).toEqual([0, 180, 180, 0]);
+    const back = await cli([
+      'rotate',
+      'turned.pdf',
+      '--degrees',
+      '-90',
+      '--pages',
+      '2, 4',
+      '-o',
+      'back.pdf',
+    ]);
+    expect(back.code).toBe(0);
+    expect((await infoOf('back.pdf')).pages.map((p) => p.rotation)).toEqual([0, 90, 180, 270]);
+  });
+
+  it('reads stdin and writes stdout with -', async () => {
+    const input = await readFile(corpus('simple.pdf'));
+    const rotated = await cli(['rotate', '-', '--degrees', '180', '-o', '-'], input);
+    expect(rotated.code).toBe(0);
+    expect(rotated.stdout.subarray(0, 5).toString()).toBe('%PDF-');
+    const info = await cli(['info', '-', '--json'], rotated.stdout);
+    expect(
+      (JSON.parse(info.stdout.toString()) as DocumentInfo).pages.map((p) => p.rotation),
+    ).toEqual([180, 180, 180]);
+  });
+
+  it('runs recipes with every output kind', async () => {
+    const write = async (name: string, recipe: Recipe): Promise<string> => {
+      await writeFile(join(dir, name), JSON.stringify(recipe));
+      return name;
+    };
+    const pdfRecipe = await write('pdf.json', {
+      version: 1,
+      inputs: [
+        { id: 'contract', kind: 'pdf' },
+        { id: 'annex', kind: 'pdf' },
+      ],
+      steps: [
+        { op: 'merge', args: { inputs: [{ $input: 'annex' }] } },
+        { op: 'removePages', args: { pages: '1' } },
+      ],
+      output: { kind: 'pdf' },
+    });
+    const ran = await cli([
+      'run',
+      pdfRecipe,
+      '--input',
+      `contract=${corpus('simple.pdf')}`,
+      '--input',
+      `annex=${corpus('rotated.pdf')}`,
+      '-o',
+      'recipe.pdf',
+    ]);
+    expect([ran.code, ran.stderr]).toEqual([0, '']);
+    expect(await labels('recipe.pdf')).toEqual(['p2', 'p3', 'p1', 'p2', 'p3', 'p4']);
+
+    const splitRecipe = await write('split.json', {
+      version: 1,
+      inputs: [{ id: 'doc', kind: 'pdf' }],
+      steps: [{ op: 'split', args: { every: 2 } }],
+      output: { kind: 'pdfs' },
+    });
+    expect(
+      (
+        await cli([
+          'run',
+          splitRecipe,
+          '--input',
+          `doc=${corpus('bookmarks.pdf')}`,
+          '-o',
+          'recipe-parts',
+        ])
+      ).code,
+    ).toBe(0);
+    expect(await readdir(join(dir, 'recipe-parts'))).toHaveLength(3);
+
+    const imagesRecipe = await write('thumbs.json', {
+      version: 1,
+      inputs: [{ id: 'doc', kind: 'pdf' }],
+      steps: [],
+      output: { kind: 'images', options: { dpi: 10, format: 'jpeg' } },
+    });
+    expect(
+      (await cli(['run', imagesRecipe, '--input', `doc=${corpus('simple.pdf')}`, '-o', 'thumbs']))
+        .code,
+    ).toBe(0);
+    expect((await readdir(join(dir, 'thumbs'))).sort()).toEqual([
+      'thumbs-1.jpg',
+      'thumbs-2.jpg',
+      'thumbs-3.jpg',
+    ]);
+
+    const infoRecipe = await write('info.json', {
+      version: 1,
+      inputs: [{ id: 'doc', kind: 'pdf', password: { $secret: 'pw' } }],
+      steps: [],
+      output: { kind: 'info' },
+    });
+    const info = await cli([
+      'run',
+      infoRecipe,
+      '--input',
+      `doc=${corpus('encrypted-aes256.pdf')}`,
+      '--secret',
+      'pw=user',
+    ]);
+    expect((JSON.parse(info.stdout.toString()) as DocumentInfo).pageCount).toBe(2);
+
+    const missing = await cli(['run', infoRecipe]);
+    expect([missing.code, missing.stderr]).toEqual([
+      2,
+      expect.stringContaining('Missing --input for "doc"'),
+    ]);
+    const noSecret = await cli([
+      'run',
+      infoRecipe,
+      '--input',
+      `doc=${corpus('encrypted-aes256.pdf')}`,
+    ]);
+    expect([noSecret.code, noSecret.stderr]).toEqual([1, expect.stringContaining('secret "pw"')]);
+    await writeFile(join(dir, 'broken.json'), '{ "version": 1, ');
+    const broken = await cli(['run', 'broken.json']);
+    expect([broken.code, broken.stderr]).toEqual([1, expect.stringContaining('[INVALID_RECIPE]')]);
+  });
+});
