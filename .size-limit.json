@@ -15,6 +15,7 @@
     "name": "@pdfbastion/core engine chunks, loaded on first use: pdf-lib and PDFium adapters, operations, render, codecs (dependencies and WASM excluded)",
     "path": [
       "packages/core/dist/adapter-*.js",
+      "packages/core/dist/info-*.js",
       "packages/core/dist/operations-*.js",
       "packages/core/dist/pages-*.js",
       "packages/core/dist/limits-*.js",
@@ -23,6 +24,22 @@
       "packages/core/dist/wasm-*.js"
     ],
     "limit": "30 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core drawing kit (text, fonts, images), loaded with the content operations (dependencies excluded)",
+    "path": ["packages/core/dist/draw-*.js"],
+    "limit": "10 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/forms: plugin entry and its operations, loaded on first use (dependencies excluded)",
+    "path": [
+      "packages/forms/dist/index.js",
+      "packages/forms/dist/fill-*.js",
+      "packages/forms/dist/sign-*.js"
+    ],
+    "limit": "10 kB",
     "gzip": true
   }
 ]

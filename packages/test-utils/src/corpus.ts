@@ -49,6 +49,50 @@ async function mixedSizesPdf(): Promise<Uint8Array> {
   return doc.save({ useObjectStreams: false });
 }
 
+/**
+ * One field of each AcroForm type, appearances generated: text (`name`; `code`, 5 characters at
+ * most; multiline `notes`), checkbox `agree`, radio group `size` (S, M, L), dropdown `country`
+ * (FR, DE, ES), multiselect list `languages` (fr, en, de).
+ */
+async function formFieldsPdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  doc.setCreationDate(FIXED_DATE);
+  doc.setModificationDate(FIXED_DATE);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([595.28, 841.89]);
+  const form = doc.getForm();
+  const label = (text: string, y: number): void => {
+    page.drawText(text, { x: 36, y: y + 6, size: 11, font });
+  };
+  label('Name', 760);
+  form.createTextField('name').addToPage(page, { x: 150, y: 755, width: 250, height: 22 });
+  label('Code', 720);
+  const code = form.createTextField('code');
+  code.setMaxLength(5);
+  code.addToPage(page, { x: 150, y: 715, width: 80, height: 22 });
+  label('Notes', 660);
+  const notes = form.createTextField('notes');
+  notes.enableMultiline();
+  notes.addToPage(page, { x: 150, y: 620, width: 250, height: 60 });
+  label('I agree', 580);
+  form.createCheckBox('agree').addToPage(page, { x: 150, y: 580, width: 16, height: 16 });
+  label('Size', 540);
+  const size = form.createRadioGroup('size');
+  for (const [n, option] of ['S', 'M', 'L'].entries()) {
+    size.addOptionToPage(option, page, { x: 150 + n * 40, y: 540, width: 16, height: 16 });
+  }
+  label('Country', 500);
+  const country = form.createDropdown('country');
+  country.addOptions(['FR', 'DE', 'ES']);
+  country.addToPage(page, { x: 150, y: 495, width: 100, height: 22 });
+  label('Languages', 440);
+  const languages = form.createOptionList('languages');
+  languages.addOptions(['fr', 'en', 'de']);
+  languages.enableMultiselect();
+  languages.addToPage(page, { x: 150, y: 400, width: 100, height: 60 });
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: true });
+}
+
 /** Corpus files by name. @public */
 export const CORPUS: Readonly<Record<string, CorpusFile>> = {
   'simple.pdf': {
@@ -90,6 +134,12 @@ export const CORPUS: Readonly<Record<string, CorpusFile>> = {
           { name: 'city', page: 2 },
         ],
       }),
+  },
+  'form-fields.pdf': {
+    description:
+      '1 page with one AcroForm field of each type: text, checkbox, radio group, dropdown, list',
+    pageCount: 1,
+    build: formFieldsPdf,
   },
   'javascript.pdf': {
     description: '1 page with a JavaScript open action',

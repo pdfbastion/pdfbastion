@@ -1,0 +1,187 @@
+/**
+ * `fillForm` and `flattenForm` on pdf-lib's AcroForm support.
+ */
+import {
+  PDFCheckBox,
+  PDFDict,
+  PDFDropdown,
+  type PDFField,
+  type PDFFont,
+  type PDFForm,
+  PDFName,
+  PDFOptionList,
+  PDFRadioGroup,
+  PDFSignature,
+  PDFTextField,
+} from '@cantoo/pdf-lib';
+import {
+  type OperationContext,
+  type OperationImplementation,
+  PdfBastionError,
+} from '@pdfbastion/core';
+import type { FormsArgs } from '@pdfbastion/core/internal';
+import type { PdfLibDocument } from '@pdfbastion/core/internal/pdf-lib';
+
+type Context = OperationContext<PdfLibDocument>;
+type Value = FormsArgs<'fillForm'>['values'][string];
+
+/**
+ * The document's AcroForm. XFA data (forms drawn by Adobe's XML Forms Architecture) is removed
+ * first, with a warning: pdf-lib cannot update it, and viewers would show the stale XFA values
+ * instead of the filled fields.
+ */
+function acroForm(ctx: Context): PDFForm {
+  const pdf = ctx.doc.pdf;
+  const dict = pdf.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
+  if (dict?.has(PDFName.of('XFA'))) {
+    dict.delete(PDFName.of('XFA'));
+    ctx.warn(
+      'XFA_REMOVED',
+      'The form also had XFA data, which was removed: viewers now show the AcroForm fields.',
+    );
+  }
+  return pdf.getForm();
+}
+
+function invalid(field: string, message: string): PdfBastionError {
+  return new PdfBastionError('INVALID_ARGUMENT', `Field "${field}": ${message}`, {
+    details: { field },
+  });
+}
+
+function asList(value: Value): string[] {
+  return typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
+}
+
+function checkOptions(name: string, chosen: readonly string[], options: readonly string[]): void {
+  for (const option of chosen) {
+    if (!options.includes(option)) {
+      throw invalid(name, `"${option}" is not one of its options (${options.join(', ')}).`);
+    }
+  }
+}
+
+/** Set one field, after checking the value suits its type and options. */
+function setValue(field: PDFField, name: string, value: Value): void {
+  if (field instanceof PDFTextField) {
+    if (typeof value !== 'string') throw invalid(name, 'a text field takes a string.');
+    const max = field.getMaxLength();
+    if (max !== undefined && value.length > max) {
+      throw invalid(name, `the text is longer than the field allows (${max} characters).`);
+    }
+    field.setText(value);
+  } else if (field instanceof PDFCheckBox) {
+    if (typeof value !== 'boolean') throw invalid(name, 'a checkbox takes true or false.');
+    if (value) field.check();
+    else field.uncheck();
+  } else if (field instanceof PDFRadioGroup) {
+    if (typeof value !== 'string') throw invalid(name, 'a radio group takes the chosen option.');
+    checkOptions(name, [value], field.getOptions());
+    field.select(value);
+  } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
+    const chosen = asList(value);
+    if (typeof value === 'boolean') throw invalid(name, 'a choice field takes options.');
+    if (chosen.length > 1 && !field.isMultiselect()) {
+      throw invalid(name, 'only one option can be selected.');
+    }
+    if (!(field instanceof PDFDropdown && field.isEditable())) {
+      checkOptions(name, chosen, field.getOptions());
+    }
+    if (chosen.length === 0) field.clear();
+    else field.select(chosen);
+  } else {
+    throw invalid(name, 'buttons and signature fields cannot be filled.');
+  }
+}
+
+/** Redraw a filled field; text that the form font cannot draw fails with INVALID_ARGUMENT. */
+function updateAppearance(field: PDFField, name: string, font: PDFFont): void {
+  const characters = new Set(font.getCharacterSet());
+  const texts =
+    field instanceof PDFTextField
+      ? [field.getText() ?? '']
+      : field instanceof PDFDropdown || field instanceof PDFOptionList
+        ? field.getSelected()
+        : [];
+  for (const text of texts) {
+    for (const char of text) {
+      if (char === '\n' || char === '\r' || characters.has(char.codePointAt(0) ?? 0)) continue;
+      throw invalid(
+        name,
+        `"${char}" cannot be written with the form's font (Helvetica, Latin-1 only).`,
+      );
+    }
+  }
+  if (
+    field instanceof PDFTextField ||
+    field instanceof PDFDropdown ||
+    field instanceof PDFOptionList
+  ) {
+    field.defaultUpdateAppearances(font);
+  } else if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) {
+    field.defaultUpdateAppearances();
+  }
+}
+
+/**
+ * Flatten the form: field appearances become page content and the fields are removed. Fields
+ * without an appearance (forms that rely on the viewer's NeedAppearances) get one first.
+ */
+function flatten(ctx: Context, form: PDFForm, font: () => PDFFont): void {
+  const fields = form.getFields();
+  if (fields.some((field) => field instanceof PDFSignature)) {
+    ctx.warn(
+      'SIGNATURES_REMOVED',
+      'Flattening removed the signature fields: the document is no longer digitally signed.',
+    );
+  }
+  for (const field of fields) {
+    if (!(field instanceof PDFSignature) && field.needsAppearancesUpdate()) {
+      updateAppearance(field, field.getName(), font());
+    }
+  }
+  form.flatten({ updateFieldAppearances: false });
+}
+
+/** The form's default font (Helvetica), embedded only when a text appearance is drawn. */
+function lazyFont(form: PDFForm): () => PDFFont {
+  let font: PDFFont | undefined;
+  return () => (font ??= form.getDefaultFont());
+}
+
+/** @internal */
+export const fillForm: OperationImplementation = {
+  run: (ctx, raw) => {
+    const context = ctx as Context;
+    const args = raw as FormsArgs<'fillForm'>;
+    const form = acroForm(context);
+    const font = lazyFont(form);
+    const filled: [PDFField, string][] = [];
+    for (const [name, value] of Object.entries(args.values)) {
+      const field = form.getFieldMaybe(name);
+      if (!field) {
+        if (args.ignoreUnknownFields === true) continue;
+        throw new PdfBastionError('FORM_FIELD_NOT_FOUND', `The form has no field "${name}".`, {
+          details: { field: name, fields: form.getFields().map((f) => f.getName()) },
+        });
+      }
+      setValue(field, name, value);
+      filled.push([field, name]);
+    }
+    for (const [field, name] of filled) updateAppearance(field, name, font());
+    if (args.flatten === true) flatten(context, form, font);
+    return Promise.resolve();
+  },
+};
+
+/** @internal */
+export const flattenForm: OperationImplementation = {
+  run: (ctx) => {
+    const context = ctx as Context;
+    const pdf = context.doc.pdf;
+    if (!pdf.catalog.has(PDFName.of('AcroForm'))) return Promise.resolve();
+    const form = acroForm(context);
+    flatten(context, form, lazyFont(form));
+    return Promise.resolve();
+  },
+};
