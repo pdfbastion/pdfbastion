@@ -135,24 +135,41 @@ export interface TextStyle {
   readonly opacity?: number;
 }
 
-/** @public */
+/**
+ * Text drawn on pages. Characters the font cannot write fail with `INVALID_ARGUMENT`, naming the
+ * character: the standard fonts only cover Latin-1 (WinAnsi); pass a font file for other scripts.
+ *
+ * @public
+ */
 export interface AddTextOptions extends TextStyle {
+  /** `\n` starts a new line. */
   readonly text: string;
+  /** Default all. */
   readonly pages?: PageSelection;
+  /**
+   * Top of the first line. Its `x` is the left edge of the lines, or with `align` and no
+   * `maxWidth`, where they are centered or end.
+   */
   readonly at: Point;
-  /** Wrap inside this width. */
+  /** Wrap between words inside this width (`align` then aligns in that width). */
   readonly maxWidth?: Points;
+  /** Distance between baselines, as a multiple of `size`. Default 1.2. */
   readonly lineHeight?: number;
+  /** Default `'left'`. */
   readonly align?: 'left' | 'center' | 'right';
-  /** Degrees, counter-clockwise. */
+  /** Degrees, counter-clockwise, around `at`. */
   readonly rotate?: number;
 }
 
-/** @public */
+/** A JPEG, PNG or WebP image drawn on pages, stored once in the file. @public */
 export interface AddImageOptions {
   readonly image: ImageInput;
+  /** Default all. */
   readonly pages?: PageSelection;
-  /** `width`/`height` may be omitted to keep the image ratio. */
+  /**
+   * Top-left corner. Give `width` or `height` to keep the image ratio, both to stretch it,
+   * neither for its size at 96 dpi.
+   */
   readonly at: Point & { readonly width?: Points; readonly height?: Points };
   readonly opacity?: number;
 }
@@ -166,17 +183,26 @@ export type Shape =
 /** @public */
 export interface AddShapeOptions {
   readonly shape: Shape;
+  /** Default all. */
   readonly pages?: PageSelection;
+  /** Outline color. Without `stroke` nor `fill`: a black outline. */
   readonly stroke?: Color;
+  /** Default 1. */
   readonly strokeWidth?: Points;
   readonly fill?: Color;
+  /** 0–1. Default 1. */
   readonly opacity?: number;
 }
 
-/** @public */
+/**
+ * Text (default size 60) or an image (default width: half the page) repeated on pages.
+ *
+ * @public
+ */
 export type WatermarkOptions = (
   ({ readonly text: string } & TextStyle) | { readonly image: ImageInput; readonly width?: Points }
 ) & {
+  /** Default all. */
   readonly pages?: PageSelection;
   /** Default `'center'`. */
   readonly position?: Anchor;
@@ -190,22 +216,33 @@ export type WatermarkOptions = (
 
 /** @public */
 export interface PageNumbersOptions extends TextStyle {
+  /** Pages that get a number. Default all. */
   readonly pages?: PageSelection;
-  /** Placeholders `{page}`, `{total}`. Default `'{page}'`. */
+  /**
+   * Placeholders `{page}` and `{total}`, the number shown on the last numbered page. Default
+   * `'{page}'`.
+   */
   readonly format?: string;
   /** Default `'bottom'`. */
   readonly position?: Anchor;
   /** Number shown on the first selected page. Default: its real page number. */
   readonly startAt?: number;
+  /** Distance from the page edges. Default 36 (half an inch). */
   readonly margin?: Points;
 }
 
 /** @public */
 export interface HeaderFooterOptions extends TextStyle {
+  /** Default all. */
   readonly pages?: PageSelection;
-  /** Placeholders `{page}`, `{total}`, `{date}`, `{title}`. */
+  /**
+   * Placeholders `{page}`, `{total}` (the document's page count), `{date}` (today, `YYYY-MM-DD`,
+   * local time) and `{title}` (the document title).
+   */
   readonly header?: { readonly left?: string; readonly center?: string; readonly right?: string };
+  /** Same placeholders as `header`. */
   readonly footer?: { readonly left?: string; readonly center?: string; readonly right?: string };
+  /** Distance from the page edges. Default 36 (half an inch). */
   readonly margin?: Points;
 }
 
@@ -270,14 +307,29 @@ export interface FillFormOptions {
   readonly flatten?: boolean;
 }
 
-/** @public */
+/**
+ * A visible signature: an image or a typed name in an area. It is not a digital (cryptographic)
+ * signature.
+ *
+ * @public
+ */
 export interface SignVisualOptions {
+  /**
+   * An image, fitted in the area (ratio kept) and centered, or a typed name, centered, in
+   * Times-Italic by default and sized to fill the area unless `size` is given.
+   */
   readonly signature: { readonly image: ImageInput } | ({ readonly text: string } & TextStyle);
   readonly page: PageNumber | 'all' | 'last';
   readonly area: Rect;
-  /** Add the date under the signature. Format: Intl date style. */
+  /**
+   * Today's date, centered under the area in Helvetica 10, as `Intl.DateTimeFormat` writes it.
+   * Default locale `'en-US'`, style `'long'`.
+   */
   readonly date?: boolean | { readonly locale?: string; readonly style?: 'short' | 'long' };
-  /** Also add these initials on every other page. */
+  /**
+   * Also add these initials on every other page, at `position` (default `'bottom-right'`), 36
+   * points from the edges, in Times-Italic 12 by default.
+   */
   readonly initials?: { readonly text: string; readonly position?: Anchor } & TextStyle;
 }
 

@@ -30,6 +30,26 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./internal": {
+      "import": {
+        "types": "./dist/internal.d.ts",
+        "default": "./dist/internal.js"
+      },
+      "require": {
+        "types": "./dist/internal.d.cts",
+        "default": "./dist/internal.cjs"
+      }
+    },
+    "./internal/pdf-lib": {
+      "import": {
+        "types": "./dist/internal-pdf-lib.d.ts",
+        "default": "./dist/internal-pdf-lib.js"
+      },
+      "require": {
+        "types": "./dist/internal-pdf-lib.d.cts",
+        "default": "./dist/internal-pdf-lib.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
@@ -50,6 +70,7 @@
     "provenance": true
   },
   "dependencies": {
+    "@cantoo/fontkit": "2.0.12",
     "@cantoo/pdf-lib": "~2.11.1",
     "@embedpdf/pdfium": "2.15.1",
     "@jsquash/jpeg": "1.6.0",

@@ -15,3 +15,5 @@ export {
 export type { SamplePdfOptions } from './pdfs.ts';
 export { CORPUS, corpusUrl } from './corpus.ts';
 export type { CorpusFile } from './corpus.ts';
+export { testFont } from './font.ts';
+export { pageContent, shownText } from './content.ts';

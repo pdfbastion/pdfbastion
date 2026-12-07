@@ -26,6 +26,7 @@ import type { PdfLibDocument } from './document.ts';
 import { normalizedRotation } from './info.ts';
 import { arrayOf, dictOf, name, nameOf } from './objects.ts';
 import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } from './outline.ts';
+import { addImage, addShape, addText, headerFooter, pageNumbers, watermark } from './content.ts';
 import { fromImages } from './from-images.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
 
@@ -421,4 +422,10 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   duplicate,
   insertBlank,
   setMetadata,
+  addText: implementation<'addText'>(addText),
+  addImage: implementation<'addImage'>(addImage),
+  addShape: implementation<'addShape'>(addShape),
+  watermark: implementation<'watermark'>(watermark),
+  pageNumbers: implementation<'pageNumbers'>(pageNumbers),
+  headerFooter: implementation<'headerFooter'>(headerFooter),
 };

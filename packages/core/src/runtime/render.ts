@@ -8,6 +8,7 @@ import { encodeImage } from '../engines/image/codecs.ts';
 import { MAX_PIXELS } from '../engines/image/limits.ts';
 import type { RenderCapableAdapter, RenderedBitmap } from '../engines/pdfium/adapter.ts';
 import type { JsonPageSelection } from '../recipe/schema.ts';
+import { parseColor } from './color.ts';
 import { resolvePages } from './pages.ts';
 
 /** Validated `toImages()` options. @internal */
@@ -17,14 +18,6 @@ export interface ImagesOptions {
   readonly dpi?: number | undefined;
   readonly quality?: number | undefined;
   readonly background?: Color | 'transparent' | undefined;
-}
-
-/** `#rgb`, `#rrggbb` or `#rrggbbaa` → [r, g, b, a], 0–255. @internal */
-export function parseColor(color: Color): [number, number, number, number] {
-  let hex = color.slice(1);
-  if (hex.length === 3) hex = [...hex].map((c) => c + c).join('');
-  const value = (i: number): number => Number.parseInt(hex.slice(i, i + 2), 16);
-  return [value(0), value(2), value(4), hex.length === 8 ? value(6) : 255];
 }
 
 /**

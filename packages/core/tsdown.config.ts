@@ -23,9 +23,10 @@ const WASM_LICENSES: Readonly<Record<string, string>> = {
   'webp-codec.LICENSE.md': 'node_modules/@jsquash/webp/codec/LICENSE.codec.md',
 };
 
-// `worker` is the pool's worker script, loaded by URL next to the entry chunk.
+// `worker` is the pool's worker script, loaded by URL next to the entry chunk. The `internal`
+// entries are for the official plugins only (`@pdfbastion/core/internal…`).
 export default packageConfig({
-  entry: ['src/index.ts', 'src/worker.ts'],
+  entry: ['src/index.ts', 'src/worker.ts', 'src/internal.ts', 'src/internal-pdf-lib.ts'],
   copy: [
     { from: WASM_ASSETS, to: 'dist/wasm', flatten: true },
     { from: 'wasm-assets.md', to: 'dist/wasm', rename: 'README.md' },

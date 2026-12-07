@@ -3,7 +3,9 @@
  */
 import * as z from 'zod/mini';
 
+import type { Anchor } from '../api/geometry.ts';
 import {
+  colorSchema,
   inputRefSchema,
   type JsonMargins,
   type JsonPageSelection,
@@ -13,9 +15,26 @@ import {
   pageSelectionSchema,
   pageSizeSchema,
 } from '../recipe/schema.ts';
+import {
+  anchorSchema,
+  angleSchema,
+  coordinateSchema,
+  type JsonPoint,
+  type JsonRect,
+  type JsonTextStyle,
+  lengthSchema,
+  marginSchema,
+  opacitySchema,
+  pointSchema,
+  rectShape,
+  textSchema,
+  textStyleShape,
+} from './content-schemas.ts';
 
 type Opt<T> = T | undefined;
 type Naming = { fileName?: Opt<string> };
+type Pages = { pages?: Opt<JsonPageSelection> };
+type Slots = { left?: Opt<string>; center?: Opt<string>; right?: Opt<string> };
 type NullableText = Opt<string | null>;
 
 /** Validated arguments of the core operations (recipe/JSON form). @internal */
@@ -53,6 +72,52 @@ export interface CoreArgsMap {
     creationDate?: NullableText;
     modificationDate?: NullableText;
   };
+  addText: JsonTextStyle &
+    Pages & {
+      text: string;
+      at: JsonPoint;
+      maxWidth?: Opt<number>;
+      lineHeight?: Opt<number>;
+      align?: Opt<'left' | 'center' | 'right'>;
+      rotate?: Opt<number>;
+    };
+  addImage: Pages & {
+    image: { $input: string };
+    at: JsonPoint & { width?: Opt<number>; height?: Opt<number> };
+    opacity?: Opt<number>;
+  };
+  addShape: Pages & {
+    shape:
+      | ({ type: 'rectangle' } & JsonRect)
+      | ({ type: 'ellipse' } & JsonRect)
+      | { type: 'line'; from: JsonPoint; to: JsonPoint };
+    stroke?: Opt<`#${string}`>;
+    strokeWidth?: Opt<number>;
+    fill?: Opt<`#${string}`>;
+    opacity?: Opt<number>;
+  };
+  watermark: (
+    ({ text: string } & JsonTextStyle) | { image: { $input: string }; width?: Opt<number> }
+  ) &
+    Pages & {
+      position?: Opt<Anchor>;
+      rotate?: Opt<number>;
+      opacity?: Opt<number>;
+      behind?: Opt<boolean>;
+    };
+  pageNumbers: JsonTextStyle &
+    Pages & {
+      format?: Opt<string>;
+      position?: Opt<Anchor>;
+      startAt?: Opt<number>;
+      margin?: Opt<number>;
+    };
+  headerFooter: JsonTextStyle &
+    Pages & {
+      header?: Opt<Slots>;
+      footer?: Opt<Slots>;
+      margin?: Opt<number>;
+    };
 }
 
 const fileName = { fileName: z.optional(z.string().check(z.minLength(1), z.maxLength(200))) };
@@ -60,6 +125,25 @@ const isoDate = z
   .string()
   .check(z.refine((s) => !Number.isNaN(Date.parse(s)), { message: 'Expected an ISO 8601 date' }));
 const nullableText = z.optional(z.nullable(z.string()));
+
+const watermarkShape = {
+  pages: z.optional(pageSelectionSchema),
+  position: z.optional(anchorSchema),
+  rotate: z.optional(angleSchema),
+  behind: z.optional(z.boolean()),
+};
+
+const slotsSchema = z.strictObject({
+  left: z.optional(z.string()),
+  center: z.optional(z.string()),
+  right: z.optional(z.string()),
+});
+
+function hasText(slots: Slots | undefined): boolean {
+  return (
+    slots !== undefined && Object.values(slots).some((text) => text !== undefined && text !== '')
+  );
+}
 
 /** @internal */
 export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<CoreArgsMap[K]> } = {
@@ -114,6 +198,69 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     creationDate: z.optional(z.nullable(isoDate)),
     modificationDate: z.optional(z.nullable(isoDate)),
   }),
+  addText: z.strictObject({
+    text: textSchema,
+    pages: z.optional(pageSelectionSchema),
+    at: pointSchema,
+    maxWidth: z.optional(lengthSchema),
+    lineHeight: z.optional(z.number().check(z.positive(), z.lte(10))),
+    align: z.optional(z.enum(['left', 'center', 'right'])),
+    rotate: z.optional(angleSchema),
+    ...textStyleShape,
+  }),
+  addImage: z.strictObject({
+    image: inputRefSchema,
+    pages: z.optional(pageSelectionSchema),
+    at: z.strictObject({
+      x: coordinateSchema,
+      y: coordinateSchema,
+      width: z.optional(lengthSchema),
+      height: z.optional(lengthSchema),
+    }),
+    opacity: z.optional(opacitySchema),
+  }),
+  addShape: z.strictObject({
+    shape: z.union([
+      z.strictObject({ type: z.literal('rectangle'), ...rectShape }),
+      z.strictObject({ type: z.literal('ellipse'), ...rectShape }),
+      z.strictObject({ type: z.literal('line'), from: pointSchema, to: pointSchema }),
+    ]),
+    pages: z.optional(pageSelectionSchema),
+    stroke: z.optional(colorSchema),
+    strokeWidth: z.optional(z.number().check(z.gte(0), z.lte(1000))),
+    fill: z.optional(colorSchema),
+    opacity: z.optional(opacitySchema),
+  }),
+  watermark: z.union([
+    z.strictObject({ text: textSchema, ...textStyleShape, ...watermarkShape }),
+    z.strictObject({
+      image: inputRefSchema,
+      width: z.optional(lengthSchema),
+      ...watermarkShape,
+      opacity: z.optional(opacitySchema),
+    }),
+  ]),
+  pageNumbers: z.strictObject({
+    pages: z.optional(pageSelectionSchema),
+    format: z.optional(textSchema),
+    position: z.optional(anchorSchema),
+    startAt: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
+    margin: z.optional(marginSchema),
+    ...textStyleShape,
+  }),
+  headerFooter: z
+    .strictObject({
+      pages: z.optional(pageSelectionSchema),
+      header: z.optional(slotsSchema),
+      footer: z.optional(slotsSchema),
+      margin: z.optional(marginSchema),
+      ...textStyleShape,
+    })
+    .check(
+      z.refine((args) => hasText(args.header) || hasText(args.footer), {
+        message: 'Give a header or a footer text',
+      }),
+    ),
 };
 
 /** @internal */
