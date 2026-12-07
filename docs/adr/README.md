@@ -2,9 +2,10 @@
 
 One file per decision, numbered, never rewritten once accepted: a later ADR supersedes it.
 
-| #                          | Title                     | Status   |
-| -------------------------- | ------------------------- | -------- |
-| [0001](0001-public-api.md) | Public API of the library | Accepted |
+| #                            | Title                     | Status   |
+| ---------------------------- | ------------------------- | -------- |
+| [0001](0001-public-api.md)   | Public API of the library | Accepted |
+| [0002](0002-engine-roles.md) | Engine roles              | Accepted |
 
 ## Template
 
