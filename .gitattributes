@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+# binary fixtures and assets
+*.pdf binary
+*.wasm binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.heic binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary

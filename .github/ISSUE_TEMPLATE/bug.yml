@@ -1,0 +1,51 @@
+name: Bug report
+description: Something doesn't work as expected (library, CLI, website or docs)
+title: 'fix: '
+labels: ['type:bug']
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Library (pdfbastion / @pdfbastion/*)
+        - CLI
+        - Website (pdfbastion.com)
+        - Docs / playground
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the error `code` if you got a PdfBastionError.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Code snippet, recipe JSON (`.toRecipe()`) or website steps.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample PDF
+      description: |
+        Attach a PDF that reproduces the problem **only if it contains nothing private**.
+        Otherwise describe it (producer, PDF version, encrypted, forms, page count) or use `pdfbastion info file.pdf --json`.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and environment
+      placeholder: pdfbastion 0.1.0, Node 26 / Chrome 140 / Safari 19, Vite 8
+    validations:
+      required: true
