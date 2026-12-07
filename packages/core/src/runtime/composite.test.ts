@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { composite, parseColor } from './render.ts';
+import { parseColor } from './color.ts';
+import { composite } from './render.ts';
 
 function bitmap(...pixels: number[][]): { data: Uint8ClampedArray; width: number; height: number } {
   return { data: new Uint8ClampedArray(pixels.flat()), width: pixels.length, height: 1 };

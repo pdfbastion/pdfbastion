@@ -59,7 +59,7 @@ export function PdfTool() {
     const [first, ...rest] = files;
     if (first === undefined) return;
     setStatus('Merging…');
-    const bytes = await pdf(first).merge(rest).save();
+    const bytes = await pdf(first).merge(rest).pageNumbers({ format: '{page} / {total}' }).save();
     const { pageCount } = await pdf(bytes).info();
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const link = document.createElement('a');

@@ -12,13 +12,13 @@
     "gzip": true
   },
   {
-    "name": "pdf-lib engine chunk, loaded on the first page operation (two copies: worker and inline fallback; a page downloads one)",
-    "path": "dist/assets/pages-*.js",
+    "name": "pdf-lib engine chunk, loaded on the first page operation (two copies: worker, and page thread for the inline fallback and the forms plugin; a run downloads one, or both with forms operations)",
+    "path": ["dist/assets/pages-*.js", "dist/assets/es-*.js"],
     "limit": "520 kB",
     "gzip": true
   },
   {
-    "name": "Other chunks loaded on demand: PDFium glue, operations, render, image codecs (two copies each, as above)",
+    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms plugin, render, image codecs (two copies each, as above)",
     "path": [
       "dist/assets/adapter-*.js",
       "dist/assets/operations-*.js",
@@ -30,9 +30,19 @@
       "dist/assets/encode-*.js",
       "dist/assets/decode-*.js",
       "dist/assets/webp_enc-*.js",
-      "dist/assets/webp_enc_simd-*.js"
+      "dist/assets/webp_enc_simd-*.js",
+      "dist/assets/draw-*.js",
+      "dist/assets/info-*.js",
+      "dist/assets/fill-*.js",
+      "dist/assets/sign-*.js"
     ],
     "limit": "165 kB",
+    "gzip": true
+  },
+  {
+    "name": "fontkit, loaded only to embed a font file (two copies, as above)",
+    "path": "dist/assets/browser-module-*.js",
+    "limit": "330 kB",
     "gzip": true
   },
   {

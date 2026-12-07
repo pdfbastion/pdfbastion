@@ -8,7 +8,7 @@ import {
   orientationMatrix,
   pngSize,
   webpSize,
-} from './from-images.ts';
+} from './images.ts';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x02, 0xff, 0xd9]);
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -28,11 +28,21 @@ function riff(chunk: string, body: readonly number[]): Uint8Array {
 
 describe('fromImages helpers', () => {
   it('detects formats from magic bytes', () => {
-    expect(detectImageFormat(JPEG, 0)).toBe('jpeg');
-    expect(detectImageFormat(new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, 0]), 0)).toBe('png');
-    expect(detectImageFormat(riff('VP8 ', []), 0)).toBe('webp');
+    expect(detectImageFormat(JPEG, { label: 'Image 1', details: { image: 1 } })).toBe('jpeg');
+    expect(
+      detectImageFormat(new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, 0]), {
+        label: 'Image 1',
+        details: { image: 1 },
+      }),
+    ).toBe('png');
+    expect(detectImageFormat(riff('VP8 ', []), { label: 'Image 1', details: { image: 1 } })).toBe(
+      'webp',
+    );
     try {
-      detectImageFormat(new TextEncoder().encode('GIF89a......'), 2);
+      detectImageFormat(new TextEncoder().encode('GIF89a......'), {
+        label: 'Image 3',
+        details: { image: 3 },
+      });
       expect.unreachable();
     } catch (error) {
       expect(isPdfBastionError(error) && error.code).toBe('INVALID_INPUT');

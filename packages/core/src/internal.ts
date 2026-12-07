@@ -1,0 +1,11 @@
+/**
+ * `@pdfbastion/core/internal`: building blocks for the official plugins (`@pdfbastion/forms`…).
+ * Not a public API: it changes without notice. Official packages are released together, at the
+ * same version, so they always match.
+ *
+ * @packageDocumentation
+ * @internal
+ */
+export { argsParser } from './recipe/schema.ts';
+export { formsSchemas } from './operations/forms-schemas.ts';
+export type { FormsArgs, FormsArgsMap, FormsOp } from './operations/forms-schemas.ts';

@@ -334,4 +334,31 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const broken = await cli(['run', 'broken.json']);
     expect([broken.code, broken.stderr]).toEqual([1, expect.stringContaining('[INVALID_RECIPE]')]);
   });
+
+  it('runs recipes that use the forms operations and the content operations', async () => {
+    await writeFile(
+      join(dir, 'fill.json'),
+      JSON.stringify({
+        version: 1,
+        inputs: [{ id: 'form', kind: 'pdf' }],
+        steps: [
+          { op: 'fillForm', args: { values: { name: 'Ann', agree: true }, flatten: true } },
+          { op: 'watermark', args: { text: 'COPY' } },
+        ],
+        output: { kind: 'pdf' },
+      } satisfies Recipe),
+    );
+    const ran = await cli([
+      'run',
+      'fill.json',
+      '--input',
+      `form=${corpus('form-fields.pdf')}`,
+      '-o',
+      'filled.pdf',
+    ]);
+    expect([ran.code, ran.stderr]).toEqual([0, '']);
+    expect((await loadPdf(await readFile(join(dir, 'filled.pdf')))).getForm().getFields()).toEqual(
+      [],
+    );
+  });
 });

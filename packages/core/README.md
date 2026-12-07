@@ -1,7 +1,7 @@
 # @pdfbastion/core
 
-Core of PDF Bastion: the pipeline, recipes, plugin registry, errors, the page operations, page
-rendering and PDF creation from images.
+Core of PDF Bastion: the pipeline, recipes, plugin registry, errors, the page operations, text,
+images and shapes on pages, page rendering and PDF creation from images.
 Everything runs locally: the library never makes a network request.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
@@ -30,7 +30,8 @@ document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `setMetadata`. Other operations are declared and typed here and
+`duplicate`, `insertBlank`, `setMetadata`, and the content operations below (`addText`,
+`addImage`, `addShape`, `watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
@@ -92,6 +93,34 @@ JPEG, PNG and WebP are accepted, detected from their content. JPEG files are emb
 (no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG. HEIC
 needs the optional HEIC plugin. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
+
+### Text, images and shapes
+
+```ts
+const bytes = await pdf(file)
+  .addText({ text: 'Approved', at: { x: 72, y: 72 }, size: 18, color: '#0a7d32' })
+  .addImage({ image: logo, pages: '1', at: { x: 450, y: 36, width: 100 } })
+  .addShape({
+    shape: { type: 'rectangle', x: 60, y: 60, width: 200, height: 40 },
+    stroke: '#ff0000',
+  })
+  .watermark({ text: 'CONFIDENTIAL', behind: true })
+  .pageNumbers({ format: 'Page {page} of {total}', position: 'bottom-right' })
+  .headerFooter({ header: { left: '{title}', right: '{date}' } })
+  .save();
+```
+
+- Coordinates are points (1/72 inch) from the **top-left corner of the page as displayed**, y
+  going down: the crop box and the page's rotation are taken into account, so `{ x: 0, y: 0 }` is
+  the corner a reader sees at the top left. `at` is the top-left corner of the text or image.
+- Text uses the 14 standard PDF fonts (`'Helvetica'` by default, `'Times-Roman'`, `'Courier'`…),
+  which cover Latin-1 only. For other characters (Greek, Cyrillic, CJK, emoji…), pass a TrueType
+  or OpenType font file: `font: { file: bytes }`. Only the glyphs used are embedded. A character
+  the font cannot write fails with `INVALID_ARGUMENT`, naming it; nothing is replaced silently.
+- Images: JPEG, PNG or WebP. The same image on many pages is stored once.
+- Each drawing goes into its own content stream: the page's existing content is not rewritten,
+  and `behind: true` (watermarks) draws under it.
+- Defaults: text size 12, margin 36 points; watermark text size 60, rotated 45°, opacity 0.3.
 
 ## Workers
 
@@ -155,10 +184,10 @@ package ships them in `dist/wasm/`.
     optimizeDeps: {
       // Keep the engines next to their WASM files.
       exclude: ['@embedpdf/pdfium', '@jsquash/png', '@jsquash/jpeg', '@jsquash/webp'],
-      // pdf-lib is imported only by the worker, which the dev server does not scan, and it has a
-      // CommonJS dependency. Write 'pdfbastion > @pdfbastion/core > @cantoo/pdf-lib' when you
+      // pdf-lib and fontkit are imported only by the worker, which the dev server does not scan,
+      // and they have CommonJS dependencies. Start the entries with 'pdfbastion > ' when you
       // install the `pdfbastion` package.
-      include: ['@pdfbastion/core > @cantoo/pdf-lib'],
+      include: ['@pdfbastion/core > @cantoo/pdf-lib', '@pdfbastion/core > @cantoo/fontkit'],
     },
     worker: { format: 'es' }, // the worker loads its engines on demand
   });
@@ -187,7 +216,8 @@ Every failure is a `PdfBastionError` with a stable `code` (`INVALID_ARGUMENT`,
 ## License
 
 MIT. Dependencies: [`@cantoo/pdf-lib`](https://github.com/cantoo-scribe/pdf-lib) (MIT),
-[`zod`](https://zod.dev) (MIT), [`@embedpdf/pdfium`](https://github.com/embedpdf/embed-pdf-viewer)
+[`zod`](https://zod.dev) (MIT), [`@cantoo/fontkit`](https://github.com/cantoo-scribe/fontkit)
+(MIT; dependencies brotli, dfa, fflate, restructure: MIT), loaded only to embed a font file, [`@embedpdf/pdfium`](https://github.com/embedpdf/embed-pdf-viewer)
 (MIT; PDFium: Apache-2.0 / BSD-3-Clause), [jSquash](https://github.com/jamsinclair/jSquash)
 `@jsquash/png`, `@jsquash/jpeg`, `@jsquash/webp` (Apache-2.0; codecs: PNG BSD-3-Clause, MozJPEG
 IJG/BSD-3-Clause/zlib, libwebp BSD-3-Clause) and `wasm-feature-detect` (Apache-2.0). The license

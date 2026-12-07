@@ -17,13 +17,13 @@ Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's op
 
 ## Commands
 
-| Command  | What it does                                                                                                                                                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `merge`  | Merges files in the order given; form fields and bookmarks kept (`--no-bookmarks` to drop them).                                                                                                                                |
-| `split`  | Splits into a directory: `--every <n>`, `--ranges <pages>` (repeatable), `--max-bytes 2M`, or `--by-bookmarks [--level n]`; part names from `--name "{name}-{index}"`.                                                          |
-| `rotate` | `--degrees 90` (or 180, 270, -90…) on `--pages` (`"1-3, 8"`, `odd`, `even`, `last`…; default all).                                                                                                                              |
-| `info`   | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript. `--json` for scripts.                                                                                                                  |
-| `run`    | Runs a recipe saved with `toRecipe()`: one `--input id=file` per recipe input, `--secret name=value` for its `$secret` references. Writes a PDF, a directory of PDFs or images, or prints text / JSON, depending on the recipe. |
+| Command  | What it does                                                                                                                                                                                                                                                |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `merge`  | Merges files in the order given; form fields and bookmarks kept (`--no-bookmarks` to drop them).                                                                                                                                                            |
+| `split`  | Splits into a directory: `--every <n>`, `--ranges <pages>` (repeatable), `--max-bytes 2M`, or `--by-bookmarks [--level n]`; part names from `--name "{name}-{index}"`.                                                                                      |
+| `rotate` | `--degrees 90` (or 180, 270, -90…) on `--pages` (`"1-3, 8"`, `odd`, `even`, `last`…; default all).                                                                                                                                                          |
+| `info`   | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript. `--json` for scripts.                                                                                                                                              |
+| `run`    | Runs a recipe saved with `toRecipe()` (forms operations included): one `--input id=file` per recipe input, `--secret name=value` for its `$secret` references. Writes a PDF, a directory of PDFs or images, or prints text / JSON, depending on the recipe. |
 
 Common options: `-o, --output` (file or directory; `-` for stdout), `-f, --force` to replace
 existing files, `-q, --quiet`, `--password` for an encrypted input. Use `-` as an input to read

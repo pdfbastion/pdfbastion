@@ -10,5 +10,5 @@ pnpm size      # size budgets of the production build
 ```
 
 [`vite.config.ts`](vite.config.ts) holds the settings PDF Bastion needs with Vite: WASM
-packages kept out of dependency pre-bundling, pdf-lib pre-bundled for the worker, and ES module
+packages kept out of dependency pre-bundling, pdf-lib and fontkit pre-bundled for the worker, and ES module
 workers.

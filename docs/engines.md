@@ -2,11 +2,12 @@
 
 Results of the step 3 spikes (`spikes/engines`, run by `pnpm test` in Node and in headless Chromium). Every "✅" below is an assertion in a spike test, not a claim from documentation. Checked on 2026-12-07.
 
-| Engine         | Package                   | Version | License                                                                              | WASM size (raw / gzip / brotli)                |
-| -------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| PDFium         | `@embedpdf/pdfium`        | 2.15.1  | MIT (+ PDFium Apache-2.0)                                                            | 4.6 MB / 2.1 MB / 1.6 MB                       |
-| pdf-lib (fork) | `@cantoo/pdf-lib`         | 2.11.1  | MIT (deps: fflate, culori, node-html-better-parser, html-entities: MIT; tslib: 0BSD) | none (pure JS; bundle size measured in step 4) |
-| qpdf 12.2.0    | `@neslinesli93/qpdf-wasm` | 0.3.1   | ISC (qpdf: Apache-2.0)                                                               | 1.3 MB / 441 KB / 355 KB                       |
+| Engine         | Package                   | Version | License                                                                              | WASM size (raw / gzip / brotli)                  |
+| -------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| PDFium         | `@embedpdf/pdfium`        | 2.15.1  | MIT (+ PDFium Apache-2.0)                                                            | 4.6 MB / 2.1 MB / 1.6 MB                         |
+| pdf-lib (fork) | `@cantoo/pdf-lib`         | 2.11.1  | MIT (deps: fflate, culori, node-html-better-parser, html-entities: MIT; tslib: 0BSD) | none (pure JS; bundle size measured in step 4)   |
+| qpdf 12.2.0    | `@neslinesli93/qpdf-wasm` | 0.3.1   | ISC (qpdf: Apache-2.0)                                                               | 1.3 MB / 441 KB / 355 KB                         |
+| fontkit        | `@cantoo/fontkit`         | 2.0.12  | MIT (deps: brotli, dfa, fflate, restructure: MIT)                                    | none (pure JS; loaded only to embed a font file) |
 
 ## Capability matrix
 
