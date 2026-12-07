@@ -21,9 +21,17 @@ import type { DocumentInfo, OutputFile } from '../api/results.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
 import { isPdfBastionError, PdfBastionError } from '../errors.ts';
-import { parseRecipe } from '../recipe/schema.ts';
+import type { RenderCapableAdapter } from '../engines/pdfium/adapter.ts';
+import { colorSchema, pageSelectionSchema, parseRecipe } from '../recipe/schema.ts';
 import { readInput } from './read-input.ts';
-import { getOperation, loadEngine, loadImplementation, MULTI_OUTPUT_OPS } from './registry.ts';
+import {
+  getOperation,
+  loadEngine,
+  loadImplementation,
+  MULTI_OUTPUT_OPS,
+  SOURCE_OPS,
+} from './registry.ts';
+import type { ImagesOptions } from './render.ts';
 
 /** Adapters may also describe a document; used for the `info` output. @internal */
 export interface InfoCapableAdapter<D> extends EngineAdapter<D> {
@@ -32,6 +40,10 @@ export interface InfoCapableAdapter<D> extends EngineAdapter<D> {
 
 function hasInfo<D>(engine: EngineAdapter<D>): engine is InfoCapableAdapter<D> {
   return typeof (engine as Partial<InfoCapableAdapter<D>>).info === 'function';
+}
+
+function canRender<D>(engine: EngineAdapter<D>): engine is RenderCapableAdapter<D> {
+  return typeof (engine as Partial<RenderCapableAdapter<D>>).renderPage === 'function';
 }
 
 /** @internal */
@@ -50,6 +62,13 @@ const pdfOutputOptions = z.strictObject({
 const pdfsOutputOptions = z.strictObject({
   deterministic: z.optional(z.boolean()),
   keepJavaScript: z.optional(z.boolean()),
+});
+const imagesOutputOptions: z.core.$ZodType<ImagesOptions> = z.strictObject({
+  pages: z.optional(pageSelectionSchema),
+  format: z.optional(z.enum(['png', 'jpeg', 'webp'])),
+  dpi: z.optional(z.number().check(z.gte(1), z.lte(2400))),
+  quality: z.optional(z.int().check(z.minimum(1), z.maximum(100))),
+  background: z.optional(z.union([colorSchema, z.literal('transparent')])),
 });
 
 function outputOptions<T>(schema: z.core.$ZodType<T>, value: unknown): T {
@@ -157,10 +176,13 @@ export interface PlannedStep {
 /** A validated recipe, ready to run. @internal */
 export interface Plan {
   readonly recipe: Recipe;
-  readonly main: RecipeInput;
+  /** The main PDF; `undefined` when the first step creates the document (`fromImages`). */
+  readonly main: RecipeInput | undefined;
   readonly steps: readonly PlannedStep[];
   readonly output: Recipe['output'];
   readonly saveOptions: { deterministic: boolean; keepJavaScript: boolean; incremental: boolean };
+  /** Options of the `images` output. */
+  readonly imageOptions: ImagesOptions | undefined;
 }
 
 /**
@@ -176,10 +198,27 @@ export function planRecipe(
 ): Plan {
   const recipe = parseRecipe(recipeValue);
   const inputIds = new Set(recipe.inputs.map((i) => i.id));
-  const main = recipe.inputs[0];
-  if (!main || main.kind !== 'pdf') {
-    throw new PdfBastionError('INVALID_RECIPE', 'The first recipe input must be the main PDF.');
+  const source = recipe.steps[0] !== undefined && SOURCE_OPS.has(recipe.steps[0].op);
+  const main = source ? undefined : recipe.inputs[0];
+  if (!source && main?.kind !== 'pdf') {
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      'The first recipe input must be the main PDF, unless the recipe starts with "fromImages".',
+    );
   }
+  if (source && recipe.inputs[0]?.kind === 'pdf') {
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      `A recipe starting with "${recipe.steps[0]?.op ?? ''}" has no main PDF: its first input must be one of its images.`,
+    );
+  }
+  recipe.steps.forEach((step, index) => {
+    if (index > 0 && SOURCE_OPS.has(step.op)) {
+      throw new PdfBastionError('INVALID_RECIPE', `"${step.op}" must be the first step.`, {
+        details: { op: step.op, step: index },
+      });
+    }
+  });
   for (const input of recipe.inputs) {
     if (!Object.hasOwn(inputs, input.id)) {
       throw new PdfBastionError(
@@ -214,12 +253,28 @@ export function planRecipe(
     );
   }
   const output = recipe.output;
-  if (output.kind === 'images' || output.kind === 'text') {
+  if (output.kind === 'text') {
     throw new PdfBastionError(
       'UNSUPPORTED_OPERATION',
-      `The "${output.kind}" output needs the PDFium engine, which this version of @pdfbastion/core does not include yet.`,
+      'Text extraction is not available in this version of @pdfbastion/core yet.',
       { details: { output: output.kind } },
     );
+  }
+  let imageOptions: ImagesOptions | undefined;
+  if (output.kind === 'images') {
+    imageOptions = outputOptions(imagesOutputOptions, output.options);
+    if (imageOptions.background === 'transparent' && imageOptions.format === 'jpeg') {
+      throw new PdfBastionError(
+        'INVALID_ARGUMENT',
+        'JPEG has no transparency: use PNG or WebP for a transparent background.',
+      );
+    }
+    if (steps.some((s) => s.op === 'protect')) {
+      throw new PdfBastionError(
+        'INVALID_RECIPE',
+        'protect() has no effect on rendered images: remove it, or save the PDF instead.',
+      );
+    }
   }
   const pdfOptions =
     output.kind === 'pdf'
@@ -237,6 +292,7 @@ export function planRecipe(
       keepJavaScript: pdfOptions.keepJavaScript === true,
       incremental: 'incremental' in pdfOptions && pdfOptions.incremental === true,
     },
+    imageOptions,
   };
 }
 
@@ -244,7 +300,7 @@ export function planRecipe(
 export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
-  const { recipe, main, steps, output, saveOptions } = planRecipe(
+  const { recipe, main, steps, output, saveOptions, imageOptions } = planRecipe(
     recipeValue,
     options.inputs,
     secrets,
@@ -355,43 +411,62 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
   let current: string | undefined;
   try {
     progress('load', 0);
-    const mainBytes = await readBytes(main.id);
+    const mainBytes = main === undefined ? undefined : await readBytes(main.id);
     check();
 
-    const firstEngine: EngineId = steps[0]?.definition.engine ?? 'pdf-lib';
+    // Rendering an unchanged document opens it with PDFium directly.
+    const firstEngine: EngineId =
+      steps[0]?.definition.engine ?? (output.kind === 'images' ? 'pdfium' : 'pdf-lib');
     let engine = await guard(loadEngine(firstEngine));
     progress('open', 1);
-    let doc = await open(engine, mainBytes, inputPassword(main, secrets), incremental);
-    const encrypted = engine.wasEncrypted(doc);
-    if (
-      encrypted &&
-      output.kind !== 'info' &&
-      !steps.some((s) => s.op === 'unlock' || s.op === 'protect')
-    ) {
-      throw new PdfBastionError(
-        'INVALID_ARGUMENT',
-        'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
-      );
+    let doc: unknown;
+    if (main === undefined || mainBytes === undefined) {
+      const create = engine.create?.bind(engine);
+      if (!create) {
+        throw new PdfBastionError(
+          'UNSUPPORTED_OPERATION',
+          `The "${engine.id}" engine cannot create documents.`,
+        );
+      }
+      doc = await guard(create());
+      opened.push({ engine, doc });
+    } else {
+      doc = await open(engine, mainBytes, inputPassword(main, secrets), incremental);
+      // Reading an encrypted file (info, images) is fine; writing one needs an explicit choice.
+      const readOnly = steps.length === 0 && (output.kind === 'info' || output.kind === 'images');
+      if (
+        engine.wasEncrypted(doc) &&
+        !readOnly &&
+        !steps.some((s) => s.op === 'unlock' || s.op === 'protect')
+      ) {
+        throw new PdfBastionError(
+          'INVALID_ARGUMENT',
+          'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
+        );
+      }
     }
+
+    /** Hand the current document over to another engine, through its saved bytes. */
+    const switchEngine = async (id: EngineId): Promise<void> => {
+      const bytes = await guard(
+        engine.save(doc, { deterministic: true, keepJavaScript: true, incremental }),
+      );
+      engine = await guard(loadEngine(id));
+      doc = await open(engine, bytes, undefined, incremental);
+    };
 
     let outputs: readonly OperationOutput[] | undefined;
     for (const [index, step] of steps.entries()) {
       check();
       current = step.op;
       progress('run', index + 1, index, step.op);
-      if (step.definition.engine !== engine.id) {
-        const bytes = await guard(
-          engine.save(doc, { deterministic: true, keepJavaScript: true, incremental }),
-        );
-        engine = await guard(loadEngine(step.definition.engine));
-        doc = await open(engine, bytes, undefined, incremental);
-      }
+      if (step.definition.engine !== engine.id) await switchEngine(step.definition.engine);
       const implementation = await guard(loadImplementation(step.definition));
       const activeEngine = engine;
       const context: OperationContext = {
         engine: activeEngine,
         doc,
-        name: names.get(main.id),
+        name: main === undefined ? undefined : names.get(main.id),
         signal,
         warn,
         openInput: async (ref: InputRef) => {
@@ -405,6 +480,12 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
           );
         },
         inputName: (ref: InputRef) => names.get(ref.$input),
+        readInput: async (ref: InputRef) => {
+          if (!recipe.inputs.some((i) => i.id === ref.$input)) {
+            throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+          }
+          return readBytes(ref.$input);
+        },
       };
       const result = await guard(implementation.run(context, step.args));
       if (result) {
@@ -450,10 +531,22 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
         );
       }
       const bytes =
-        steps.length === 0
+        steps.length === 0 && mainBytes !== undefined
           ? mainBytes
           : await guard(engine.save(doc, { ...saveOptions, incremental: false }));
       result = { kind: 'info', info: engine.info(doc, bytes) };
+    } else if (output.kind === 'images') {
+      if (engine.id !== 'pdfium') await switchEngine('pdfium');
+      const renderer = engine;
+      if (!canRender(renderer)) {
+        throw new PdfBastionError(
+          'UNSUPPORTED_OPERATION',
+          `The "${renderer.id}" engine cannot render pages.`,
+        );
+      }
+      const { renderImages } = await guard(import('./render.ts'));
+      const images = await guard(renderImages(renderer, doc, imageOptions ?? {}, check));
+      result = { kind: 'images', images };
     } else {
       result = { kind: 'pdf', bytes: await guard(engine.save(doc, saveOptions)) };
     }

@@ -224,6 +224,15 @@ class Compiler {
           throw new PdfBastionError('INVALID_ARGUMENT', `${at}: expected an array of PDF inputs.`);
         }
         args[key] = value.map((source: unknown, i) => this.pdfSource(source, `${at}[${i}]`));
+      } else if (step.op === 'fromImages' && key === 'images') {
+        if (!Array.isArray(value)) {
+          throw new PdfBastionError('INVALID_ARGUMENT', `${at}: expected an array of images.`);
+        }
+        args[key] = value.map((image: unknown, i) =>
+          isPlainObject(image)
+            ? (this.json(step.op, image, `${at}[${i}]`, undefined, key) ?? null)
+            : { $input: this.input(image, 'image', {}, `${at}[${i}]`) },
+        );
       } else if (secretFields.includes(key)) {
         args[key] = this.secret(value, key, at);
       } else {
@@ -255,15 +264,19 @@ class Compiler {
   }
 }
 
-/** @internal */
+/**
+ * @param main The PDF given to `pdf(input)`; `undefined` when the first step creates the document
+ *   (`fromImages`).
+ * @internal
+ */
 export function compile(
-  main: { readonly input: PdfInput; readonly options: OpenOptions },
+  main: { readonly input: PdfInput; readonly options: OpenOptions } | undefined,
   steps: readonly LiveStep[],
   output: RecipeOutput,
   includeSecrets: boolean,
 ): CompiledRecipe {
   const compiler = new Compiler(includeSecrets);
-  compiler.input(main.input, 'pdf', main.options, 'pdf(input)');
+  if (main) compiler.input(main.input, 'pdf', main.options, 'pdf(input)');
   const recipeSteps = steps.map((s, i) => compiler.step(s, i));
   const { inputs, files } = compiler.inputs();
   return {

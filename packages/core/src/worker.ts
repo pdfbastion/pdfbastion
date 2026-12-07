@@ -2,7 +2,8 @@
  * Pool worker entry (Web Worker or Node `worker_threads`). Built as `dist/worker.js`; the pool
  * loads it with `new URL('./worker.js', import.meta.url)`.
  */
-import { configure } from './config.ts';
+import { configure, resetConfig } from './config.ts';
+import { deserializeError, type ToWorkerMessage, type WasmReply } from './runtime/protocol.ts';
 import { execute } from './runtime/execute.ts';
 import {
   resultBytes,
@@ -12,9 +13,12 @@ import {
   type WorkerMessage,
 } from './runtime/protocol.ts';
 
+/** Answers to this worker's `wasm` requests, by asset. */
+const wasmRequests = new Map<string, (reply: WasmReply) => void>();
+
 interface Port {
   post(message: WorkerMessage, transfer?: ArrayBuffer[]): void;
-  listen(handler: (message: RunMessage) => void): void;
+  listen(handler: (message: ToWorkerMessage) => void): void;
 }
 
 interface NodePort {
@@ -24,7 +28,7 @@ interface NodePort {
 
 interface WorkerScope {
   postMessage(message: unknown, transfer?: ArrayBuffer[]): void;
-  addEventListener(type: 'message', handler: (event: { data: RunMessage }) => void): void;
+  addEventListener(type: 'message', handler: (event: { data: ToWorkerMessage }) => void): void;
 }
 
 async function connect(): Promise<Port> {
@@ -59,10 +63,35 @@ async function connect(): Promise<Port> {
   };
 }
 
+/** Ask the calling thread to locate a WASM asset with its `wasm.resolve`. */
+function requestWasm(port: Port, id: number, asset: string): Promise<string | Uint8Array> {
+  return new Promise((resolve, reject) => {
+    wasmRequests.set(asset, (reply) => {
+      wasmRequests.delete(asset);
+      if (reply.error) reject(deserializeError(reply.error));
+      else if (reply.bytes) resolve(reply.bytes);
+      else if (reply.url !== undefined) resolve(reply.url);
+      else reject(new Error(`wasm.resolve gave nothing for ${asset}.`));
+    });
+    port.post({ type: 'wasm', id, asset });
+  });
+}
+
 async function handle(port: Port, message: RunMessage): Promise<void> {
   const { id } = message;
   try {
-    configure({ workers: { enabled: false }, limits: message.limits });
+    // The calling thread's settings for this job (it may have called configure() since).
+    resetConfig();
+    configure({
+      workers: { enabled: false },
+      limits: message.limits,
+      wasm: {
+        ...(message.wasm.baseUrl === undefined ? {} : { baseUrl: message.wasm.baseUrl }),
+        ...(message.wasm.resolve
+          ? { resolve: (asset: string) => requestWasm(port, id, asset) }
+          : {}),
+      },
+    });
     const result = await execute(message.recipe, {
       inputs: message.inputs,
       names: message.names,
@@ -91,6 +120,7 @@ async function handle(port: Port, message: RunMessage): Promise<void> {
 void connect().then((port) => {
   port.listen((message) => {
     if (message.type === 'run') void handle(port, message);
+    else if (message.type === 'wasm') wasmRequests.get(message.asset)?.(message);
   });
   port.post({ type: 'ready' });
 });

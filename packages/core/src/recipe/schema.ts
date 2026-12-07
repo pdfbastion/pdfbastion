@@ -110,6 +110,36 @@ export const pageSelectionSchema: z.core.$ZodType<JsonPageSelection> = z.union([
     .check(z.minLength(1)),
 ]);
 
+/** `#rgb`, `#rrggbb` or `#rrggbbaa`. @internal */
+export const colorSchema: z.core.$ZodType<`#${string}`> = z.string().check(
+  z.regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i, {
+    message: 'Expected a color: #rgb, #rrggbb or #rrggbbaa',
+  }),
+) as z.core.$ZodType<`#${string}`>;
+
+/** @internal */
+export type JsonMargins =
+  | number
+  | {
+      top?: number | undefined;
+      right?: number | undefined;
+      bottom?: number | undefined;
+      left?: number | undefined;
+    };
+
+const margin = z.number().check(z.gte(0), z.lte(14_400));
+
+/** @internal */
+export const marginsSchema: z.core.$ZodType<JsonMargins> = z.union([
+  margin,
+  z.strictObject({
+    top: z.optional(margin),
+    right: z.optional(margin),
+    bottom: z.optional(margin),
+    left: z.optional(margin),
+  }),
+]);
+
 /** @internal */
 export const pageSizeSchema: z.core.$ZodType<JsonPageSize> = z.union([
   z.enum(['A3', 'A4', 'A5', 'Letter', 'Legal', 'Tabloid']),

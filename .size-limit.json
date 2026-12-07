@@ -12,13 +12,17 @@
     "gzip": true
   },
   {
-    "name": "@pdfbastion/core pdf-lib engine chunks, loaded on first use (dependencies excluded)",
+    "name": "@pdfbastion/core engine chunks, loaded on first use: pdf-lib and PDFium adapters, operations, render, codecs (dependencies and WASM excluded)",
     "path": [
       "packages/core/dist/adapter-*.js",
       "packages/core/dist/operations-*.js",
-      "packages/core/dist/pages-*.js"
+      "packages/core/dist/pages-*.js",
+      "packages/core/dist/limits-*.js",
+      "packages/core/dist/render-*.js",
+      "packages/core/dist/codecs-*.js",
+      "packages/core/dist/wasm-*.js"
     ],
-    "limit": "20 kB",
+    "limit": "30 kB",
     "gzip": true
   }
 ]

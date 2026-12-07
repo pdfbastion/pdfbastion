@@ -1,6 +1,7 @@
 /**
- * The plugin `@pdfbastion/core` registers for itself: page operations on the pdf-lib engine
- * (ADR 0002). Implementations and the engine are separate chunks, loaded on first use.
+ * The plugin `@pdfbastion/core` registers for itself: page operations and `fromImages` on the
+ * pdf-lib engine, and the PDFium engine used to render pages (ADR 0002). Implementations and
+ * engines are separate chunks, loaded on first use.
  */
 import packageJson from '../../package.json' with { type: 'json' };
 
@@ -24,5 +25,6 @@ export const corePlugin: PdfBastionPlugin = {
   operations: (Object.keys(coreSchemas) as CoreOp[]).map(pdfLibOperation),
   engines: {
     'pdf-lib': async () => (await import('../engines/pdf-lib/adapter.ts')).pdfLibAdapter,
+    pdfium: async () => (await import('../engines/pdfium/adapter.ts')).pdfiumAdapter,
   },
 };

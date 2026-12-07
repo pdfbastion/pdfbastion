@@ -44,7 +44,7 @@ Results of the step 3 spikes (`spikes/engines`, run by `pnpm test` in Node and i
 
 ## Engine quirks to remember
 
-- **PDFium**: always pass `wasmBinary`. Without it, Emscripten falls back to fetching `pdfium.wasm` next to the script, and the package also exports a jsDelivr URL (`DEFAULT_PDFIUM_WASM_URL`) that must never be used. Copy saved bytes with `HEAPU8.slice`, not byte by byte. Input memory must stay allocated until `FPDF_CloseDocument`.
+- **PDFium**: pass `wasmBinary` whenever the bytes are known (Node, `wasm.resolve`, `wasm.baseUrl`). Without it, Emscripten fetches `pdfium.wasm` next to the script (`new URL('pdfium.wasm', import.meta.url)`, emitted by bundlers as a local asset): `@pdfbastion/core` relies on that only in browsers without configuration. The package also exports a jsDelivr URL (`DEFAULT_PDFIUM_WASM_URL`) that must never be used. Form fields are drawn only through a form-fill environment (`PDFiumExt_InitFormFillEnvironment` + `FPDF_FFLDraw`); `FPDF_RenderPageBitmap` alone skips widgets. Flag `0x10` is `FPDF_REVERSE_BYTE_ORDER` (RGBA output), `FPDF_ANNOT` is `0x01`. Copy saved bytes with `HEAPU8.slice`, not byte by byte. Input memory must stay allocated until `FPDF_CloseDocument`.
 - **qpdf WASM**: `print`/`printErr` are ignored (in Node it writes straight to fd 1/2). Capture output with `FS.init(null, out, err)` in `preRun`. One module handles many `callMain` calls. Exit codes: 0 ok, 2 error, 3 warnings.
 - **pdf-lib**: text is written as literal strings `(…) Tj` with standard fonts.
 - **Tests**: `TextDecoder('latin1')` is windows-1252 and corrupts binary PDFs. Use a byte-exact conversion (`fixtures.ts`).
