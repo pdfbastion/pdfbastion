@@ -61,5 +61,8 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Tests
+      - name: Install headless Chromium (browser spikes)
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Tests (unit, engine spikes in Node and Chromium)
         run: pnpm test
