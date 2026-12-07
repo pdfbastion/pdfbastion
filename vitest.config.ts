@@ -29,7 +29,9 @@ export default defineConfig({
         // Packages in a real browser, against their build output (`dist/`).
         // Engines load their WASM with `new URL('x.wasm', import.meta.url)`: Vite must serve them
         // from their package, not pre-bundle them (the same setting applications need).
-        optimizeDeps: { exclude: WASM_PACKAGES },
+        // fontkit is imported lazily, only when a font file is embedded: discovered mid-run, it
+        // would make Vite re-optimize and reload the tests running at that moment.
+        optimizeDeps: { exclude: WASM_PACKAGES, include: ['@cantoo/fontkit'] },
         test: {
           name: 'browser',
           include: ['packages/*/src/**/*.browser.test.ts'],
