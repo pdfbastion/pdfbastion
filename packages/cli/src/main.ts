@@ -1,7 +1,8 @@
 /**
  * `pdfbastion <command> …`: dispatch, help, and exit codes (0 success, 1 failure, 2 usage).
  */
-import { isPdfBastionError } from '@pdfbastion/core';
+import { isPdfBastionError, use } from '@pdfbastion/core';
+import { formsPlugin } from '@pdfbastion/forms';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { info } from './commands/info.ts';
@@ -77,6 +78,8 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo()): Pr
     io.stdout.write(`${command.help}\n`);
     return EXIT_CODES.ok;
   }
+  // Recipes may use any official operation (registering twice is a no-op).
+  use(formsPlugin);
   const context = (quiet: boolean): CommandContext => ({
     io,
     report: (line) => {

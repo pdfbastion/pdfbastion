@@ -42,15 +42,16 @@ and drop `pnpm-workspace.yaml`.
 
 What a browser downloads from the Vite example's production build, gzip, checked by size-limit in
 `pnpm examples:check` ([`vite/.size-limit.json`](vite/.size-limit.json)). Measured on
-2026-12-07 with Vite 8.4.1.
+2026-12-08 with Vite 8.4.1.
 
-| Part                                                                   | When it loads                   | Size     | Budget |
-| ---------------------------------------------------------------------- | ------------------------------- | -------- | ------ |
-| App entry (example code, pipeline, recipes, worker pool)               | page load                       | 20.5 kB  | 30 kB  |
-| Worker script                                                          | first run                       | 15.5 kB  | 25 kB  |
-| pdf-lib engine chunk, two copies (worker and inline fallback)          | first page operation (one copy) | 498.7 kB | 520 kB |
-| Other chunks, two copies each: PDFium glue, operations, render, codecs | on demand                       | 146.0 kB | 165 kB |
-| PDFium WASM                                                            | first render                    | 2.15 MB  | 2.2 MB |
-| Image codec WASM: PNG, JPEG, WebP encoder and decoder                  | first use of each format        | 322.4 kB | 350 kB |
+| Part                                                                                                | When it loads                                               | Size     | Budget |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------- | ------ |
+| App entry (example code, pipeline, recipes, worker pool)                                            | page load                                                   | 21.8 kB  | 30 kB  |
+| Worker script                                                                                       | first run                                                   | 16.3 kB  | 25 kB  |
+| pdf-lib engine chunk, two copies (worker; page thread for the inline fallback and the forms plugin) | first page operation (one copy; both with forms operations) | 500.8 kB | 520 kB |
+| Other chunks, two copies each: PDFium glue, operations, drawing, forms plugin, render, codecs       | on demand                                                   | 156.1 kB | 165 kB |
+| fontkit, two copies                                                                                 | first font file embedded                                    | 309.2 kB | 330 kB |
+| PDFium WASM                                                                                         | first render                                                | 2.15 MB  | 2.2 MB |
+| Image codec WASM: PNG, JPEG, WebP encoder and decoder                                               | first use of each format                                    | 322.4 kB | 350 kB |
 
 The library's own budgets, without dependencies, are in the root `.size-limit.json` (`pnpm size`).

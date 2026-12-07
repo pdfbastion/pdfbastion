@@ -21,7 +21,10 @@
     "directory": "packages/pdfbastion"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/index.cjs"
+  ],
   "exports": {
     ".": {
       "import": {
@@ -58,5 +61,8 @@
     "@pdfbastion/forms": "workspace:*",
     "@pdfbastion/optimize": "workspace:*",
     "@pdfbastion/secure": "workspace:*"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
   }
 }

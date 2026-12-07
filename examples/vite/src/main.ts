@@ -49,7 +49,7 @@ async function mergeAndDownload(files: File[]): Promise<void> {
   const [first, ...rest] = files;
   if (first === undefined) return;
   status.textContent = 'Merging…';
-  const bytes = await pdf(first).merge(rest).save();
+  const bytes = await pdf(first).merge(rest).pageNumbers({ format: '{page} / {total}' }).save();
   const { pageCount } = await pdf(bytes).info();
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const link = document.createElement('a');
