@@ -1,0 +1,101 @@
+/**
+ * Messages between the calling thread and a pool worker. Everything is structured-cloneable;
+ * byte buffers are transferred, not copied, where possible.
+ */
+import type { Progress } from '../api/pipeline.ts';
+import type { Recipe } from '../api/recipe.ts';
+import type { PdfBastionWarning } from '../api/results.ts';
+import type { RecipeResult } from '../api/run.ts';
+import { ERROR_CODES, isPdfBastionError, PdfBastionError, type ErrorCode } from '../errors.ts';
+
+/** @internal */
+export interface RunMessage {
+  readonly type: 'run';
+  readonly id: number;
+  readonly recipe: Recipe;
+  readonly inputs: Readonly<Record<string, Uint8Array>>;
+  /** File names (without extension) of the inputs, when known. */
+  readonly names: Readonly<Record<string, string>>;
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly limits: { readonly maxPages: number; readonly maxInputBytes: number };
+  readonly progress: boolean;
+  readonly warnings: boolean;
+}
+
+/** @internal */
+export interface SerializedError {
+  readonly code: string;
+  readonly message: string;
+  readonly details: Readonly<Record<string, unknown>>;
+}
+
+/** @internal */
+export type WorkerMessage =
+  | { readonly type: 'ready' }
+  | { readonly type: 'progress'; readonly id: number; readonly progress: Progress }
+  | { readonly type: 'warning'; readonly id: number; readonly warning: PdfBastionWarning }
+  | { readonly type: 'result'; readonly id: number; readonly result: RecipeResult }
+  | { readonly type: 'error'; readonly id: number; readonly error: SerializedError };
+
+/** @internal */
+export function serializeError(error: unknown): SerializedError {
+  if (isPdfBastionError(error)) {
+    let details: Readonly<Record<string, unknown>>;
+    try {
+      details = structuredClone(error.details);
+    } catch {
+      details = {}; // details are machine-readable extras; never fail a run over them
+    }
+    return { code: error.code, message: error.message, details };
+  }
+  return {
+    code: 'INTERNAL',
+    message:
+      error instanceof Error ? `Unexpected failure: ${error.message}` : 'Unexpected failure.',
+    details: {},
+  };
+}
+
+/** @internal */
+export function deserializeError(error: SerializedError): PdfBastionError {
+  const code: ErrorCode = (ERROR_CODES as readonly string[]).includes(error.code)
+    ? (error.code as ErrorCode)
+    : 'INTERNAL';
+  return new PdfBastionError(code, error.message, { details: error.details });
+}
+
+/**
+ * Buffers that can be transferred: whole, non-shared `ArrayBuffer`s only (a view on part of a
+ * buffer, e.g. Node's pooled small buffers, is copied instead).
+ *
+ * @internal
+ */
+export function transferable(views: readonly Uint8Array[]): ArrayBuffer[] {
+  const out = new Set<ArrayBuffer>();
+  for (const view of views) {
+    const buffer = view.buffer;
+    if (
+      buffer instanceof ArrayBuffer &&
+      view.byteOffset === 0 &&
+      view.byteLength === buffer.byteLength
+    ) {
+      out.add(buffer);
+    }
+  }
+  return [...out];
+}
+
+/** Byte arrays of a result. @internal */
+export function resultBytes(result: RecipeResult): Uint8Array[] {
+  switch (result.kind) {
+    case 'pdf':
+      return [result.bytes];
+    case 'pdfs':
+      return result.files.map((f) => f.bytes);
+    case 'images':
+      return result.images.map((i) => i.bytes);
+    case 'text':
+    case 'info':
+      return [];
+  }
+}

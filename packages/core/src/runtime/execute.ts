@@ -34,8 +34,11 @@ function hasInfo<D>(engine: EngineAdapter<D>): engine is InfoCapableAdapter<D> {
   return typeof (engine as Partial<InfoCapableAdapter<D>>).info === 'function';
 }
 
-interface ExecuteOptions extends RunOptions {
+/** @internal */
+export interface ExecuteOptions extends RunOptions {
   readonly inputs: Readonly<Record<string, BinaryInput>>;
+  /** Input file names (without extension) known by the caller (inputs read on another thread). */
+  readonly names?: Readonly<Record<string, string>>;
   readonly secrets?: Readonly<Record<string, string>>;
 }
 
@@ -121,8 +124,18 @@ function inputPassword(
   return secretValue(input.password.$secret, secrets, `inputs.${input.id}.password`);
 }
 
-function abortError(): PdfBastionError {
+/** @internal */
+export function abortError(): PdfBastionError {
   return new PdfBastionError('ABORTED', 'The run was aborted.');
+}
+
+/** @internal */
+export function timeoutError(timeoutMs: number): PdfBastionError {
+  return new PdfBastionError(
+    'LIMIT_EXCEEDED',
+    `The run took longer than limits.timeoutMs (${timeoutMs} ms).`,
+    { details: { limit: 'timeoutMs', max: timeoutMs } },
+  );
 }
 
 function wrap(error: unknown, op: string | undefined): PdfBastionError {
@@ -134,24 +147,41 @@ function wrap(error: unknown, op: string | undefined): PdfBastionError {
   );
 }
 
-interface PlannedStep {
+/** @internal */
+export interface PlannedStep {
   readonly op: string;
   readonly definition: OperationDefinition;
   readonly args: unknown;
 }
 
-/** @internal */
-export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
-  const config = getConfig();
+/** A validated recipe, ready to run. @internal */
+export interface Plan {
+  readonly recipe: Recipe;
+  readonly main: RecipeInput;
+  readonly steps: readonly PlannedStep[];
+  readonly output: Recipe['output'];
+  readonly saveOptions: { deterministic: boolean; keepJavaScript: boolean; incremental: boolean };
+}
+
+/**
+ * Validate a recipe without reading any file: recipe shape, inputs, registered operations,
+ * arguments, secrets and output.
+ *
+ * @internal
+ */
+export function planRecipe(
+  recipeValue: Recipe,
+  inputs: Readonly<Record<string, unknown>>,
+  secrets: Readonly<Record<string, string>>,
+): Plan {
   const recipe = parseRecipe(recipeValue);
-  const secrets = options.secrets ?? {};
   const inputIds = new Set(recipe.inputs.map((i) => i.id));
   const main = recipe.inputs[0];
   if (!main || main.kind !== 'pdf') {
     throw new PdfBastionError('INVALID_RECIPE', 'The first recipe input must be the main PDF.');
   }
   for (const input of recipe.inputs) {
-    if (!Object.hasOwn(options.inputs, input.id)) {
+    if (!Object.hasOwn(inputs, input.id)) {
       throw new PdfBastionError(
         'INVALID_ARGUMENT',
         `Missing bytes for recipe input "${input.id}".`,
@@ -161,8 +191,6 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       );
     }
   }
-
-  // Plan: every operation must be registered and its arguments valid before anything is read.
   const steps: PlannedStep[] = recipe.steps.map((step, index) => {
     const definition = getOperation(step.op);
     const resolved = resolveArgs(step.args, secrets, inputIds, `steps[${index}].args`);
@@ -199,12 +227,29 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       : output.kind === 'pdfs'
         ? outputOptions(pdfsOutputOptions, output.options)
         : {};
-  const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
-  const saveOptions = {
-    deterministic: pdfOptions.deterministic === true,
-    keepJavaScript: pdfOptions.keepJavaScript === true,
-    incremental,
+  return {
+    recipe,
+    main,
+    steps,
+    output,
+    saveOptions: {
+      deterministic: pdfOptions.deterministic === true,
+      keepJavaScript: pdfOptions.keepJavaScript === true,
+      incremental: 'incremental' in pdfOptions && pdfOptions.incremental === true,
+    },
   };
+}
+
+/** @internal */
+export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
+  const config = getConfig();
+  const secrets = options.secrets ?? {};
+  const { recipe, main, steps, output, saveOptions } = planRecipe(
+    recipeValue,
+    options.inputs,
+    secrets,
+  );
+  const incremental = saveOptions.incremental;
 
   // Abort and timeout.
   const controller = new AbortController();
@@ -218,15 +263,7 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
     config.limits.timeoutMs === undefined
       ? undefined
       : setTimeout(() => {
-          controller.abort(
-            new PdfBastionError(
-              'LIMIT_EXCEEDED',
-              `The run took longer than limits.timeoutMs (${config.limits.timeoutMs} ms).`,
-              {
-                details: { limit: 'timeoutMs', max: config.limits.timeoutMs },
-              },
-            ),
-          );
+          controller.abort(timeoutError(config.limits.timeoutMs ?? 0));
         }, config.limits.timeoutMs);
   const signal = controller.signal;
   const reason = (): Error => (signal.reason instanceof Error ? signal.reason : abortError());
@@ -286,7 +323,7 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       throw new PdfBastionError('INVALID_ARGUMENT', `Missing bytes for recipe input "${id}".`);
     const read = await guard(readInput(source, config.limits.maxInputBytes));
     bytesCache.set(id, read.bytes);
-    names.set(id, read.name);
+    names.set(id, options.names?.[id] ?? read.name);
     return read.bytes;
   };
   const open = async (

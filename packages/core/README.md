@@ -54,6 +54,28 @@ await pdf(file)
   });
 ```
 
+## Workers
+
+Terminal methods run in a worker pool: Web Workers in browsers, `worker_threads` in Node. The
+calling thread only reads the inputs and receives the result, so a page stays responsive while
+a large file is processed.
+
+- Input bytes are sent to the worker without copying when they were read from a `Blob`, a stream
+  or a file. An `ArrayBuffer` input is transferred: it is empty (detached) afterwards. A
+  `Uint8Array` input is copied and stays usable.
+- Aborting (`signal`) or exceeding `limits.timeoutMs` terminates the worker running the job, which
+  frees all of its memory; the pool starts a new worker for the next job.
+- Workers stay loaded between jobs and stop after `workers.idleTimeoutMs` (default 30 s) without
+  work. At most `workers.max` run at once (default `min(cores - 1, 4)`); further jobs wait.
+- The run happens on the calling thread when `configure({ workers: { enabled: false } })` is set,
+  when the environment has no workers (or one fails to start: the `WORKERS_UNAVAILABLE` warning is
+  reported), and when a step comes from a plugin registered with `use()`, since plugins live on the
+  thread that registered them.
+
+The worker script is `dist/worker.js`, loaded with
+`new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`, a pattern Vite,
+webpack and Rollup recognize.
+
 ## Recipes
 
 `toRecipe()` turns a pipeline into JSON without file bytes or passwords: inputs are referenced

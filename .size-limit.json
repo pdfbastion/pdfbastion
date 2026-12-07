@@ -1,7 +1,13 @@
 [
   {
-    "name": "@pdfbastion/core entry (ESM, dependencies excluded)",
-    "path": "packages/core/dist/index.js",
+    "name": "@pdfbastion/core entry with its shared chunk (ESM, dependencies excluded)",
+    "path": ["packages/core/dist/index.js", "packages/core/dist/protocol-*.js"],
+    "limit": "30 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core worker script with its shared chunk (dependencies excluded)",
+    "path": ["packages/core/dist/worker.js", "packages/core/dist/protocol-*.js"],
     "limit": "30 kB",
     "gzip": true
   },

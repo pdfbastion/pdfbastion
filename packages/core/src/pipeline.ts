@@ -49,7 +49,7 @@ import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './api/resu
 import type { RecipeResult, RunRecipeOptions } from './api/run.ts';
 import { PdfBastionError } from './errors.ts';
 import { compile, type LiveStep } from './recipe/compile.ts';
-import { execute } from './runtime/execute.ts';
+import { run } from './runtime/run.ts';
 
 type Main = { readonly input: PdfInput; readonly options: OpenOptions };
 
@@ -96,7 +96,7 @@ class Pipeline implements PdfPipeline {
 
   async #run(output: RecipeOutput, options: RunOptions | undefined): Promise<RecipeResult> {
     const { recipe, files, secrets } = compile(this.#main, this.#steps, output, false);
-    return execute(recipe, { ...runOptions(options), inputs: files, secrets });
+    return run(recipe, { ...runOptions(options), inputs: files, secrets });
   }
 
   /** @internal */
@@ -304,5 +304,5 @@ export function pdf(input: PdfInput, options: OpenOptions = {}): PdfPipeline {
  * @public
  */
 export function runRecipe(recipe: Recipe, options: RunRecipeOptions): Promise<RecipeResult> {
-  return execute(recipe, options);
+  return run(recipe, options);
 }
