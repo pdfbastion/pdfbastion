@@ -1,6 +1,8 @@
 /**
- * Command-line interface for PDF Bastion: merge, split, compress, redact and run recipes locally.
+ * Command-line interface for PDF Bastion: merge, split, rotate, inspect PDFs and run recipes
+ * locally. The `pdfbastion` binary; `main()` runs it from code.
  *
  * @packageDocumentation
  */
-export {};
+export { EXIT_CODES, main } from './main.ts';
+export type { CliIo } from './io.ts';

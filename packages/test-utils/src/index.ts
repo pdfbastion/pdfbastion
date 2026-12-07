@@ -13,3 +13,5 @@ export {
   withExifOrientation,
 } from './pdfs.ts';
 export type { SamplePdfOptions } from './pdfs.ts';
+export { CORPUS, corpusUrl } from './corpus.ts';
+export type { CorpusFile } from './corpus.ts';

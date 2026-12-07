@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    // scripts/ runs in Node; src/ stays usable in browsers (no Node API there).
+    "types": ["node"]
+  },
+  "include": ["src", "scripts"]
 }

@@ -1,11 +1,14 @@
 {
   "name": "@pdfbastion/cli",
   "version": "0.0.0",
-  "description": "Command-line interface for PDF Bastion: merge, split, compress, redact and run recipes locally.",
+  "description": "Command-line interface for PDF Bastion: merge, split, rotate, inspect PDFs and run recipes locally.",
   "license": "MIT",
   "keywords": [
     "pdf",
-    "cli"
+    "cli",
+    "merge",
+    "split",
+    "rotate"
   ],
   "homepage": "https://github.com/pdfbastion/pdfbastion#readme",
   "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
@@ -16,6 +19,9 @@
   },
   "type": "module",
   "sideEffects": false,
+  "bin": {
+    "pdfbastion": "./dist/bin.js"
+  },
   "exports": {
     ".": {
       "import": {
@@ -45,5 +51,11 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "dependencies": {
+    "@pdfbastion/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
   }
 }

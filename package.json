@@ -18,7 +18,8 @@
     "format:check": "prettier . --check",
     "changeset": "changeset",
     "changeset:status": "changeset status --since=origin/develop",
-    "prepare": "husky"
+    "prepare": "husky",
+    "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",
