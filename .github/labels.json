@@ -21,7 +21,11 @@
   { "name": "priority:high", "color": "B91C1C", "description": "" },
   { "name": "priority:medium", "color": "F59E0B", "description": "" },
   { "name": "priority:low", "color": "A1A1AA", "description": "" },
-  { "name": "breaking", "color": "000000", "description": "Breaking change to a published package" },
+  {
+    "name": "breaking",
+    "color": "000000",
+    "description": "Breaking change to a published package"
+  },
   { "name": "good first issue", "color": "7057FF", "description": "Good for newcomers" },
   { "name": "help wanted", "color": "008672", "description": "Extra attention is needed" }
 ]

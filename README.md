@@ -12,6 +12,19 @@ This monorepo contains:
 
 > Work in progress. Nothing is published yet.
 
+## Development
+
+Requirements: Node 26 (`.nvmrc`) and pnpm 12 (version pinned in `package.json`).
+
+```bash
+pnpm install
+pnpm build        # all packages (tsdown, ESM + CJS + types), cached by Turborepo
+pnpm typecheck
+pnpm lint         # includes the no-network rules for packages/*
+pnpm test         # Vitest
+pnpm changeset    # describe a change to a published package
+```
+
 ## License
 
 Library packages (`packages/*`): [MIT](LICENSE). Website (`apps/web`): all rights reserved, source visible; see [apps/web/LICENSE](apps/web/LICENSE).

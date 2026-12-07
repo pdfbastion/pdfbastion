@@ -1,0 +1,51 @@
+{
+  "name": "@pdfbastion/forms",
+  "version": "0.0.0",
+  "description": "PDF Bastion plugin: fill, flatten and export PDF forms, add visual signatures.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "forms",
+    "acroform",
+    "signature"
+  ],
+  "homepage": "https://github.com/pdfbastion/pdfbastion#readme",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/forms"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist/
+coverage/
+.turbo/
+.changeset/*.md
+**/CHANGELOG.md
+PROJECT_PROMPT.md
