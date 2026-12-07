@@ -4,7 +4,7 @@ One file per decision, numbered, never rewritten once accepted: a later ADR supe
 
 | #                          | Title                     | Status   |
 | -------------------------- | ------------------------- | -------- |
-| [0001](0001-public-api.md) | Public API of the library | Proposed |
+| [0001](0001-public-api.md) | Public API of the library | Accepted |
 
 ## Template
 

@@ -1,6 +1,6 @@
 # 0001. Public API of the library
 
-- Status: **Proposed** (approval needed before step 4)
+- Status: **Accepted** (2026-12-07, all decisions and the five answers below approved)
 - Date: 2026-12-07
 - Issue: #3
 
@@ -107,9 +107,9 @@ Third-party operations: extend `OperationArgs` through declaration merging and c
 
 - The skeleton fixes names now; implementations from step 4 on must match `api/*.ts`, and any change to them goes through an ADR or a PR flagged "Public API".
 - Core's type declarations are about 34 kB (9.9 kB gzipped, types only). The JavaScript entry stays tiny; the 30 KB budget in §8.2 is unaffected.
-- Spec §5 will be updated (v1.3) once this ADR is accepted: URL inputs removed, secrets as references, top-left coordinates, the two new error codes, the renamed operations, `onWarning`.
+- Spec §5 updated to v1.3 on acceptance: URL inputs removed, secrets as references, top-left coordinates, the two new error codes, the renamed operations, `onWarning`.
 
-## Questions for approval
+## Questions for approval (answered 2026-12-07: all recommendations accepted)
 
 1. **Coordinates top-left, as displayed** (decision 5), instead of PDF's native bottom-left. Recommended.
 2. **No URL inputs** (decision 2). Recommended.
