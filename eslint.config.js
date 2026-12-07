@@ -35,6 +35,15 @@ export default defineConfig(
     ...tseslint.configs.disableTypeChecked,
   },
   {
+    // Type-level tests deliberately contain invalid calls under @ts-expect-error.
+    files: ['**/*.test-d.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+    },
+  },
+  {
     // Published library code: browser + worker + Node, never any network.
     files: ['packages/*/src/**/*.ts'],
     ignores: ['packages/test-utils/**', '**/*.test.ts'],

@@ -1,0 +1,187 @@
+/**
+ * The fluent pipeline (spec §5.1–5.2).
+ *
+ * A pipeline is **immutable and lazy**: every operation returns a new pipeline that records one
+ * more step, nothing is read or computed until a terminal method runs. A pipeline can therefore
+ * be reused and branched safely. It is not thenable (awaiting it is a type error by design).
+ */
+import type { Color } from './geometry.ts';
+import type { ImageInput, OpenOptions, PdfInput, PdfSource } from './inputs.ts';
+import type {
+  AddImageOptions,
+  AddLinkOptions,
+  AddShapeOptions,
+  AddTextOptions,
+  AnnotationFilter,
+  AnnotationInput,
+  AttachmentInput,
+  BookmarkInput,
+  CompressOptions,
+  CropOptions,
+  DuplicateOptions,
+  FillFormOptions,
+  FormValues,
+  FromImagesOptions,
+  HeaderFooterOptions,
+  InsertBlankOptions,
+  MergeOptions,
+  MetadataPatch,
+  OperationArgs,
+  OpName,
+  PageNumbersOptions,
+  ProtectOptions,
+  RedactOptions,
+  ResizeOptions,
+  RotateOptions,
+  SanitizeOptions,
+  SignVisualOptions,
+  SplitNaming,
+  SplitOptions,
+  WatermarkOptions,
+} from './operations.ts';
+import type { PageNumber, PageSelection } from './pages.ts';
+import type { Recipe, ToRecipeOptions } from './recipe.ts';
+import type {
+  DocumentInfo,
+  ImageFormat,
+  OutputFile,
+  PdfBastionWarning,
+  RenderedPage,
+  TextRun,
+} from './results.ts';
+
+/** @public */
+export interface Progress {
+  /** 0–100, monotonic. */
+  readonly percent: number;
+  /** Index of the running step (0-based), or `-1` while opening inputs / saving. */
+  readonly step: number;
+  readonly stepCount: number;
+  readonly stage: 'load' | 'open' | 'run' | 'save';
+  readonly op?: OpName;
+}
+
+/** Options shared by every terminal method. @public */
+export interface RunOptions {
+  /** Aborting rejects with `ABORTED` and frees the worker. */
+  readonly signal?: AbortSignal;
+  readonly onProgress?: (progress: Progress) => void;
+  readonly onWarning?: (warning: PdfBastionWarning) => void;
+}
+
+/** @public */
+export interface SaveOptions extends RunOptions {
+  /**
+   * Append changes as an incremental update instead of rewriting the file: keeps existing
+   * digital signatures valid. Default `false`.
+   */
+  readonly incremental?: boolean;
+  /** Fixed document ID and no generated dates, for byte-identical outputs. Default `false`. */
+  readonly deterministic?: boolean;
+  /** Keep document JavaScript. Default `false`: it is stripped (spec §4.10). */
+  readonly keepJavaScript?: boolean;
+}
+
+/** @public */
+export interface ToImagesOptions extends RunOptions {
+  readonly pages?: PageSelection;
+  /** Default `'png'`. */
+  readonly format?: ImageFormat;
+  /** Default 144. */
+  readonly dpi?: number;
+  /** JPEG/WebP quality 1–100. Default 85. */
+  readonly quality?: number;
+  /** Default `'#ffffff'`; `'transparent'` only for PNG and WebP. */
+  readonly background?: Color | 'transparent';
+}
+
+/** @public */
+export interface ToTextOptions extends RunOptions {
+  readonly pages?: PageSelection;
+}
+
+/** @public */
+export interface ExtractImagesOptions extends RunOptions {
+  readonly pages?: PageSelection;
+  /** Skip images smaller than this, in pixels (icons, bullets). Default 0. */
+  readonly minSize?: number;
+}
+
+/** A pipeline whose next step produces several PDFs (after `split`). @public */
+export interface SplitPipeline {
+  /** Runs the pipeline and returns one file per part. */
+  saveAll(options?: RunOptions): Promise<OutputFile[]>;
+  toRecipe(options?: ToRecipeOptions): Recipe;
+}
+
+/** @public */
+export interface PdfPipeline {
+  // pages
+  merge(inputs: readonly PdfSource[], options?: MergeOptions): PdfPipeline;
+  split(options: SplitOptions & SplitNaming): SplitPipeline;
+  extract(pages: PageSelection): PdfPipeline;
+  removePages(pages: PageSelection): PdfPipeline;
+  reorder(order: readonly PageNumber[]): PdfPipeline;
+  rotate(options: RotateOptions): PdfPipeline;
+  duplicate(options: DuplicateOptions): PdfPipeline;
+  insertBlank(options?: InsertBlankOptions): PdfPipeline;
+  crop(options: CropOptions): PdfPipeline;
+  resize(options: ResizeOptions): PdfPipeline;
+  setMetadata(patch: MetadataPatch): PdfPipeline;
+  repair(): PdfPipeline;
+  // content
+  addText(options: AddTextOptions): PdfPipeline;
+  addImage(options: AddImageOptions): PdfPipeline;
+  addShape(options: AddShapeOptions): PdfPipeline;
+  watermark(options: WatermarkOptions): PdfPipeline;
+  pageNumbers(options?: PageNumbersOptions): PdfPipeline;
+  headerFooter(options: HeaderFooterOptions): PdfPipeline;
+  addLink(options: AddLinkOptions): PdfPipeline;
+  // structure
+  setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline;
+  addAttachment(attachment: AttachmentInput): PdfPipeline;
+  removeAttachments(names?: readonly string[]): PdfPipeline;
+  // annotate
+  addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline;
+  removeAnnotations(filter?: AnnotationFilter): PdfPipeline;
+  flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline;
+  // forms & sign
+  fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
+  flattenForm(): PdfPipeline;
+  signVisual(options: SignVisualOptions): PdfPipeline;
+  // secure
+  protect(options: ProtectOptions): PdfPipeline;
+  /** Remove encryption. Needs the password given to `pdf(input, { password })`. */
+  unlock(): PdfPipeline;
+  redact(options: RedactOptions): PdfPipeline;
+  sanitize(options?: SanitizeOptions): PdfPipeline;
+  // optimize
+  compress(options?: CompressOptions): PdfPipeline;
+  grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline;
+
+  /** Generic step, for operations added by third-party plugins. */
+  op<K extends OpName>(name: K, args: OperationArgs[K]): PdfPipeline;
+
+  /** Serializable form of the steps recorded so far (output `pdf`). */
+  toRecipe(options?: ToRecipeOptions): Recipe;
+
+  // terminal methods
+  save(options?: SaveOptions): Promise<Uint8Array>;
+  toImages(options?: ToImagesOptions): Promise<RenderedPage[]>;
+  toText(options?: ToTextOptions & { readonly withPositions?: false }): Promise<string>;
+  toText(options: ToTextOptions & { readonly withPositions: true }): Promise<TextRun[]>;
+  extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]>;
+  info(options?: RunOptions): Promise<DocumentInfo>;
+
+  /** Not thenable: `await pdf(x)` is a mistake, call a terminal method. */
+  readonly then?: never;
+}
+
+/** `pdf(input, options?)`: start a pipeline from a PDF. @public */
+export type PdfFunction = (input: PdfInput, options?: OpenOptions) => PdfPipeline;
+
+/** `fromImages(images, options?)`: start a pipeline from images, one page each. @public */
+export type FromImagesFunction = (
+  images: readonly ImageInput[],
+  options?: FromImagesOptions,
+) => PdfPipeline;

@@ -1,0 +1,29 @@
+/**
+ * Running a recipe (spec §5.4).
+ */
+import type { BinaryInput } from './inputs.ts';
+import type { RunOptions } from './pipeline.ts';
+import type { Recipe } from './recipe.ts';
+import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './results.ts';
+
+/** @public */
+export interface RunRecipeOptions extends RunOptions {
+  /** Bytes of every recipe input, by id. */
+  readonly inputs: Readonly<Record<string, BinaryInput>>;
+  /** Values of the recipe's `$secret` references (passwords), by name. */
+  readonly secrets?: Readonly<Record<string, string>>;
+}
+
+/** Result of `runRecipe`, discriminated by the recipe's `output.kind`. @public */
+export type RecipeResult =
+  | { readonly kind: 'pdf'; readonly bytes: Uint8Array }
+  | { readonly kind: 'pdfs'; readonly files: readonly OutputFile[] }
+  | { readonly kind: 'images'; readonly images: readonly RenderedPage[] }
+  | { readonly kind: 'text'; readonly text: string | readonly TextRun[] }
+  | { readonly kind: 'info'; readonly info: DocumentInfo };
+
+/** `runRecipe(recipe, options)`: validate then execute a recipe. @public */
+export type RunRecipeFunction = (
+  recipe: Recipe,
+  options: RunRecipeOptions,
+) => Promise<RecipeResult>;

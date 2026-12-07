@@ -1,0 +1,84 @@
+/**
+ * Low-level document API (spec §5.3): inspect a PDF without building a pipeline, e.g. for a
+ * viewer. A document holds engine memory until it is closed: use `await using` or `close()`.
+ */
+import type { Rect } from './geometry.ts';
+import type { OpenOptions, PdfInput } from './inputs.ts';
+import type { FormValues } from './operations.ts';
+import type { PageNumber, PageSelection } from './pages.ts';
+import type { RunOptions, ToImagesOptions } from './pipeline.ts';
+import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from './results.ts';
+
+/** @public */
+export interface SearchHit {
+  readonly page: PageNumber;
+  readonly text: string;
+  /** One box per line the match spans. */
+  readonly boxes: readonly Rect[];
+}
+
+/** @public */
+export interface FormField {
+  readonly name: string;
+  readonly type: 'text' | 'checkbox' | 'radio' | 'dropdown' | 'listbox' | 'signature' | 'button';
+  readonly value: string | boolean | readonly string[] | null;
+  /** Allowed values for choice and radio fields. */
+  readonly options?: readonly string[];
+  readonly required: boolean;
+  readonly readOnly: boolean;
+  readonly page?: PageNumber;
+  readonly rect?: Rect;
+}
+
+/** @public */
+export interface Annotation {
+  readonly id: string;
+  readonly type: string;
+  readonly page: PageNumber;
+  readonly rect: Rect;
+  readonly contents?: string;
+  readonly author?: string;
+}
+
+/** @public */
+export interface Bookmark {
+  readonly title: string;
+  readonly page: PageNumber | null;
+  readonly children: readonly Bookmark[];
+}
+
+/** @public */
+export interface PdfPage extends PageInfo {
+  render(options?: Omit<ToImagesOptions, 'pages'>): Promise<RenderedPage>;
+  text(options?: { readonly withPositions?: false } & RunOptions): Promise<string>;
+  text(options: { readonly withPositions: true } & RunOptions): Promise<TextRun[]>;
+}
+
+/** @public */
+export interface PdfDocument extends AsyncDisposable {
+  readonly pageCount: number;
+  info(): Promise<DocumentInfo>;
+  /** Throws `PAGE_OUT_OF_RANGE`. */
+  getPage(page: PageNumber): Promise<PdfPage>;
+  search(
+    query: string | RegExp,
+    options?: { readonly pages?: PageSelection } & RunOptions,
+  ): Promise<SearchHit[]>;
+  readonly form: {
+    fields(): Promise<FormField[]>;
+    values(): Promise<FormValues>;
+  };
+  readonly annotations: {
+    list(page?: PageNumber): Promise<Annotation[]>;
+  };
+  readonly attachments: {
+    list(): Promise<{ readonly name: string; readonly size: number }[]>;
+    get(name: string): Promise<OutputFile>;
+  };
+  bookmarks(): Promise<Bookmark[]>;
+  /** Frees engine memory. Idempotent. */
+  close(): Promise<void>;
+}
+
+/** `openDocument(input, options?)`. @public */
+export type OpenDocumentFunction = (input: PdfInput, options?: OpenOptions) => Promise<PdfDocument>;
