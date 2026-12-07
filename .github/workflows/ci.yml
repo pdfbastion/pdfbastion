@@ -52,11 +52,12 @@ jobs:
       - name: Format
         run: pnpm format:check
 
-      - name: Lint
-        run: pnpm lint
-
+      # Type-aware lint reads workspace packages through their built declarations (dist/).
       - name: Build
         run: pnpm build
+
+      - name: Lint
+        run: pnpm lint
 
       - name: Size budgets
         run: pnpm size
