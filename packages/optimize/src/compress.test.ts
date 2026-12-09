@@ -113,7 +113,15 @@ function photoPdf(gray = false): Promise<Uint8Array> {
   return made;
 }
 
-describe('compress', () => {
+/** Image work is CPU-bound: shared CI runners are several times slower than a laptop. */
+const TIMEOUT_MS = 30_000;
+
+describe('compress', { timeout: TIMEOUT_MS }, () => {
+  beforeAll(async () => {
+    // Generate the shared fixtures and load the codecs once, outside the tests' own time.
+    await Promise.all([photoPdf(), photoPdf(true)]);
+  }, 60_000);
+
   it('downsamples a JPEG to the preset resolution and keeps the page looking the same', async () => {
     const input = await photoPdf();
     const out = await pdf(input).compress().save();
