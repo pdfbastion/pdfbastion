@@ -253,10 +253,24 @@ importers:
 
   apps/web: {}
 
-  packages/annotate: {}
+  packages/annotate:
+    dependencies:
+      '@cantoo/pdf-lib':
+        specifier: ~2.11.1
+        version: 2.11.1(html-entities@2.6.0)
+      '@pdfbastion/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@pdfbastion/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
 
   packages/cli:
     dependencies:
+      '@pdfbastion/annotate':
+        specifier: workspace:*
+        version: link:../annotate
       '@pdfbastion/core':
         specifier: workspace:*
         version: link:../core

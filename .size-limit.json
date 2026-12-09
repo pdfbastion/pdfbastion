@@ -41,5 +41,16 @@
     ],
     "limit": "10 kB",
     "gzip": true
+  },
+  {
+    "name": "@pdfbastion/annotate: plugin entry and its operations, loaded on first use (dependencies excluded)",
+    "path": [
+      "packages/annotate/dist/index.js",
+      "packages/annotate/dist/add-*.js",
+      "packages/annotate/dist/remove-*.js",
+      "packages/annotate/dist/annotations-*.js"
+    ],
+    "limit": "10 kB",
+    "gzip": true
   }
 ]
