@@ -3,13 +3,19 @@
  * loads it with `new URL('./worker.js', import.meta.url)`.
  */
 import { configure, resetConfig } from './config.ts';
-import { deserializeError, type ToWorkerMessage, type WasmReply } from './runtime/protocol.ts';
+import type { DocumentSession } from './runtime/document-session.ts';
 import { execute } from './runtime/execute.ts';
 import {
+  answerBytes,
+  deserializeError,
   resultBytes,
   serializeError,
   transferable,
+  type CallMessage,
+  type OpenMessage,
   type RunMessage,
+  type ToWorkerMessage,
+  type WasmReply,
   type WorkerMessage,
 } from './runtime/protocol.ts';
 
@@ -23,7 +29,7 @@ interface Port {
 
 interface NodePort {
   postMessage(message: unknown, transfer?: readonly ArrayBuffer[]): void;
-  on(event: 'message', handler: (message: RunMessage) => void): void;
+  on(event: 'message', handler: (message: ToWorkerMessage) => void): void;
 }
 
 interface WorkerScope {
@@ -77,21 +83,52 @@ function requestWasm(port: Port, id: number, asset: string): Promise<string | Ui
   });
 }
 
+/** The calling thread's settings for this job (it may have called configure() since). */
+function applySettings(port: Port, id: number, message: RunMessage | OpenMessage): void {
+  resetConfig();
+  configure({
+    workers: { enabled: false },
+    limits: message.limits,
+    wasm: {
+      ...(message.wasm.baseUrl === undefined ? {} : { baseUrl: message.wasm.baseUrl }),
+      ...(message.wasm.resolve ? { resolve: (asset: string) => requestWasm(port, id, asset) } : {}),
+    },
+  });
+}
+
+/** The document this worker holds, once `open` succeeded (`openDocument()` workers only). */
+let session: Promise<DocumentSession> | undefined;
+
+async function openDocument(port: Port, message: OpenMessage): Promise<void> {
+  const { id } = message;
+  try {
+    if (session) throw new Error('This worker already holds a document.');
+    applySettings(port, id, message);
+    const { DocumentSession } = await import('./runtime/document-session.ts');
+    session = DocumentSession.open(message.bytes, message.password);
+    const opened = await session;
+    port.post({ type: 'opened', id, pageCount: opened.pageCount });
+  } catch (error) {
+    session = undefined;
+    port.post({ type: 'error', id, error: serializeError(error) });
+  }
+}
+
+async function call(port: Port, message: CallMessage): Promise<void> {
+  const { id } = message;
+  try {
+    if (!session) throw new Error('No document is open in this worker.');
+    const value = await (await session).call(message.request, () => undefined);
+    port.post({ type: 'value', id, value }, transferable(answerBytes(value)));
+  } catch (error) {
+    port.post({ type: 'error', id, error: serializeError(error) });
+  }
+}
+
 async function handle(port: Port, message: RunMessage): Promise<void> {
   const { id } = message;
   try {
-    // The calling thread's settings for this job (it may have called configure() since).
-    resetConfig();
-    configure({
-      workers: { enabled: false },
-      limits: message.limits,
-      wasm: {
-        ...(message.wasm.baseUrl === undefined ? {} : { baseUrl: message.wasm.baseUrl }),
-        ...(message.wasm.resolve
-          ? { resolve: (asset: string) => requestWasm(port, id, asset) }
-          : {}),
-      },
-    });
+    applySettings(port, id, message);
     const result = await execute(message.recipe, {
       inputs: message.inputs,
       names: message.names,
@@ -120,7 +157,9 @@ async function handle(port: Port, message: RunMessage): Promise<void> {
 void connect().then((port) => {
   port.listen((message) => {
     if (message.type === 'run') void handle(port, message);
-    else if (message.type === 'wasm') wasmRequests.get(message.asset)?.(message);
+    else if (message.type === 'open') void openDocument(port, message);
+    else if (message.type === 'call') void call(port, message);
+    else wasmRequests.get(message.asset)?.(message);
   });
   port.post({ type: 'ready' });
 });

@@ -1,7 +1,7 @@
 {
   "name": "@pdfbastion/optimize",
   "version": "0.0.0",
-  "description": "PDF Bastion plugin: compress, grayscale and linearize PDFs.",
+  "description": "PDF Bastion plugin: compress PDFs (image re-encoding and downsampling, unused objects).",
   "license": "MIT",
   "keywords": [
     "pdf",
@@ -46,5 +46,12 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "~2.11.1",
+    "@pdfbastion/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
   }
 }

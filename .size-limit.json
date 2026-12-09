@@ -21,7 +21,8 @@
       "packages/core/dist/limits-*.js",
       "packages/core/dist/render-*.js",
       "packages/core/dist/codecs-*.js",
-      "packages/core/dist/wasm-*.js"
+      "packages/core/dist/wasm-*.js",
+      "packages/core/dist/outline-*.js"
     ],
     "limit": "30 kB",
     "gzip": true
@@ -30,6 +31,18 @@
     "name": "@pdfbastion/core drawing kit (text, fonts, images), loaded with the content operations (dependencies excluded)",
     "path": ["packages/core/dist/draw-*.js"],
     "limit": "10 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core text and openDocument chunks, loaded on first use: text, search, document session and its pdf-lib reads (dependencies excluded)",
+    "path": [
+      "packages/core/dist/text-*.js",
+      "packages/core/dist/document-session-*.js",
+      "packages/core/dist/open-document-*.js",
+      "packages/core/dist/reads-*.js",
+      "packages/core/dist/annotations-*.js"
+    ],
+    "limit": "15 kB",
     "gzip": true
   },
   {
@@ -50,6 +63,12 @@
       "packages/annotate/dist/remove-*.js",
       "packages/annotate/dist/annotations-*.js"
     ],
+    "limit": "10 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/optimize: plugin entry and compress, loaded on first use (dependencies excluded)",
+    "path": ["packages/optimize/dist/index.js", "packages/optimize/dist/compress-*.js"],
     "limit": "10 kB",
     "gzip": true
   }

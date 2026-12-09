@@ -1,11 +1,13 @@
 /**
- * `@pdfbastion/core/internal/pdf-lib`: the pdf-lib engine's document handle and drawing kit, for
- * the official plugins' implementations (loaded lazily by them). Not a public API: it changes
- * without notice; official packages are released together, at the same version.
+ * `@pdfbastion/core/internal/pdf-lib`: the pdf-lib engine's document handle, drawing kit and
+ * image codecs, for the official plugins' implementations (loaded lazily by them). Not a public
+ * API: it changes without notice; official packages are released together, at the same version.
  *
  * @packageDocumentation
  * @internal
  */
+export { annotationId, pageAnnotations, typeName } from './engines/pdf-lib/annotations.ts';
+export type { PageAnnotation } from './engines/pdf-lib/annotations.ts';
 export type { PdfLibDocument } from './engines/pdf-lib/document.ts';
 export {
   anchorAlign,
@@ -34,5 +36,8 @@ export type {
   UserRect,
 } from './engines/pdf-lib/draw.ts';
 export { embedImageInput } from './engines/pdf-lib/images.ts';
+export { collectGarbage } from './engines/pdf-lib/pages.ts';
+export { decodeJpeg, encodeImage, encodeJpeg } from './engines/image/codecs.ts';
+export type { RgbaImage } from './engines/image/codecs.ts';
 export type { EmbeddedImage, ImageSource } from './engines/pdf-lib/images.ts';
 export { pageIndex, resolvePages } from './runtime/pages.ts';

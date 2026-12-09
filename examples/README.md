@@ -46,12 +46,13 @@ What a browser downloads from the Vite example's production build, gzip, checked
 
 | Part                                                                                                        | When it loads                                               | Size     | Budget |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------- | ------ |
-| App entry (example code, pipeline, recipes, worker pool)                                                    | page load                                                   | 21.8 kB  | 30 kB  |
-| Worker script                                                                                               | first run                                                   | 16.3 kB  | 25 kB  |
-| pdf-lib engine chunk, two copies (worker; page thread for the inline fallback and the forms plugin)         | first page operation (one copy; both with forms operations) | 500.8 kB | 520 kB |
-| Other chunks, two copies each: PDFium glue, operations, drawing, forms and annotate plugins, render, codecs | on demand                                                   | 160.6 kB | 165 kB |
-| fontkit, two copies                                                                                         | first font file embedded                                    | 309.2 kB | 330 kB |
+| App entry (example code, pipeline, recipes, worker pool)                                                    | page load                                                   | 22.5 kB  | 30 kB  |
+| Worker script                                                                                               | first run                                                   | 16.6 kB  | 25 kB  |
+| pdf-lib engine chunk, two copies (worker; page thread for the inline fallback and the forms plugin)         | first page operation (one copy; both with forms operations) | 502.7 kB | 520 kB |
+| Other chunks, two copies each: PDFium glue, operations, drawing, forms and annotate plugins, render, codecs | on demand                                                   | 167.6 kB | 180 kB |
+| Text, `openDocument` and `compress` chunks                                                                  | first use                                                   | 10.3 kB  | 15 kB  |
+| fontkit, two copies                                                                                         | first font file embedded                                    | 309.3 kB | 330 kB |
 | PDFium WASM                                                                                                 | first render                                                | 2.15 MB  | 2.2 MB |
-| Image codec WASM: PNG, JPEG, WebP encoder and decoder                                                       | first use of each format                                    | 322.4 kB | 350 kB |
+| Image codec WASM: PNG, JPEG, WebP encoder and decoder                                                       | first use of each format                                    | 386.3 kB | 420 kB |
 
 The library's own budgets, without dependencies, are in the root `.size-limit.json` (`pnpm size`).

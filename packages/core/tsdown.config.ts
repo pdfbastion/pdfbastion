@@ -8,6 +8,7 @@ const WASM_ASSETS = [
   'node_modules/@embedpdf/pdfium/dist/pdfium.wasm',
   'node_modules/@jsquash/png/codec/pkg/squoosh_png_bg.wasm',
   'node_modules/@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm',
+  'node_modules/@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm',
   'node_modules/@jsquash/webp/codec/enc/webp_enc_simd.wasm',
   'node_modules/@jsquash/webp/codec/enc/webp_enc.wasm',
   'node_modules/@jsquash/webp/codec/dec/webp_dec.wasm',

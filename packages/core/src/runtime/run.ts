@@ -35,7 +35,8 @@ function absolute(url: string | URL): string {
   }
 }
 
-function wasmSettings(): WasmSettings {
+/** @internal */
+export function wasmSettings(): WasmSettings {
   const { baseUrl, resolve } = getConfig().wasm;
   return {
     ...(baseUrl === undefined ? {} : { baseUrl: absolute(baseUrl) }),
@@ -43,8 +44,8 @@ function wasmSettings(): WasmSettings {
   };
 }
 
-/** Answer a worker's request for a WASM asset with this thread's `wasm.resolve`. */
-async function resolveWasm(asset: string): Promise<{ bytes?: Uint8Array; url?: string }> {
+/** Answer a worker's request for a WASM asset with this thread's `wasm.resolve`. @internal */
+export async function resolveWasm(asset: string): Promise<{ bytes?: Uint8Array; url?: string }> {
   const resolve = getConfig().wasm.resolve;
   if (!resolve) return {};
   const located = await resolve(asset);

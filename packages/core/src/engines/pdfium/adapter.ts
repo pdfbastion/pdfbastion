@@ -1,10 +1,12 @@
 /**
- * The PDFium engine (ADR 0002): rendering here; text, redaction and repair in later steps.
+ * The PDFium engine (ADR 0002): rendering, text (`text.ts`) and repair (open and save); redaction
+ * in a later step.
  * One PDFium instance per thread, created on first use from the lazily loaded WASM.
  */
 import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 
 import type { EngineAdapter, EngineOpenOptions, EngineSaveOptions } from '../../api/plugin.ts';
+import type { PageInfo } from '../../api/results.ts';
 import { PdfBastionError } from '../../errors.ts';
 import { wasmBytes } from '../wasm.ts';
 
@@ -135,7 +137,8 @@ async function open(bytes: Uint8Array, options: EngineOpenOptions): Promise<Pdfi
   };
 }
 
-function live(doc: PdfiumDocument): number {
+/** The document handle; throws when it was closed. @internal */
+export function live(doc: PdfiumDocument): number {
   if (doc.closed) throw new PdfBastionError('INTERNAL', 'The PDFium document is closed.');
   return doc.handle;
 }
@@ -167,7 +170,8 @@ async function save(doc: PdfiumDocument, options: EngineSaveOptions): Promise<Ui
   }
 }
 
-function loaded(): WrappedPdfiumModule {
+/** The PDFium instance, once loaded (any open document implies it). @internal */
+export function loaded(): WrappedPdfiumModule {
   if (!ready) throw new PdfBastionError('INTERNAL', 'PDFium is not loaded.');
   return ready;
 }
@@ -241,6 +245,28 @@ function renderPage(
     }
   } finally {
     if (doc.form) m.FORM_OnBeforeClosePage(page, doc.form);
+    m.FPDF_ClosePage(page);
+  }
+}
+
+/** Displayed size (rotation applied) and rotation of a page. 0-based `index`. @internal */
+export function pageInfo(doc: PdfiumDocument, index: number): PageInfo {
+  const m = loaded();
+  const page = m.FPDF_LoadPage(live(doc), index);
+  if (!page) {
+    throw new PdfBastionError('CORRUPT_FILE', `Page ${index + 1} cannot be read.`, {
+      details: { page: index + 1 },
+    });
+  }
+  try {
+    const round = (value: number): number => Math.round(value * 100) / 100;
+    return {
+      number: index + 1,
+      width: round(m.FPDF_GetPageWidthF(page)),
+      height: round(m.FPDF_GetPageHeightF(page)),
+      rotation: ((((m.FPDFPage_GetRotation(page) % 4) + 4) % 4) * 90) as PageInfo['rotation'],
+    };
+  } finally {
     m.FPDF_ClosePage(page);
   }
 }

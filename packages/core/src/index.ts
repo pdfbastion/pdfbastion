@@ -1,10 +1,11 @@
 /**
- * Core of PDF Bastion: pipeline, recipes, planner, workers, errors and page, render and create
- * operations.
+ * Core of PDF Bastion: pipeline, recipes, planner, workers, errors, `openDocument`, and page,
+ * render, text and create operations.
  *
  * @packageDocumentation
  */
 export { configure } from './config.ts';
+export { openDocument } from './document.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
 export { fromImages, pdf, runRecipe } from './pipeline.ts';
 export { use } from './runtime/registry.ts';
