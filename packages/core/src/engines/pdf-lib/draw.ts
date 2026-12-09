@@ -6,7 +6,8 @@
  * its own, wrapped in `q … Q`, either after the page content or before it (`behind`). The page's
  * existing content is wrapped in `q … Q` first, so a graphics state it leaves changed (a
  * transformation, a clip) cannot move what is drawn on top. Shared by the content operations
- * and `@pdfbastion/forms` (`signVisual`).
+ * and `@pdfbastion/forms` (`signVisual`). `@pdfbastion/annotate` draws annotation appearances with
+ * the same kit (`AppearanceCanvas`).
  */
 import {
   concatTransformationMatrix,
@@ -16,6 +17,7 @@ import {
   type PDFDocument,
   type PDFFont,
   type PDFImage,
+  PDFDict,
   PDFName,
   type PDFOperator,
   type PDFPage,
@@ -94,21 +96,33 @@ export function pdfColor(color: Color): { readonly color: RGB; readonly alpha: n
   return { color: rgb(r / 255, g / 255, b / 255), alpha: a / 255 };
 }
 
-/** Collects one operation's drawing on one page. @internal */
-export class PageCanvas {
-  readonly page: PDFPage;
+/**
+ * Collects drawing in the public coordinate frame of a page, with the resources (fonts, images,
+ * graphics states) it uses. `PageCanvas` writes it into the page, `AppearanceCanvas` into an
+ * annotation appearance.
+ *
+ * @internal
+ */
+export abstract class Canvas {
   readonly frame: PageFrame;
-  readonly #pdf: PDFDocument;
-  readonly #operators: PDFOperator[] = [];
+  protected readonly pdf: PDFDocument;
+  protected readonly operators: PDFOperator[] = [];
   readonly #fonts = new Map<PDFFont, PDFName>();
   readonly #images = new Map<PDFImage, PDFName>();
+  readonly #forms = new Map<PDFRef, PDFName>();
   readonly #states = new Map<string, PDFName>();
 
-  constructor(pdf: PDFDocument, page: PDFPage) {
-    this.#pdf = pdf;
-    this.page = page;
-    this.frame = pageFrame(page);
+  constructor(pdf: PDFDocument, frame: PageFrame) {
+    this.pdf = pdf;
+    this.frame = frame;
   }
+
+  /** Name a resource in the resource dictionary this drawing will use. */
+  protected abstract resource(
+    kind: 'Font' | 'XObject' | 'ExtGState',
+    tag: string,
+    value: PDFRef | PDFDict,
+  ): PDFName;
 
   /** Y in "displayed, y up" coordinates of a public (y down) coordinate. */
   up(y: number): number {
@@ -116,13 +130,13 @@ export class PageCanvas {
   }
 
   push(...operators: PDFOperator[]): void {
-    this.#operators.push(...operators);
+    this.operators.push(...operators);
   }
 
   fontName(font: PDFFont): PDFName {
     let key = this.#fonts.get(font);
     if (!key) {
-      key = this.page.node.newFontDictionary(font.name, font.ref);
+      key = this.resource('Font', font.name, font.ref);
       this.#fonts.set(font, key);
     }
     return key;
@@ -131,47 +145,176 @@ export class PageCanvas {
   imageName(image: PDFImage): PDFName {
     let key = this.#images.get(image);
     if (!key) {
-      key = this.page.node.newXObject('Image', image.ref);
+      key = this.resource('XObject', 'Image', image.ref);
       this.#images.set(image, key);
     }
     return key;
   }
 
-  /** Graphics state with fill (`ca`) and stroke (`CA`) opacity; `undefined` when both are 1. */
-  opacity(fill: number, stroke: number = fill): PDFName | undefined {
-    if (fill >= 1 && stroke >= 1) return undefined;
-    const id = `${fill}/${stroke}`;
+  /** Name of a form XObject (an annotation appearance being flattened). */
+  formName(ref: PDFRef): PDFName {
+    let key = this.#forms.get(ref);
+    if (!key) {
+      key = this.resource('XObject', 'Form', ref);
+      this.#forms.set(ref, key);
+    }
+    return key;
+  }
+
+  /**
+   * Graphics state with fill (`ca`) and stroke (`CA`) opacity, and a blend mode; `undefined` when
+   * it would change nothing.
+   */
+  opacity(fill: number, stroke: number = fill, blend?: 'Multiply'): PDFName | undefined {
+    if (fill >= 1 && stroke >= 1 && blend === undefined) return undefined;
+    const id = `${fill}/${stroke}/${blend ?? ''}`;
     let key = this.#states.get(id);
     if (!key) {
-      const state = this.#pdf.context.obj({ Type: 'ExtGState', ca: fill, CA: stroke });
-      key = this.page.node.newExtGState('GS', state);
+      const state = this.pdf.context.obj({
+        Type: 'ExtGState',
+        ca: fill,
+        CA: stroke,
+        ...(blend === undefined ? {} : { BM: blend }),
+      });
+      key = this.resource('ExtGState', 'GS', state);
       this.#states.set(id, key);
     }
     return key;
   }
 
-  /** Write the collected drawing to the page; nothing when empty. */
-  finish(options: { readonly behind?: boolean } = {}): void {
-    if (this.#operators.length === 0) return;
-    const stream = this.#pdf.context.contentStream([
+  /** The collected operators, in the page's user space, wrapped in `q … Q`. */
+  protected content(): PDFOperator[] {
+    return [
       pushGraphicsState(),
       concatTransformationMatrix(...this.frame.matrix),
-      ...this.#operators,
+      ...this.operators,
       popGraphicsState(),
-    ]);
-    const ref: PDFRef = this.#pdf.context.register(stream);
+    ];
+  }
+}
+
+/** Identity: drawing directly in the page's user space. */
+const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+
+/**
+ * Collects one operation's drawing on one page. With `userSpace`, coordinates are the page's own
+ * user space (y up, no rotation applied) instead of the public frame.
+ *
+ * @internal
+ */
+export class PageCanvas extends Canvas {
+  readonly page: PDFPage;
+
+  constructor(pdf: PDFDocument, page: PDFPage, options: { readonly userSpace?: boolean } = {}) {
+    const frame = pageFrame(page);
+    super(pdf, options.userSpace ? { ...frame, matrix: IDENTITY } : frame);
+    this.page = page;
+  }
+
+  protected resource(
+    kind: 'Font' | 'XObject' | 'ExtGState',
+    tag: string,
+    value: PDFRef | PDFDict,
+  ): PDFName {
+    const node = this.page.node;
+    if (kind === 'Font') return node.newFontDictionary(tag, value as PDFRef);
+    if (kind === 'XObject') return node.newXObject(tag, value as PDFRef);
+    return node.newExtGState(tag, value);
+  }
+
+  /** Write the collected drawing to the page; nothing when empty. */
+  finish(options: { readonly behind?: boolean } = {}): void {
+    if (this.operators.length === 0) return;
+    const stream = this.pdf.context.contentStream(this.content());
+    const ref: PDFRef = this.pdf.context.register(stream);
     // Normalizing makes /Contents an array and wraps the existing content in q … Q. A blank
     // page may have no /Contents at all.
     const node = this.page.node;
     let contents = node.normalizedEntries().Contents;
     if (!contents) {
-      contents = this.#pdf.context.obj([]);
+      contents = this.pdf.context.obj([]);
       node.set(PDFName.of('Contents'), contents);
     }
     if (options.behind) contents.insert(0, ref);
     else contents.push(ref);
-    this.#operators.length = 0;
+    this.operators.length = 0;
   }
+}
+
+/**
+ * Collects the appearance of an annotation on a page: a form XObject whose bounding box is the
+ * annotation rectangle, in the page's user space, so viewers draw it where it is, whatever the
+ * page rotation.
+ *
+ * @internal
+ */
+export class AppearanceCanvas extends Canvas {
+  readonly #resources: PDFDict;
+  readonly #counts = new Map<string, number>();
+
+  constructor(pdf: PDFDocument, page: PDFPage) {
+    super(pdf, pageFrame(page));
+    this.#resources = pdf.context.obj({});
+  }
+
+  protected resource(
+    kind: 'Font' | 'XObject' | 'ExtGState',
+    tag: string,
+    value: PDFRef | PDFDict,
+  ): PDFName {
+    let dict = this.#resources.lookupMaybe(PDFName.of(kind), PDFDict);
+    if (!dict) {
+      dict = this.pdf.context.obj({});
+      this.#resources.set(PDFName.of(kind), dict);
+    }
+    const prefix = tag.replace(/[^A-Za-z]/g, '').slice(0, 8) || 'R';
+    const count = (this.#counts.get(prefix) ?? 0) + 1;
+    this.#counts.set(prefix, count);
+    const key = PDFName.of(`${prefix}${count}`);
+    dict.set(key, value);
+    return key;
+  }
+
+  /** Register the appearance stream; `rect` is the annotation rectangle in user space. */
+  finish(rect: UserRect): PDFRef {
+    const stream = this.pdf.context.formXObject(this.content(), {
+      BBox: [rect.left, rect.bottom, rect.right, rect.top],
+      Resources: this.#resources,
+    });
+    return this.pdf.context.register(stream);
+  }
+}
+
+/** A rectangle in a page's user space (y up). @internal */
+export interface UserRect {
+  readonly left: number;
+  readonly bottom: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+/** A public point (displayed page, y down) in the page's user space. @internal */
+export function toUserSpace(frame: PageFrame, x: number, y: number): [number, number] {
+  const [a, b, c, d, e, f] = frame.matrix;
+  const up = frame.height - y;
+  return [a * x + c * up + e, b * x + d * up + f];
+}
+
+/** The user-space rectangle that holds these public points, widened by `margin`. @internal */
+export function userBounds(
+  frame: PageFrame,
+  points: readonly { readonly x: number; readonly y: number }[],
+  margin = 0,
+): UserRect {
+  const user = points.map((point) => toUserSpace(frame, point.x, point.y));
+  const xs = user.map(([x]) => x);
+  const ys = user.map(([, y]) => y);
+  return {
+    left: Math.min(...xs) - margin,
+    bottom: Math.min(...ys) - margin,
+    right: Math.max(...xs) + margin,
+    top: Math.max(...ys) + margin,
+  };
 }
 
 // ─── fonts ─────────────────────────────────────────────────────────────────────────────────
@@ -367,7 +510,7 @@ export interface TextPlacement {
 
 /** @internal */
 export function drawTextBlock(
-  canvas: PageCanvas,
+  canvas: Canvas,
   font: PDFFont,
   block: TextBlock,
   placement: TextPlacement,
@@ -414,7 +557,7 @@ export function drawTextBlock(
  * @internal
  */
 export function drawImageBox(
-  canvas: PageCanvas,
+  canvas: Canvas,
   embedded: EmbeddedImage,
   box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
   options: { readonly opacity?: number | undefined; readonly rotate?: number | undefined } = {},

@@ -9,3 +9,10 @@
 export { argsParser } from './recipe/schema.ts';
 export { formsSchemas } from './operations/forms-schemas.ts';
 export type { FormsArgs, FormsArgsMap, FormsOp } from './operations/forms-schemas.ts';
+export { annotateSchemas } from './operations/annotate-schemas.ts';
+export type {
+  AnnotateArgs,
+  AnnotateArgsMap,
+  AnnotateOp,
+  JsonAnnotation,
+} from './operations/annotate-schemas.ts';

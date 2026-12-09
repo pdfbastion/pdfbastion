@@ -10,6 +10,8 @@ export type { PdfLibDocument } from './engines/pdf-lib/document.ts';
 export {
   anchorAlign,
   anchorBox,
+  AppearanceCanvas,
+  Canvas,
   assertDrawable,
   containSize,
   drawImageBox,
@@ -19,6 +21,8 @@ export {
   PageCanvas,
   pageFrame,
   pdfColor,
+  toUserSpace,
+  userBounds,
 } from './engines/pdf-lib/draw.ts';
 export type {
   JsonFont,
@@ -27,6 +31,7 @@ export type {
   PageFrame,
   TextBlock,
   TextPlacement,
+  UserRect,
 } from './engines/pdf-lib/draw.ts';
 export { embedImageInput } from './engines/pdf-lib/images.ts';
 export type { EmbeddedImage, ImageSource } from './engines/pdf-lib/images.ts';

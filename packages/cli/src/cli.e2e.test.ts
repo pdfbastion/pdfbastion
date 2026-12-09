@@ -335,7 +335,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect([broken.code, broken.stderr]).toEqual([1, expect.stringContaining('[INVALID_RECIPE]')]);
   });
 
-  it('runs recipes that use the forms operations and the content operations', async () => {
+  it('runs recipes that use the plugin operations and the content operations', async () => {
     await writeFile(
       join(dir, 'fill.json'),
       JSON.stringify({
@@ -344,6 +344,10 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
         steps: [
           { op: 'fillForm', args: { values: { name: 'Ann', agree: true }, flatten: true } },
           { op: 'watermark', args: { text: 'COPY' } },
+          {
+            op: 'addAnnotation',
+            args: { annotations: [{ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' }] },
+          },
         ],
         output: { kind: 'pdf' },
       } satisfies Recipe),
@@ -357,8 +361,8 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       'filled.pdf',
     ]);
     expect([ran.code, ran.stderr]).toEqual([0, '']);
-    expect((await loadPdf(await readFile(join(dir, 'filled.pdf')))).getForm().getFields()).toEqual(
-      [],
-    );
+    const filled = await loadPdf(await readFile(join(dir, 'filled.pdf')));
+    expect(filled.getForm().getFields()).toEqual([]);
+    expect(filled.getPage(0).node.Annots()?.size()).toBe(1);
   });
 });

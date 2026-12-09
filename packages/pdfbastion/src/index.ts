@@ -4,6 +4,7 @@
  *
  * @packageDocumentation
  */
+import { annotatePlugin } from '@pdfbastion/annotate';
 import { use } from '@pdfbastion/core';
 import { formsPlugin } from '@pdfbastion/forms';
 
@@ -13,4 +14,4 @@ export * from '@pdfbastion/annotate';
 export * from '@pdfbastion/secure';
 export * from '@pdfbastion/optimize';
 
-use(formsPlugin);
+use(formsPlugin, annotatePlugin);

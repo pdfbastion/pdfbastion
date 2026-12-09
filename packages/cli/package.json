@@ -53,6 +53,7 @@
     "provenance": true
   },
   "dependencies": {
+    "@pdfbastion/annotate": "workspace:*",
     "@pdfbastion/core": "workspace:*",
     "@pdfbastion/forms": "workspace:*"
   },

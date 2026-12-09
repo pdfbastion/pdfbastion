@@ -18,7 +18,7 @@
     "gzip": true
   },
   {
-    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms plugin, render, image codecs (two copies each, as above)",
+    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms and annotate plugins, render, image codecs (two copies each, as above)",
     "path": [
       "dist/assets/adapter-*.js",
       "dist/assets/operations-*.js",
@@ -34,7 +34,10 @@
       "dist/assets/draw-*.js",
       "dist/assets/info-*.js",
       "dist/assets/fill-*.js",
-      "dist/assets/sign-*.js"
+      "dist/assets/sign-*.js",
+      "dist/assets/add-*.js",
+      "dist/assets/remove-*.js",
+      "dist/assets/annotations-*.js"
     ],
     "limit": "165 kB",
     "gzip": true

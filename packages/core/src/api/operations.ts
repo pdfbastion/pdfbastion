@@ -256,7 +256,24 @@ export interface AddLinkOptions {
 
 // ─── annotate (@pdfbastion/annotate) ─────────────────────────────────────────────────────────
 
-/** @public */
+/**
+ * An annotation to add. Coordinates are those of the content operations: points from the
+ * top-left corner of the displayed page. The library draws each annotation's appearance, so all
+ * viewers show it the same way.
+ *
+ * - `highlight`, `underline`, `strikeout`: over text areas (one rectangle per line). Default
+ *   colors: yellow for highlights (multiplied with the page, so the text stays readable), red for
+ *   the others. `note` is the comment viewers show with it.
+ * - `note`: a 20 × 20 note icon whose top-left corner is `at`; viewers open `text` on click.
+ * - `freeText`: text written in `area`, wrapped to its width (default Helvetica 12, black).
+ * - `ink`: freehand lines through the points of each path (default black, 2 points wide).
+ * - `stamp`: an image (JPEG, PNG or WebP) fitted in `area`, ratio kept, centered.
+ *
+ * Texts (`note`, `text` of a note) may use any script; `freeText` follows the rules of
+ * `addText` for its font.
+ *
+ * @public
+ */
 export type AnnotationInput =
   | {
       readonly type: 'highlight' | 'underline' | 'strikeout';
@@ -286,11 +303,26 @@ export type AnnotationInput =
       readonly image: ImageInput;
     };
 
-/** @public */
+/**
+ * Which annotations `removeAnnotations` removes: all by default; given criteria must all match.
+ * Form fields are never removed (use `flattenForm`), and popups go with their annotation.
+ *
+ * @public
+ */
 export interface AnnotationFilter {
+  /** Default all. */
   readonly pages?: PageSelection;
+  /**
+   * `highlight`, `underline`, `strikeout`, `squiggly`, `note`, `freeText`, `ink`, `stamp`,
+   * `link`, `square`, `circle`, `line`, `polygon`, `polyLine`, `fileAttachment`… (the PDF
+   * subtype with a lowercase first letter; `/Text` is `note`).
+   */
   readonly types?: readonly string[];
-  /** Ids from `PdfDocument.annotations.list()`. */
+  /**
+   * Ids from `PdfDocument.annotations.list()`: `<object number>-<generation>`, or
+   * `p<page>-<index>` for an annotation stored inside its page. Ids not found give the
+   * `ANNOTATION_NOT_FOUND` warning.
+   */
   readonly ids?: readonly string[];
 }
 
