@@ -33,7 +33,8 @@ export class WorkersUnavailableError extends Error {
   override readonly name = 'WorkersUnavailableError';
 }
 
-const READY_TIMEOUT_MS = 30_000;
+/** @internal */
+export const READY_TIMEOUT_MS = 30_000;
 
 function noop(): void {
   // replaced by the pool
@@ -383,6 +384,9 @@ export class WorkerPool {
         });
         this.#release(slot);
         return;
+      case 'opened':
+      case 'value':
+        return; // document workers only
     }
   }
 

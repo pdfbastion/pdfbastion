@@ -22,7 +22,12 @@ import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
 import { isPdfBastionError, PdfBastionError } from '../errors.ts';
 import type { RenderCapableAdapter } from '../engines/pdfium/adapter.ts';
-import { colorSchema, pageSelectionSchema, parseRecipe } from '../recipe/schema.ts';
+import {
+  colorSchema,
+  type JsonPageSelection,
+  pageSelectionSchema,
+  parseRecipe,
+} from '../recipe/schema.ts';
 import { exact } from './bytes.ts';
 import { readInput } from './read-input.ts';
 import {
@@ -64,7 +69,18 @@ const pdfsOutputOptions = z.strictObject({
   deterministic: z.optional(z.boolean()),
   keepJavaScript: z.optional(z.boolean()),
 });
-const imagesOutputOptions: z.core.$ZodType<ImagesOptions> = z.strictObject({
+/** Options of the `text` output. @internal */
+export interface TextOptions {
+  readonly pages?: JsonPageSelection | undefined;
+  readonly withPositions?: boolean | undefined;
+}
+
+const textOutputOptions: z.core.$ZodType<TextOptions> = z.strictObject({
+  pages: z.optional(pageSelectionSchema),
+  withPositions: z.optional(z.boolean()),
+});
+/** @internal */
+export const imagesOutputOptions: z.core.$ZodType<ImagesOptions> = z.strictObject({
   pages: z.optional(pageSelectionSchema),
   format: z.optional(z.enum(['png', 'jpeg', 'webp'])),
   dpi: z.optional(z.number().check(z.gte(1), z.lte(2400))),
@@ -184,6 +200,8 @@ export interface Plan {
   readonly saveOptions: { deterministic: boolean; keepJavaScript: boolean; incremental: boolean };
   /** Options of the `images` output. */
   readonly imageOptions: ImagesOptions | undefined;
+  /** Options of the `text` output. */
+  readonly textOptions: TextOptions | undefined;
 }
 
 /**
@@ -254,13 +272,8 @@ export function planRecipe(
     );
   }
   const output = recipe.output;
-  if (output.kind === 'text') {
-    throw new PdfBastionError(
-      'UNSUPPORTED_OPERATION',
-      'Text extraction is not available in this version of @pdfbastion/core yet.',
-      { details: { output: output.kind } },
-    );
-  }
+  const textOptions =
+    output.kind === 'text' ? outputOptions(textOutputOptions, output.options) : undefined;
   let imageOptions: ImagesOptions | undefined;
   if (output.kind === 'images') {
     imageOptions = outputOptions(imagesOutputOptions, output.options);
@@ -294,6 +307,7 @@ export function planRecipe(
       incremental: 'incremental' in pdfOptions && pdfOptions.incremental === true,
     },
     imageOptions,
+    textOptions,
   };
 }
 
@@ -301,7 +315,7 @@ export function planRecipe(
 export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
-  const { recipe, main, steps, output, saveOptions, imageOptions } = planRecipe(
+  const { recipe, main, steps, output, saveOptions, imageOptions, textOptions } = planRecipe(
     recipeValue,
     options.inputs,
     secrets,
@@ -417,7 +431,8 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
 
     // Rendering an unchanged document opens it with PDFium directly.
     const firstEngine: EngineId =
-      steps[0]?.definition.engine ?? (output.kind === 'images' ? 'pdfium' : 'pdf-lib');
+      steps[0]?.definition.engine ??
+      (output.kind === 'images' || output.kind === 'text' ? 'pdfium' : 'pdf-lib');
     let engine = await guard(loadEngine(firstEngine));
     progress('open', 1);
     let doc: unknown;
@@ -434,7 +449,9 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
     } else {
       doc = await open(engine, mainBytes, inputPassword(main, secrets), incremental);
       // Reading an encrypted file (info, images) is fine; writing one needs an explicit choice.
-      const readOnly = steps.length === 0 && (output.kind === 'info' || output.kind === 'images');
+      const readOnly =
+        steps.length === 0 &&
+        (output.kind === 'info' || output.kind === 'images' || output.kind === 'text');
       if (
         engine.wasEncrypted(doc) &&
         !readOnly &&
@@ -550,6 +567,13 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       const { renderImages } = await guard(import('./render.ts'));
       const images = await guard(renderImages(renderer, doc, imageOptions ?? {}, check));
       result = { kind: 'images', images };
+    } else if (output.kind === 'text') {
+      if (engine.id !== 'pdfium') await switchEngine('pdfium');
+      const { extractText } = await guard(import('./text.ts'));
+      result = {
+        kind: 'text',
+        text: await guard(extractText(engine, doc, textOptions ?? {}, check)),
+      };
     } else {
       result = { kind: 'pdf', bytes: exact(await guard(engine.save(doc, saveOptions))) };
     }

@@ -6,6 +6,7 @@ import type { Progress } from '../api/pipeline.ts';
 import type { Recipe } from '../api/recipe.ts';
 import type { PdfBastionWarning } from '../api/results.ts';
 import type { RecipeResult } from '../api/run.ts';
+import type { DocumentAnswer, DocumentRequest } from './document-session.ts';
 import { ERROR_CODES, isPdfBastionError, PdfBastionError, type ErrorCode } from '../errors.ts';
 
 /** @internal */
@@ -45,8 +46,25 @@ export interface WasmReply {
   readonly error?: SerializedError;
 }
 
+/** Open a document in a dedicated worker (`openDocument()`), which then holds only it. @internal */
+export interface OpenMessage {
+  readonly type: 'open';
+  readonly id: number;
+  readonly bytes: Uint8Array;
+  readonly password: string | undefined;
+  readonly limits: RunMessage['limits'];
+  readonly wasm: WasmSettings;
+}
+
+/** A call on the document a worker holds. @internal */
+export interface CallMessage {
+  readonly type: 'call';
+  readonly id: number;
+  readonly request: DocumentRequest;
+}
+
 /** @internal */
-export type ToWorkerMessage = RunMessage | WasmReply;
+export type ToWorkerMessage = RunMessage | WasmReply | OpenMessage | CallMessage;
 
 /** @internal */
 export interface SerializedError {
@@ -62,6 +80,8 @@ export type WorkerMessage =
   | { readonly type: 'warning'; readonly id: number; readonly warning: PdfBastionWarning }
   | { readonly type: 'wasm'; readonly id: number; readonly asset: string }
   | { readonly type: 'result'; readonly id: number; readonly result: RecipeResult }
+  | { readonly type: 'opened'; readonly id: number; readonly pageCount: number }
+  | { readonly type: 'value'; readonly id: number; readonly value: DocumentAnswer }
   | { readonly type: 'error'; readonly id: number; readonly error: SerializedError };
 
 /** @internal */
@@ -110,6 +130,13 @@ export function transferable(views: readonly Uint8Array[]): ArrayBuffer[] {
     }
   }
   return [...out];
+}
+
+/** Byte arrays of a document answer, to transfer. @internal */
+export function answerBytes(value: DocumentAnswer): Uint8Array[] {
+  return typeof value === 'object' && 'bytes' in value && value.bytes instanceof Uint8Array
+    ? [value.bytes]
+    : [];
 }
 
 /** Byte arrays of a result. @internal */

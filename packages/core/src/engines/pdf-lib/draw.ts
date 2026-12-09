@@ -30,7 +30,7 @@ import {
   type StandardFonts,
 } from '@cantoo/pdf-lib';
 
-import type { Anchor, Color } from '../../api/geometry.ts';
+import type { Anchor, Color, Rect } from '../../api/geometry.ts';
 import type { StandardFont } from '../../api/operations.ts';
 import type { OperationContext } from '../../api/plugin.ts';
 import type { InputRef } from '../../api/recipe.ts';
@@ -298,6 +298,30 @@ export function toUserSpace(frame: PageFrame, x: number, y: number): [number, nu
   const [a, b, c, d, e, f] = frame.matrix;
   const up = frame.height - y;
   return [a * x + c * up + e, b * x + d * up + f];
+}
+
+/**
+ * A user-space rectangle in the public frame (displayed page, from the top-left, y down). The
+ * frame's matrix is a rotation by a multiple of 90° and a translation, so its inverse is its
+ * transpose.
+ *
+ * @internal
+ */
+export function toPublicRect(frame: PageFrame, rect: UserRect): Rect {
+  const [a, b, c, d, e, f] = frame.matrix;
+  const corners = [
+    [rect.left, rect.bottom],
+    [rect.right, rect.top],
+  ].map(([ux = 0, uy = 0]) => {
+    const dx = ux - e;
+    const dy = uy - f;
+    return [a * dx + b * dy, frame.height - (c * dx + d * dy)] as const;
+  });
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 /** The user-space rectangle that holds these public points, widened by `margin`. @internal */

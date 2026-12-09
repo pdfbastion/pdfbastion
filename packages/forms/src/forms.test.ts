@@ -3,7 +3,9 @@
  */
 import { PDFDict, PDFName, PDFString } from '@cantoo/pdf-lib';
 import {
+  type FormValues,
   isPdfBastionError,
+  openDocument,
   pdf,
   type PdfBastionError,
   type PdfBastionWarning,
@@ -220,5 +222,43 @@ describe('signVisual', () => {
         .save(),
     );
     expect(error.code).toBe('PAGE_OUT_OF_RANGE');
+  });
+});
+
+describe('openDocument form', () => {
+  it('gives values that fillForm takes back', async () => {
+    const filled = await pdf(await formFields())
+      .fillForm({
+        name: 'Zoé',
+        code: 'AB12',
+        notes: 'Line 1\nLine 2',
+        agree: true,
+        size: 'M',
+        country: 'DE',
+        languages: ['fr', 'de'],
+      })
+      .save();
+    let values: FormValues;
+    {
+      await using doc = await openDocument(filled);
+      values = await doc.form.values();
+      const fields = await doc.form.fields();
+      expect(fields.find((field) => field.name === 'size')?.value).toBe('M');
+    }
+    expect(values).toEqual({
+      name: 'Zoé',
+      code: 'AB12',
+      notes: 'Line 1\nLine 2',
+      agree: true,
+      size: 'M',
+      country: 'DE',
+      languages: ['fr', 'de'],
+    });
+    // Into a blank copy of the form, then read back: the same values.
+    const copy = await pdf(await formFields())
+      .fillForm(values)
+      .save();
+    await using again = await openDocument(copy);
+    expect(await again.form.values()).toEqual(values);
   });
 });

@@ -1,7 +1,8 @@
 # @pdfbastion/core
 
 Core of PDF Bastion: the pipeline, recipes, plugin registry, errors, the page operations, text,
-images and shapes on pages, page rendering and PDF creation from images.
+images and shapes on pages, page rendering, text extraction, repair, PDF creation from images,
+and `openDocument` to read a PDF without a pipeline.
 Everything runs locally: the library never makes a network request.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
@@ -9,7 +10,7 @@ Everything runs locally: the library never makes a network request.
 ## Pipeline
 
 A pipeline is immutable and lazy. Each operation returns a new pipeline; nothing is read until a
-terminal method (`save`, `saveAll`, `toImages`, `info`) runs.
+terminal method (`save`, `saveAll`, `toImages`, `toText`, `info`) runs.
 
 ```ts
 import { pdf } from '@pdfbastion/core';
@@ -30,7 +31,7 @@ document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `setMetadata`, and the content operations below (`addText`,
+`duplicate`, `insertBlank`, `setMetadata`, `repair`, and the content operations below (`addText`,
 `addImage`, `addShape`, `watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
@@ -75,6 +76,32 @@ Pages render as displayed (crop box and rotation applied), with annotations and 
 encrypted file renders with its password, without `unlock()`. A page above 50 million pixels fails
 with `LIMIT_EXCEEDED`: lower the dpi. The same WASM builds run in every browser and in Node, so a
 page gives the same pixels everywhere.
+
+### Text
+
+`toText()` reads the text of the pages with PDFium, after the pipeline's steps.
+
+```ts
+const text = await pdf(file).toText({ pages: '1-3' }); // pages separated by a form feed (\f)
+const runs = await pdf(file).toText({ withPositions: true });
+// [{ page: 1, text: 'Invoice 2026-12', box: { x: 72, y: 61.6, width: 115, height: 13.4 }, fontSize: 14 }, …]
+```
+
+- Lines end with `\n`; trailing spaces are removed.
+- A run is text on one line, in one font size, without a wide gap.
+- Boxes are in points from the top-left corner of the page as displayed (rotation applied), the
+  frame every other option uses.
+- Text drawn as images (scans) is not text: it needs OCR.
+
+### Repair
+
+`repair()` rewrites a damaged file: PDFium rebuilds a broken cross-reference table when it opens
+the file, and saving writes a clean one. Other steps can follow it. A file that is not a PDF at
+all still fails with `CORRUPT_FILE`.
+
+```ts
+const fixed = await pdf(damaged).repair().save();
+```
 
 ### Creating a PDF from images
 
@@ -121,6 +148,37 @@ const bytes = await pdf(file)
 - Each drawing goes into its own content stream: the page's existing content is not rewritten,
   and `behind: true` (watermarks) draws under it.
 - Defaults: text size 12, margin 36 points; watermark text size 60, rotated 45°, opacity 0.3.
+
+## Reading a document
+
+`openDocument()` reads a PDF without building a pipeline, e.g. for a viewer. The document lives in
+a worker of its own, started by `openDocument` and stopped by `close()`, which frees all of its
+memory. When workers are off or unavailable, it lives on the calling thread.
+
+```ts
+import { openDocument } from '@pdfbastion/core';
+
+await using doc = await openDocument(file, { password }); // or call doc.close()
+doc.pageCount;
+const page = await doc.getPage(1); // { number, width, height, rotation }
+const thumbnail = await page.render({ dpi: 72, format: 'webp' });
+const text = await page.text(); // or page.text({ withPositions: true })
+const hits = await doc.search('total due'); // [{ page, text, boxes: one per line }]
+const values = await doc.form.values(); // ready for fillForm(values)
+const fields = await doc.form.fields(); // name, type, value, options, page, rect…
+const notes = await doc.annotations.list(1); // ids as removeAnnotations takes them
+const files = await doc.attachments.list(); // [{ name, size }]; get(name) gives the bytes
+const outline = await doc.bookmarks(); // [{ title, page, children }]
+const info = await doc.info();
+```
+
+- **Search**: a string matches without regard to case, and any white space matches any white
+  space, line breaks included. A `RegExp` is used as given.
+- **Annotations**: popups are left out (they only show their parent's text).
+- **Engines**: PDFium opens the document; pdf-lib is loaded the first time the info, form,
+  annotations, attachments or bookmarks are read.
+- **Abort**: a call's `signal` rejects it with `ABORTED`. The document stays open, and work already
+  started in its worker finishes in the background.
 
 ## Workers
 
@@ -196,8 +254,8 @@ package ships them in `dist/wasm/`.
 - **Self-hosting**: copy `dist/wasm/` to your server and set
   `configure({ wasm: { baseUrl: '/assets/pdfbastion/' } })`.
 - **Full control**: `configure({ wasm: { resolve: (asset) => urlOrBytes } })`, called with the
-  file name (`pdfium.wasm`, `squoosh_png_bg.wasm`, `mozjpeg_enc.wasm`, `webp_enc_simd.wasm`,
-  `webp_enc.wasm`, `webp_dec.wasm`). Workers ask the page for each file, so `resolve` runs on the
+  file name (`pdfium.wasm`, `squoosh_png_bg.wasm`, `mozjpeg_enc.wasm`, `mozjpeg_dec.wasm`,
+  `webp_enc_simd.wasm`, `webp_enc.wasm`, `webp_dec.wasm`). Workers ask the page for each file, so `resolve` runs on the
   thread that called `configure`.
 
 Only these locations are read; a file that cannot be loaded fails with `ENGINE_LOAD_FAILED`.
