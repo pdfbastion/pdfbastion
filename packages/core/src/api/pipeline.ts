@@ -144,6 +144,11 @@ export interface PdfPipeline {
   // annotate
   addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline;
   removeAnnotations(filter?: AnnotationFilter): PdfPipeline;
+  /**
+   * Draw each annotation's appearance into its page and remove the annotation. Form fields,
+   * links and popups stay; hidden annotations are removed; an annotation without an appearance
+   * is kept (`ANNOTATION_NOT_FLATTENED` warning).
+   */
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline;
   // forms & sign
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
