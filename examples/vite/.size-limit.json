@@ -12,13 +12,13 @@
     "gzip": true
   },
   {
-    "name": "pdf-lib engine chunk, loaded on the first page operation (two copies: worker, and page thread for the inline fallback and the forms plugin; a run downloads one, or both with forms operations)",
-    "path": ["dist/assets/pages-*.js", "dist/assets/es-*.js"],
+    "name": "pdf-lib engine chunk (the bundler names the worker's copy after a module it shares), loaded on the first page operation (two copies: worker, and page thread for the inline fallback and the forms plugin; a run downloads one, or both with forms operations)",
+    "path": ["dist/assets/pages-*.js", "dist/assets/es-*.js", "dist/assets/outline-*.js"],
     "limit": "520 kB",
     "gzip": true
   },
   {
-    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms and annotate plugins, render, image codecs (two copies each, as above)",
+    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms and annotate plugins, render, image codecs with the JPEG decoder (two copies each, as above)",
     "path": [
       "dist/assets/adapter-*.js",
       "dist/assets/operations-*.js",
@@ -39,7 +39,19 @@
       "dist/assets/remove-*.js",
       "dist/assets/annotations-*.js"
     ],
-    "limit": "165 kB",
+    "limit": "180 kB",
+    "gzip": true
+  },
+  {
+    "name": "Text, openDocument and compress chunks, loaded on first use (two copies of the text chunks, as above)",
+    "path": [
+      "dist/assets/text-*.js",
+      "dist/assets/document-session-*.js",
+      "dist/assets/open-document-*.js",
+      "dist/assets/reads-*.js",
+      "dist/assets/compress-*.js"
+    ],
+    "limit": "15 kB",
     "gzip": true
   },
   {
@@ -55,14 +67,15 @@
     "gzip": true
   },
   {
-    "name": "Image codec WASM (PNG, JPEG, WebP), each loaded on first use",
+    "name": "Image codec WASM (PNG, JPEG encoder and decoder, WebP), each loaded on first use",
     "path": [
       "dist/assets/squoosh_png_bg-*.wasm",
       "dist/assets/mozjpeg_enc-*.wasm",
+      "dist/assets/mozjpeg_dec-*.wasm",
       "dist/assets/webp_enc_simd-*.wasm",
       "dist/assets/webp_dec-*.wasm"
     ],
-    "limit": "350 kB",
+    "limit": "420 kB",
     "gzip": true
   }
 ]

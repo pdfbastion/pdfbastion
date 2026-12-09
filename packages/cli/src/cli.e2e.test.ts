@@ -348,6 +348,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
             op: 'addAnnotation',
             args: { annotations: [{ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' }] },
           },
+          { op: 'compress', args: { level: 'strong' } },
         ],
         output: { kind: 'pdf' },
       } satisfies Recipe),
@@ -364,5 +365,20 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const filled = await loadPdf(await readFile(join(dir, 'filled.pdf')));
     expect(filled.getForm().getFields()).toEqual([]);
     expect(filled.getPage(0).node.Annots()?.size()).toBe(1);
+  });
+
+  it('runs recipes that repair a file and extract its text', async () => {
+    await writeFile(
+      join(dir, 'text.json'),
+      JSON.stringify({
+        version: 1,
+        inputs: [{ id: 'doc', kind: 'pdf' }],
+        steps: [{ op: 'repair', args: {} }],
+        output: { kind: 'text', options: { pages: [1, 2] } },
+      } satisfies Recipe),
+    );
+    const ran = await cli(['run', 'text.json', '--input', `doc=${corpus('rotated.pdf')}`]);
+    expect([ran.code, ran.stderr]).toEqual([0, '']);
+    expect(ran.stdout.toString()).toBe('Page p1, /Rotate 0\fPage p2, /Rotate 90');
   });
 });

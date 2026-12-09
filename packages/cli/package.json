@@ -55,7 +55,8 @@
   "dependencies": {
     "@pdfbastion/annotate": "workspace:*",
     "@pdfbastion/core": "workspace:*",
-    "@pdfbastion/forms": "workspace:*"
+    "@pdfbastion/forms": "workspace:*",
+    "@pdfbastion/optimize": "workspace:*"
   },
   "devDependencies": {
     "@pdfbastion/test-utils": "workspace:*"
