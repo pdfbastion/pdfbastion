@@ -21,7 +21,8 @@
     "prepare": "husky",
     "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md",
     "examples:pack": "node tooling/examples/pack.ts",
-    "examples:check": "node tooling/examples/check.ts"
+    "examples:check": "node tooling/examples/check.ts",
+    "bench:compress": "node tooling/bench/compress.ts"
   },
   "devDependencies": {
     "@cantoo/fontkit": "2.0.12",
