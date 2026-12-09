@@ -1,6 +1,6 @@
 /**
- * Image codecs (spec §6 "IMG"): PNG, JPEG (MozJPEG) and WebP encoders and the WebP decoder,
- * from jSquash. The same WASM builds run in browsers, workers and Node, so a page renders to the
+ * Image codecs (spec §6 "IMG"): PNG, JPEG (MozJPEG) and WebP encoders, and the WebP and JPEG
+ * decoders, from jSquash. The same WASM builds run in browsers, workers and Node, so a page renders to the
  * same bytes everywhere. Each codec is loaded on first use.
  */
 import type { ImageFormat } from '../../api/results.ts';
@@ -17,7 +17,11 @@ export interface RgbaImage {
 /** WebP's own limit, also applied to decoded images (decompression bombs). @internal */
 export const MAX_WEBP_SIDE = 16_383;
 
-type Encoder = (image: RgbaImage, quality: number) => Promise<ArrayBuffer>;
+/** `grayscale`: JPEG only, one gray channel (from the red one: give it gray pixels). */
+type Encoder = (image: RgbaImage, quality: number, grayscale?: boolean) => Promise<ArrayBuffer>;
+
+/** MozJPEG's `color_space` for one gray channel. */
+const MOZJPEG_GRAYSCALE = 1;
 
 /** Compiled WASM module of an asset, or `undefined` to let the codec load its own file. */
 async function wasmModule(
@@ -52,7 +56,11 @@ async function loadJpeg(): Promise<Encoder> {
   // `init(module)` also accepts a compiled module (jSquash ≥ 1.4); the typings only list overrides.
   const init = codec.init as (module?: WebAssembly.Module) => Promise<void>;
   await (module === undefined ? init() : init(module));
-  return (image, quality) => codec.default(image as ImageData, { quality });
+  return (image, quality, grayscale = false) =>
+    codec.default(
+      image as ImageData,
+      grayscale ? { quality, color_space: MOZJPEG_GRAYSCALE } : { quality },
+    );
 }
 
 async function loadWebp(): Promise<Encoder> {
@@ -122,6 +130,55 @@ export async function encodeImage(
     throw new PdfBastionError('INTERNAL', `${format.toUpperCase()} encoding failed.`, { cause });
   }
   return new Uint8Array(buffer);
+}
+
+/**
+ * Encode RGBA pixels as a JPEG with one gray channel (`grayscale`) or in color. Alpha is ignored.
+ *
+ * @internal
+ */
+export async function encodeJpeg(
+  image: RgbaImage,
+  quality: number,
+  grayscale: boolean,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const encode = await encoder('jpeg');
+  try {
+    return new Uint8Array(await encode(image, quality, grayscale));
+  } catch (cause) {
+    throw new PdfBastionError('INTERNAL', 'JPEG encoding failed.', { cause });
+  }
+}
+
+let jpegDecoder: Promise<(bytes: ArrayBuffer) => Promise<ImageData>> | undefined;
+
+async function loadJpegDecoder(): Promise<(bytes: ArrayBuffer) => Promise<ImageData>> {
+  const codec = await import('@jsquash/jpeg/decode.js');
+  const module = await wasmModule('mozjpeg_dec.wasm', '@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm');
+  const init = codec.init as (module?: WebAssembly.Module) => Promise<void>;
+  await (module === undefined ? init() : init(module));
+  return (bytes) => codec.default(bytes);
+}
+
+/**
+ * Decode a baseline or progressive JPEG (gray or color) to RGBA, ignoring EXIF orientation. The
+ * caller checks the frame size first. Throws `INVALID_INPUT` when it cannot be decoded.
+ *
+ * @internal
+ */
+export async function decodeJpeg(bytes: Uint8Array): Promise<RgbaImage> {
+  jpegDecoder ??= loadJpegDecoder().catch((cause: unknown) => {
+    jpegDecoder = undefined;
+    throw loadFailed('JPEG', cause);
+  });
+  const decode = await jpegDecoder;
+  let image: ImageData;
+  try {
+    image = await decode(bytes.slice().buffer);
+  } catch (cause) {
+    throw new PdfBastionError('INVALID_INPUT', 'The JPEG image cannot be decoded.', { cause });
+  }
+  return { data: image.data, width: image.width, height: image.height };
 }
 
 let webpDecoder: Promise<(bytes: ArrayBuffer) => Promise<ImageData>> | undefined;

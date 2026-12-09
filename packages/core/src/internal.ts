@@ -16,3 +16,5 @@ export type {
   AnnotateOp,
   JsonAnnotation,
 } from './operations/annotate-schemas.ts';
+export { optimizeSchemas } from './operations/optimize-schemas.ts';
+export type { OptimizeArgs, OptimizeArgsMap, OptimizeOp } from './operations/optimize-schemas.ts';
