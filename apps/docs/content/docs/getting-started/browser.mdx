@@ -1,0 +1,62 @@
+---
+title: Browser
+description: Process files from a file input and download the result, without uploading anything.
+---
+
+In the browser, a pipeline accepts what file pickers and drag and drop give you: a `File` or
+`Blob`, an `ArrayBuffer` or a `Uint8Array`. URLs are never fetched: fetch the bytes yourself if the
+file is remote.
+
+```ts title="compress.ts"
+import { isPdfBastionError, pdf } from 'pdfbastion';
+
+const picker = document.querySelector<HTMLInputElement>('#file');
+
+picker?.addEventListener('change', async () => {
+  const file = picker.files?.[0];
+  if (file === undefined) return;
+  try {
+    const bytes = await pdf(file).compress().save();
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: 'small.pdf' });
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    if (isPdfBastionError(error, 'PASSWORD_REQUIRED')) {
+      // Ask for the password, then retry with pdf(file, { password }).
+    }
+    throw error;
+  }
+});
+```
+
+## Workers
+
+Each run happens in a Web Worker taken from a small pool, so a long compression never freezes the
+page. The worker script ships with the package and bundlers pick it up through
+`new Worker(new URL('./worker.js', import.meta.url))`: Vite, webpack, Rollup and Turbopack need
+nothing more (Vite needs [a few settings](./vite.mdx)).
+
+Where workers are not available, runs fall back to the calling thread. To turn them off yourself:
+
+```ts
+import { configure } from 'pdfbastion';
+
+configure({ workers: { enabled: false } });
+```
+
+## WebAssembly files
+
+Rendering, text, redaction and repair use PDFium, compiled to WebAssembly. Its `.wasm` file is
+loaded on first use, from next to the library code, by `new URL('pdfium.wasm', import.meta.url)`.
+To serve it from somewhere else, copy the package's `dist/wasm/` folder and point to it:
+
+```ts
+import { configure } from 'pdfbastion';
+
+configure({ wasm: { baseUrl: '/assets/pdfbastion/' } });
+```
+
+If your site sends a Content Security Policy, allow WebAssembly with `'wasm-unsafe-eval'` in
+`script-src`, and the workers in `worker-src`: pdfbastion.com, built on this library, uses
+`worker-src 'self' blob:`.

@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "esnext.disposable", "dom", "dom.iterable"],
+    "types": ["node"],
+    "jsx": "preserve",
+    "allowJs": false,
+    "isolatedDeclarations": false,
+    "rewriteRelativeImportExtensions": false,
+    "declaration": false,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./*"] }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", ".next", "out", ".samples"]
+}

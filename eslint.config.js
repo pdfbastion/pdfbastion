@@ -11,10 +11,12 @@ import { logicalTailwind } from './tooling/eslint/logical-tailwind.js';
 import { noNetworkRules } from './tooling/eslint/no-network.js';
 
 const WEB_FILES = ['apps/web/**/*.{ts,tsx}'];
+const DOCS_FILES = ['apps/docs/**/*.{ts,tsx}'];
+const NEXT_FILES = [...WEB_FILES, ...DOCS_FILES];
 
-/** Next.js configs, limited to the website (they would apply everywhere otherwise). */
-const forWeb = (/** @type {any[]} */ configs) =>
-  configs.map((c) => (c.ignores && Object.keys(c).length === 1 ? c : { ...c, files: WEB_FILES }));
+/** Next.js configs, limited to the Next.js apps (they would apply everywhere otherwise). */
+const forNext = (/** @type {any[]} */ configs) =>
+  configs.map((c) => (c.ignores && Object.keys(c).length === 1 ? c : { ...c, files: NEXT_FILES }));
 
 export default defineConfig(
   {
@@ -29,6 +31,12 @@ export default defineConfig(
       'apps/web/next-env.d.ts',
       'apps/web/test-results/',
       'apps/web/playwright-report/',
+      'apps/docs/.next/',
+      'apps/docs/out/',
+      'apps/docs/next-env.d.ts',
+      'apps/docs/.samples/',
+      'apps/docs/test-results/',
+      'apps/docs/playwright-report/',
     ],
   },
   {
@@ -54,8 +62,8 @@ export default defineConfig(
     files: ['**/*.js', '**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
   },
-  ...forWeb(nextVitals),
-  ...forWeb(nextTs),
+  ...forNext(nextVitals),
+  ...forNext(nextTs),
   {
     // The website: browser code, Next.js rules, logical (RTL-safe) Tailwind utilities.
     files: WEB_FILES,
@@ -63,6 +71,12 @@ export default defineConfig(
     settings: { next: { rootDir: 'apps/web' } },
     plugins: { pdfbastion: { rules: { 'logical-tailwind': logicalTailwind } } },
     rules: { 'pdfbastion/logical-tailwind': 'error' },
+  },
+  {
+    // The docs site: browser code and Next.js rules (English only, left to right).
+    files: DOCS_FILES,
+    languageOptions: { globals: { ...globals.browser } },
+    settings: { next: { rootDir: 'apps/docs' } },
   },
   {
     // Type-level tests deliberately contain invalid calls under @ts-expect-error.

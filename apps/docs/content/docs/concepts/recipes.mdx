@@ -1,0 +1,64 @@
+---
+title: Recipes
+description: Pipelines as JSON, safe to store, log, share or send, and replayed anywhere.
+---
+
+`toRecipe()` turns a pipeline into JSON. A recipe holds the steps and their options, **never** the
+files nor the passwords: files are referenced by an input id (`$input`) and passwords by a secret
+name (`$secret`). That makes a recipe safe to log, put in a URL or send to a colleague.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const annex: Blob;
+
+const recipe = pdf(contract, { id: 'contract', password: 'from the user' })
+  .merge([{ input: annex, id: 'annex' }])
+  .redact({ detect: ['email', 'iban'], overlayText: '[REDACTED]' })
+  .protect({ userPassword: { $secret: 'readerPassword' } })
+  .toRecipe();
+```
+
+gives:
+
+```json
+{
+  "version": 1,
+  "inputs": [
+    { "id": "contract", "kind": "pdf", "password": { "$secret": "contract.password" } },
+    { "id": "annex", "kind": "pdf" }
+  ],
+  "steps": [
+    { "op": "merge", "args": { "inputs": [{ "$input": "annex" }] } },
+    { "op": "redact", "args": { "detect": ["email", "iban"], "overlayText": "[REDACTED]" } },
+    { "op": "protect", "args": { "userPassword": { "$secret": "readerPassword" } } }
+  ],
+  "output": { "kind": "pdf" }
+}
+```
+
+## Running a recipe
+
+`runRecipe` validates the recipe, then runs it with the files and secrets you give:
+
+```ts
+import { runRecipe, type Recipe } from 'pdfbastion';
+
+declare const recipe: Recipe;
+declare const contract: Blob;
+declare const annex: Blob;
+
+const result = await runRecipe(recipe, {
+  inputs: { contract, annex },
+  secrets: { 'contract.password': 'from the user', readerPassword: 'for the reader' },
+});
+if (result.kind === 'pdf') console.log(result.bytes.byteLength);
+```
+
+The result depends on the recipe's `output.kind`: `pdf`, `pdfs` (after `split`), `images`,
+`text`, `imageFiles` or `info`. The same recipe runs in the browser, in Node.js, in the
+[playground](/playground) and with `pdfbastion run` on the command line.
+
+The format has a `version`. It changes only for incompatible changes, and older versions keep
+running.

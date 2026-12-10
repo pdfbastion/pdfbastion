@@ -1,0 +1,49 @@
+---
+title: FAQ
+description: Common questions about pdfbastion.
+---
+
+## Is it free?
+
+Yes. The packages are MIT licensed, for any use, commercial included.
+
+## Does it send my files anywhere?
+
+No. The packages make no network requests at all. See the [security model](./security.mdx).
+
+## Which runtimes does it support?
+
+Current versions of Chrome, Edge, Firefox and Safari, and Node.js 20 or later. Bundlers that
+understand `new Worker(new URL(…, import.meta.url))` work: Vite, webpack, Rollup, Turbopack.
+
+## How large are the downloads?
+
+The JavaScript loads in pieces, when an operation needs it. The largest piece is PDFium, the
+WebAssembly engine used for rendering, text and redaction: about 1.6 MB compressed, loaded only
+by the operations that use it.
+
+## Can it edit existing text?
+
+Not yet. You can add text, images, shapes, watermarks, page numbers and annotations, and remove
+text for good with `redact()`, but not rewrite a sentence in place.
+
+## Can it read scanned documents?
+
+It can render, merge, compress and redact them by area. Reading their text needs OCR, which is
+planned as a separate package.
+
+## Does it support Arabic, Chinese or other scripts?
+
+Reading text, rendering, searching and redacting work in every script. Writing text with the
+standard fonts covers Latin text only: embed a font for other scripts. Arabic and other complex
+scripts are not shaped yet.
+
+## Why does `await pdf(file)` not work?
+
+A pipeline is not a promise: it records steps. Call a terminal method such as `save()`,
+`toImages()` or `info()`. See [Pipeline](./concepts/pipeline.mdx).
+
+## How do I keep a digital signature valid?
+
+Save with `save({ incremental: true })`: the changes are appended to the original file instead
+of rewriting it.
