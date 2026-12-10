@@ -1,6 +1,6 @@
 # @pdfbastion/secure
 
-PDF Bastion plugin: password protection and sanitization of PDFs. Everything runs locally: no
+PDF Bastion plugin: password protection, true redaction and sanitization of PDFs. Everything runs locally: no
 file leaves the device.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
@@ -12,6 +12,9 @@ import { securePlugin } from '@pdfbastion/secure';
 use(securePlugin); // the all-in-one `pdfbastion` package does it for you
 
 const clean = await pdf(file).sanitize().save();
+const redacted = await pdf(file)
+  .redact({ text: ['Jane Doe'], patterns: [/\d{2} \d{2} \d{2} \d{2} \d{2}/] })
+  .save();
 const locked = await pdf(file)
   .protect({ userPassword: 'secret', permissions: { copy: false, print: 'low-resolution' } })
   .save();
@@ -39,6 +42,47 @@ copy. Only the user password keeps the content secret.
 Removes the encryption, with a password only: the file must have been opened with one of its
 passwords (`pdf(file, { password })`). A file that opens without a password but restricts changes
 needs its owner password. There is no other way, by design.
+
+## redact
+
+True redaction: what is redacted is removed from the file, not covered.
+
+- `areas`: rectangles per page, in points from the top-left of the displayed page.
+- `text`: strings to find on every page, ignoring case, any run of white space matching any
+  other (as `search()`).
+- `patterns`: regular expressions, matched against the page text as written.
+- `fill`: color of the boxes drawn over what was removed, default black. `overlayText`: text
+  drawn in each box (Latin-1, e.g. `'[REDACTED]'`).
+
+On the pages (PDFium), inside each area and around each match:
+
+- text glyphs are removed from the content, form XObjects included; the rest of the line stays;
+- image pixels are painted with the fill color and the image is written back, so the pixels
+  under the box are gone; an image too large to decode (over 50 million pixels) is removed;
+- paths and shadings that overlap the box are removed whole, even where they reach outside it;
+- a filled box (and `overlayText`) is drawn over it.
+
+Then, outside the page content (pdf-lib):
+
+- annotations in an area, or whose text matches, are removed with their popups;
+- form fields whose value, default value or options match are removed with their widgets, and so
+  are fields with a widget in an area;
+- matches are cut out of every other string in the file: document information, bookmark titles,
+  alternate texts, page labels…, and out of the XMP metadata.
+
+A warning (`REDACTED_OUTSIDE_PAGES`) lists what was removed or cut there.
+
+Limits:
+
+- **Text inside images** (scans, screenshots) cannot be found: run OCR first or redact the area.
+  `redact` warns with `TEXT_IN_IMAGES` when it searched pages that hold images.
+- Text is found as PDFium extracts it: a word split by unusual spacing or drawn with a font
+  without a Unicode mapping may not match. Check the result with `toText()` or `search()`.
+- Attachments are not opened: remove them with `removeAttachments()` or `sanitize()` (a warning
+  says so).
+- Personal-data detection (`detect`) is not available yet and fails with `UNSUPPORTED_FEATURE`.
+- Removed objects are dropped when the file is saved, so `redact()` cannot be saved
+  incrementally.
 
 ## sanitize
 

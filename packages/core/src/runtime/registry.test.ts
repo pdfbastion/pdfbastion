@@ -51,4 +51,47 @@ describe('use', () => {
       .save();
     expect(out.byteLength).toBeGreaterThan(0);
   });
+
+  it('runs a finishing phase on another engine, with the same arguments', async () => {
+    const { samplePdf } = await import('@pdfbastion/test-utils');
+    const calls: string[] = [];
+    use({
+      name: '@example/two-phases',
+      version: '1.0.0',
+      operations: [
+        {
+          op: 'redact',
+          engine: 'pdfium',
+          parse: (args) => args,
+          load: () =>
+            Promise.resolve({
+              run: (ctx, args) => {
+                calls.push(`${ctx.engine.id}:${JSON.stringify(args)}`);
+                return Promise.resolve();
+              },
+            }),
+          finish: {
+            engine: 'pdf-lib',
+            load: () =>
+              Promise.resolve({
+                run: (ctx, args) => {
+                  calls.push(`${ctx.engine.id}:${JSON.stringify(args)}`);
+                  return Promise.resolve();
+                },
+              }),
+          },
+        },
+      ],
+    });
+    await pdf(await samplePdf({ pages: 1 }))
+      .redact({ text: ['x'] })
+      .redact({ text: ['y'] })
+      .save();
+    expect(calls).toEqual([
+      'pdfium:{"text":["x"]}',
+      'pdf-lib:{"text":["x"]}',
+      'pdfium:{"text":["y"]}',
+      'pdf-lib:{"text":["y"]}',
+    ]);
+  });
 });

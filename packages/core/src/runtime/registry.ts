@@ -51,7 +51,9 @@ function isPlugin(value: unknown): value is PdfBastionPlugin {
         typeof d.op === 'string' &&
         typeof d.engine === 'string' &&
         typeof d.parse === 'function' &&
-        typeof d.load === 'function',
+        typeof d.load === 'function' &&
+        (d.finish === undefined ||
+          (typeof d.finish.engine === 'string' && typeof d.finish.load === 'function')),
     )
   );
 }
@@ -113,6 +115,22 @@ export function getOperation(op: string): OperationDefinition {
       : `Operation "${op}" is not available: no registered plugin implements it.`,
     { details: hint ? { op, package: hint } : { op } },
   );
+}
+
+/** @internal */
+const finishes = new WeakMap<OperationDefinition, OperationDefinition>();
+
+/** The finishing phase of an operation, loaded once like an implementation. @internal */
+export function loadFinish(
+  definition: OperationDefinition,
+  finish: NonNullable<OperationDefinition['finish']>,
+): Promise<OperationImplementation> {
+  let phase = finishes.get(definition);
+  if (!phase) {
+    phase = { ...definition, engine: finish.engine, load: finish.load };
+    finishes.set(definition, phase);
+  }
+  return loadImplementation(phase);
 }
 
 /** @internal */

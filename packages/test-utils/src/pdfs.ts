@@ -54,7 +54,7 @@ async function build(options: SamplePdfOptions): Promise<PDFDocument> {
       doc.context.obj({ S: 'JavaScript', JS: PDFString.of('app.alert("hello")') }),
     );
   }
-  if (options.bookmarks && options.bookmarks.length > 0) addBookmarks(doc, options.bookmarks);
+  if (options.bookmarks && options.bookmarks.length > 0) addBookmarksTo(doc, options.bookmarks);
   if (options.fields) {
     const form = doc.getForm();
     for (const field of options.fields) {
@@ -65,7 +65,8 @@ async function build(options: SamplePdfOptions): Promise<PDFDocument> {
   return doc;
 }
 
-function addBookmarks(
+/** Top-level bookmarks to the given 1-based pages. */
+export function addBookmarksTo(
   doc: PDFDocument,
   bookmarks: readonly { title: string; page: number }[],
 ): void {

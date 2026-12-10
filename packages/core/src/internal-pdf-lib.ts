@@ -23,6 +23,7 @@ export {
   PageCanvas,
   pageFrame,
   pdfColor,
+  toPublicRect,
   toUserSpace,
   userBounds,
 } from './engines/pdf-lib/draw.ts';

@@ -1,5 +1,5 @@
 /**
- * `protect`, `unlock`, `sanitize` and `extractImages()` in real browsers, against the built
+ * `protect`, `unlock`, `redact`, `sanitize` and `extractImages()` in real browsers, against the built
  * packages: encryption uses the Web Crypto random generator, image extraction its digest.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -43,6 +43,24 @@ describe('secure in the browser', () => {
     expect(info.metadata.author).toBeUndefined();
     const open = await core.pdf(locked, { password: 'pw' }).unlock().save();
     expect((await core.pdf(open).info()).encryption).toBeNull();
+  });
+
+  it('redacts text and image pixels', async () => {
+    const withText = await core
+      .pdf(await photoPdf())
+      .addText({ text: 'Code 4242-SECRET here', at: { x: 40, y: 40 }, size: 14 })
+      .save();
+    const out = await core
+      .pdf(withText)
+      .redact({
+        text: ['4242-SECRET'],
+        areas: [{ page: 1, rect: { x: 0, y: 300, width: 200, height: 200 } }],
+      })
+      .save();
+    const text = await core.pdf(out).toText();
+    expect(text).not.toContain('4242-SECRET');
+    expect(text).toContain('Code');
+    expect(text).toContain('here');
   });
 
   it('extracts images', async () => {

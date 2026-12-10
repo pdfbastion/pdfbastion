@@ -33,6 +33,7 @@ import { readInput } from './read-input.ts';
 import {
   CURRENT_ENGINE_OPS,
   getOperation,
+  loadFinish,
   loadEngine,
   loadImplementation,
   MULTI_OUTPUT_OPS,
@@ -260,7 +261,11 @@ function checkProtect(
         'unlock() after protect() undoes it: remove one.',
       );
     }
-    if (later.definition.engine !== protect.definition.engine) {
+    if (
+      later.definition.engine !== protect.definition.engine ||
+      (later.definition.finish !== undefined &&
+        later.definition.finish.engine !== protect.definition.engine)
+    ) {
       throw new PdfBastionError(
         'INVALID_RECIPE',
         `Put protect() after "${later.op}": that step runs on another engine, which would get the document without its new passwords.`,
@@ -362,10 +367,11 @@ export function planRecipe(
         : {};
   const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
   checkProtect(steps, output.kind, incremental);
-  if (incremental && steps.some((step) => step.op === 'sanitize')) {
+  const removing = steps.find((step) => step.op === 'sanitize' || step.op === 'redact');
+  if (incremental && removing) {
     throw new PdfBastionError(
       'INVALID_RECIPE',
-      'sanitize() removes data that an incremental save would keep in the file: save without incremental.',
+      `${removing.op}() removes data that an incremental save would keep in the file: save without incremental.`,
     );
   }
   return {
@@ -554,6 +560,26 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       doc = await open(engine, bytes, undefined, incremental);
     };
 
+    const contextFor = (activeEngine: EngineAdapter, activeDoc: unknown): OperationContext => ({
+      engine: activeEngine,
+      doc: activeDoc,
+      name: main === undefined ? undefined : names.get(main.id),
+      signal,
+      warn,
+      openInput: async (ref: InputRef) => {
+        const input = recipe.inputs.find((i) => i.id === ref.$input);
+        if (!input) throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+        return open(activeEngine, await readBytes(input.id), inputPassword(input, secrets), false);
+      },
+      inputName: (ref: InputRef) => names.get(ref.$input),
+      readInput: async (ref: InputRef) => {
+        if (!recipe.inputs.some((i) => i.id === ref.$input)) {
+          throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+        }
+        return readBytes(ref.$input);
+      },
+    });
+
     let outputs: readonly OperationOutput[] | undefined;
     for (const [index, step] of steps.entries()) {
       check();
@@ -563,32 +589,13 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
         await switchEngine(step.definition.engine);
       }
       const implementation = await guard(loadImplementation(step.definition));
-      const activeEngine = engine;
-      const context: OperationContext = {
-        engine: activeEngine,
-        doc,
-        name: main === undefined ? undefined : names.get(main.id),
-        signal,
-        warn,
-        openInput: async (ref: InputRef) => {
-          const input = recipe.inputs.find((i) => i.id === ref.$input);
-          if (!input) throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
-          return open(
-            activeEngine,
-            await readBytes(input.id),
-            inputPassword(input, secrets),
-            false,
-          );
-        },
-        inputName: (ref: InputRef) => names.get(ref.$input),
-        readInput: async (ref: InputRef) => {
-          if (!recipe.inputs.some((i) => i.id === ref.$input)) {
-            throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
-          }
-          return readBytes(ref.$input);
-        },
-      };
-      const result = await guard(implementation.run(context, step.args));
+      const result = await guard(implementation.run(contextFor(engine, doc), step.args));
+      const { finish } = step.definition;
+      if (finish && !result) {
+        if (finish.engine !== engine.id) await switchEngine(finish.engine);
+        const finishing = await guard(loadFinish(step.definition, finish));
+        await guard(finishing.run(contextFor(engine, doc), step.args));
+      }
       if (result) {
         if (!MULTI_OUTPUT_OPS.has(step.definition.op)) {
           throw new PdfBastionError(
