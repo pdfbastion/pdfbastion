@@ -20,6 +20,7 @@ Regenerate them with `pnpm corpus:generate`. Encrypted files change on each run 
 | `encrypted-aes128.pdf` | 2 pages, AES-128, user password "user", owner password "owner"                                           | 1.8 KB  |
 | `encrypted-rc4.pdf`    | 2 pages, RC4 128-bit, user password "user", owner password "owner"                                       | 1.6 KB  |
 | `owner-restricted.pdf` | 1 page, AES-256, no user password, owner password "owner", no copying or printing                        | 1.6 KB  |
+| `personal-data.pdf`    | 1 page of personal data with valid checksums and look-alikes, in text, a field and the subject           | 3.1 KB  |
 | `redaction.pdf`        | 2 pages with a secret in text, a form XObject, an annotation, field values, metadata, XMP and a bookmark | 7.3 KB  |
 | `sensitive.pdf`        | 1 page with a hidden layer, JavaScript, attachments, a link, XMP author, a thumbnail and private data    | 3.3 KB  |
 
