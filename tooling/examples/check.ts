@@ -122,6 +122,8 @@ async function checkNode(): Promise<void> {
 
   const esm = await run('node', ['index.js', ...CORPUS], dir);
   if (!esm.includes('merged.pdf: 6 pages')) fail('index.js: expected a 6-page merged.pdf');
+  // Plugin operations run in the pdfbastion package's worker: no fallback to this thread.
+  if (esm.includes('WORKERS_UNAVAILABLE')) fail(`index.js: workers did not start\n${esm}`);
   const png = await readFile(join(dir, 'out', 'page-1.png'));
   if (png.readUInt32BE(0) !== 0x89504e47) fail('index.js: page-1.png is not a PNG');
 
@@ -173,7 +175,11 @@ async function checkInBrowser(url: string): Promise<void> {
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
     page.on('console', (message) => {
       if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
+      // A run that could not start a worker (the pdfbastion worker failed to load) warns.
+      if (message.text().includes('WORKERS_UNAVAILABLE')) problems.push(message.text());
     });
+    const workers: string[] = [];
+    page.on('worker', (worker) => workers.push(worker.url()));
     // Covers the page and its workers.
     page.context().on('request', (request) => {
       requests.push(request.url());
@@ -197,8 +203,9 @@ async function checkInBrowser(url: string): Promise<void> {
     if (!requests.some((request) => /pdfium[^/]*\.wasm/.test(request))) {
       problems.push('pdfium.wasm was never requested');
     }
+    if (workers.length === 0) problems.push('no worker was started');
     if (problems.length > 0) fail(`${url}\n  ${problems.join('\n  ')}`);
-    console.log(`Browser check passed: ${url}`);
+    console.log(`Browser check passed: ${url} (workers: ${[...new Set(workers)].join(', ')})`);
   } finally {
     await browser.close();
   }

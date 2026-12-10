@@ -10,8 +10,8 @@
     "start": "next start"
   },
   "dependencies": {
-    "@pdfbastion/core": "file:../.tarballs/pdfbastion-core.tgz",
     "next": "16.5.0",
+    "pdfbastion": "file:../.tarballs/pdfbastion.tgz",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

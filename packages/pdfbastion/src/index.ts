@@ -1,11 +1,13 @@
 /**
  * PDF Bastion, all-in-one entry: re-exports `@pdfbastion/core` and the forms, annotate, secure
  * and optimize plugins, and registers the plugins, so every operation works without `use()`.
+ * Its own pool worker registers them too, so their operations run in workers like core's.
  *
  * @packageDocumentation
  */
 import { annotatePlugin } from '@pdfbastion/annotate';
 import { use } from '@pdfbastion/core';
+import { useWorkerScript } from '@pdfbastion/core/internal/worker';
 import { formsPlugin } from '@pdfbastion/forms';
 import { optimizePlugin } from '@pdfbastion/optimize';
 import { securePlugin } from '@pdfbastion/secure';
@@ -16,4 +18,16 @@ export * from '@pdfbastion/annotate';
 export * from '@pdfbastion/secure';
 export * from '@pdfbastion/optimize';
 
-use(formsPlugin, annotatePlugin, securePlugin, optimizePlugin);
+const plugins = [formsPlugin, annotatePlugin, securePlugin, optimizePlugin];
+
+use(...plugins);
+useWorkerScript({
+  plugins,
+  // Literal `new Worker(new URL(…, import.meta.url))` so bundlers (Vite, webpack, Rollup) detect
+  // and emit the worker file.
+  browser: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
+  // Built: dist/worker.js next to this file. From source (tests; Node strips types): worker.ts.
+  // Not a literal, which bundlers would copy into browser builds as an unused asset.
+  node: () =>
+    new URL(import.meta.url.endsWith('.ts') ? './worker.ts' : './worker.js', import.meta.url),
+});

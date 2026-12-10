@@ -2,9 +2,21 @@
  * The all-in-one package registers the official plugins: their operations work without `use()`.
  */
 import { loadPdf, samplePdf } from '@pdfbastion/test-utils';
-import { describe, expect, it } from 'vitest';
+import { shutdownWorkerPool, workerPoolStats } from '@pdfbastion/core/internal/worker';
+import { afterAll, describe, expect, it } from 'vitest';
 
-import { annotatePlugin, formsPlugin, optimizePlugin, pdf, securePlugin } from './index.ts';
+import {
+  annotatePlugin,
+  configure,
+  formsPlugin,
+  optimizePlugin,
+  pdf,
+  securePlugin,
+} from './index.ts';
+
+afterAll(async () => {
+  await shutdownWorkerPool();
+});
 
 describe('pdfbastion', () => {
   it('exports the plugins', () => {
@@ -43,5 +55,35 @@ describe('pdfbastion', () => {
       .compress()
       .save();
     expect((await loadPdf(out)).getPageCount()).toBe(2);
+  });
+
+  it('runs plugin operations in its own workers, mixed with core operations', async () => {
+    await shutdownWorkerPool();
+    const form = await samplePdf({ pages: 2, fields: [{ name: 'name', page: 1 }] });
+    const out = await pdf(form)
+      .rotate({ degrees: 90, pages: [2] })
+      .fillForm({ name: 'Ann' })
+      .addAnnotation({ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' })
+      .redact({ text: ['p2'] })
+      .compress()
+      .save();
+    expect(await workerPoolStats()).toEqual({ workers: 1, busy: 0, queued: 0 });
+    const doc = await loadPdf(out);
+    expect(doc.getForm().getTextField('name').getText()).toBe('Ann');
+    expect(doc.getPage(1).getRotation().angle).toBe(90);
+    expect(await pdf(out).toText()).not.toContain('p2');
+  });
+
+  it('runs inline when workers are disabled', async () => {
+    await shutdownWorkerPool();
+    configure({ workers: { enabled: false } });
+    try {
+      await pdf(await samplePdf({ pages: 1 }))
+        .compress()
+        .save();
+      expect(await workerPoolStats()).toBeUndefined();
+    } finally {
+      configure({ workers: { enabled: true } });
+    }
   });
 });

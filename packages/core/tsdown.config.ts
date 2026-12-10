@@ -33,6 +33,7 @@ export default packageConfig({
     'src/internal.ts',
     'src/internal-pdf-lib.ts',
     'src/internal-pdfium.ts',
+    'src/internal-worker.ts',
   ],
   copy: [
     { from: WASM_ASSETS, to: 'dist/wasm', flatten: true },

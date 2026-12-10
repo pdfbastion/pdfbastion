@@ -49,7 +49,12 @@ async function mergeAndDownload(files: File[]): Promise<void> {
   const [first, ...rest] = files;
   if (first === undefined) return;
   status.textContent = 'Merging…';
-  const bytes = await pdf(first).merge(rest).pageNumbers({ format: '{page} / {total}' }).save();
+  // sanitize() comes from a plugin: with the pdfbastion package it runs in the worker too.
+  const bytes = await pdf(first)
+    .merge(rest)
+    .pageNumbers({ format: '{page} / {total}' })
+    .sanitize()
+    .save({ onWarning: (warning) => console.warn(`${warning.code}: ${warning.message}`) });
   const { pageCount } = await pdf(bytes).info();
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const link = document.createElement('a');

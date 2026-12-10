@@ -6,19 +6,19 @@
     "gzip": true
   },
   {
-    "name": "Worker script, loaded on the first run",
+    "name": "Worker scripts: the pdfbastion worker, with the official plugins, loaded on the first run; core's worker is emitted too (its URL is in core) but not loaded",
     "path": "dist/assets/worker-*.js",
-    "limit": "25 kB",
+    "limit": "50 kB",
     "gzip": true
   },
   {
-    "name": "pdf-lib engine chunk (the bundler names the worker's copy after a module it shares), loaded on the first page operation (two copies: worker, and page thread for the inline fallback and the forms plugin; a run downloads one, or both with forms operations)",
+    "name": "pdf-lib engine chunk (the bundler names each copy after a module it shares), loaded on the first page operation (three copies: the pdfbastion worker, core's unused worker, and the page thread for the inline fallback; a run downloads one)",
     "path": ["dist/assets/pages-*.js", "dist/assets/es-*.js", "dist/assets/outline-*.js"],
-    "limit": "520 kB",
+    "limit": "790 kB",
     "gzip": true
   },
   {
-    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms and annotate plugins, render, image codecs with the JPEG decoder (two copies each, as above)",
+    "name": "Other chunks loaded on demand: PDFium glue, operations, drawing, forms and annotate plugins, render, image codecs with the JPEG decoder (three copies each, as above)",
     "path": [
       "dist/assets/adapter-*.js",
       "dist/assets/operations-*.js",
@@ -39,11 +39,11 @@
       "dist/assets/remove-*.js",
       "dist/assets/annotations-*.js"
     ],
-    "limit": "180 kB",
+    "limit": "255 kB",
     "gzip": true
   },
   {
-    "name": "Text, openDocument and compress chunks, loaded on first use (two copies of the text chunks, as above)",
+    "name": "Text, openDocument and compress chunks, loaded on first use (several copies of the text chunks, as above)",
     "path": [
       "dist/assets/text-*.js",
       "dist/assets/document-session-*.js",
@@ -51,13 +51,13 @@
       "dist/assets/reads-*.js",
       "dist/assets/compress-*.js"
     ],
-    "limit": "15 kB",
+    "limit": "25 kB",
     "gzip": true
   },
   {
-    "name": "fontkit, loaded only to embed a font file (two copies, as above)",
+    "name": "fontkit, loaded only to embed a font file (three copies, as above)",
     "path": "dist/assets/browser-module-*.js",
-    "limit": "330 kB",
+    "limit": "490 kB",
     "gzip": true
   },
   {
