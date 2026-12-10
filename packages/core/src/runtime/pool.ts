@@ -55,10 +55,12 @@ type NodeWorkerConstructor = new (url: URL) => NodeWorker;
 
 function nodeWorkerUrl(): URL {
   // Built: dist/<chunk>.js sits next to dist/worker.js. From source (tests; Node strips types):
-  // src/runtime/pool.ts → src/worker.ts. The path is not a literal in `new URL('…',
-  // import.meta.url)`, which bundlers would copy into browser builds as an unused asset.
+  // src/runtime/pool.ts → src/worker.ts. Kept out of bundlers' sight (`globalThis.URL` is not
+  // the `new URL(…, import.meta.url)` they look for): they copy a literal one into browser builds
+  // as an unused asset, and Turbopack fails to resolve a non-literal one when the package is not
+  // under node_modules (workspace links).
   const file = import.meta.url.endsWith('.ts') ? '../worker.ts' : './worker.js';
-  return new URL(file, import.meta.url);
+  return new globalThis.URL(file, import.meta.url);
 }
 
 /**
