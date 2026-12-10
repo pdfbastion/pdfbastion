@@ -6,17 +6,21 @@ so they are redistributable under the repository's MIT license.
 
 Regenerate them with `pnpm corpus:generate`. Encrypted files change on each run (random salts).
 
-| File                   | Content                                                                                  | Size    |
-| ---------------------- | ---------------------------------------------------------------------------------------- | ------- |
-| `simple.pdf`           | 3 A4 pages with a title                                                                  | 1.8 KB  |
-| `bookmarks.pdf`        | 6 pages with 3 top-level bookmarks (pages 1, 3, 5)                                       | 3.6 KB  |
-| `rotated.pdf`          | 4 A4 pages with /Rotate 0, 90, 180 and 270                                               | 2.3 KB  |
-| `mixed-sizes.pdf`      | A4, Letter and A5 landscape pages                                                        | 1.8 KB  |
-| `form.pdf`             | 2 pages with an AcroForm text field on each                                              | 2.9 KB  |
-| `form-fields.pdf`      | 1 page with one AcroForm field of each type: text, checkbox, radio group, dropdown, list | 12.6 KB |
-| `javascript.pdf`       | 1 page with a JavaScript open action                                                     | 0.9 KB  |
-| `many-pages.pdf`       | 120 small pages                                                                          | 50.9 KB |
-| `encrypted-aes256.pdf` | 2 pages, AES-256, user password "user", owner password "owner"                           | 2.1 KB  |
+| File                   | Content                                                                                               | Size    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- | ------- |
+| `simple.pdf`           | 3 A4 pages with a title                                                                               | 1.8 KB  |
+| `bookmarks.pdf`        | 6 pages with 3 top-level bookmarks (pages 1, 3, 5)                                                    | 3.6 KB  |
+| `rotated.pdf`          | 4 A4 pages with /Rotate 0, 90, 180 and 270                                                            | 2.3 KB  |
+| `mixed-sizes.pdf`      | A4, Letter and A5 landscape pages                                                                     | 1.8 KB  |
+| `form.pdf`             | 2 pages with an AcroForm text field on each                                                           | 2.9 KB  |
+| `form-fields.pdf`      | 1 page with one AcroForm field of each type: text, checkbox, radio group, dropdown, list              | 12.6 KB |
+| `javascript.pdf`       | 1 page with a JavaScript open action                                                                  | 0.9 KB  |
+| `many-pages.pdf`       | 120 small pages                                                                                       | 50.9 KB |
+| `encrypted-aes256.pdf` | 2 pages, AES-256, user password "user", owner password "owner"                                        | 2.1 KB  |
+| `encrypted-aes128.pdf` | 2 pages, AES-128, user password "user", owner password "owner"                                        | 1.8 KB  |
+| `encrypted-rc4.pdf`    | 2 pages, RC4 128-bit, user password "user", owner password "owner"                                    | 1.6 KB  |
+| `owner-restricted.pdf` | 1 page, AES-256, no user password, owner password "owner", no copying or printing                     | 1.6 KB  |
+| `sensitive.pdf`        | 1 page with a hidden layer, JavaScript, attachments, a link, XMP author, a thumbnail and private data | 3.3 KB  |
 
 Adding a file from elsewhere needs its source and license noted in this table; only files we may
 redistribute, under 500 KB each.

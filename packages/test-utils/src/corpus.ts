@@ -3,7 +3,16 @@
  * so they can be redistributed with it (MIT). Regenerate them with `pnpm corpus:generate`;
  * encrypted files differ on each run (random salts), the others are byte-identical.
  */
-import { degrees, PDFDocument, PDFName, PDFString, StandardFonts } from '@cantoo/pdf-lib';
+import {
+  degrees,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFOperator,
+  type PDFOperatorNames,
+  PDFString,
+  StandardFonts,
+} from '@cantoo/pdf-lib';
 
 import { encryptedPdf, samplePdf } from './pdfs.ts';
 
@@ -93,6 +102,121 @@ async function formFieldsPdf(): Promise<Uint8Array> {
   return doc.save({ useObjectStreams: false, updateFieldAppearances: true });
 }
 
+/** Text that `sanitize` must remove from `sensitive.pdf`: it sits in hidden layers only. */
+export const HIDDEN_LAYER_TEXT = ['Hidden layer secret', 'Hidden form secret'] as const;
+
+const operator = (op: string, ...args: PDFName[]): PDFOperator =>
+  PDFOperator.of(op as PDFOperatorNames, args);
+
+/**
+ * Everything `sanitize` removes: a hidden layer (text in the page and a form XObject drawn from
+ * it), a visible layer, document JavaScript, an embedded file and a file attachment annotation,
+ * a link, XMP and Info metadata with an author, a thumbnail and private application data.
+ */
+async function sensitivePdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const context = doc.context;
+  doc.setCreationDate(FIXED_DATE);
+  doc.setModificationDate(FIXED_DATE);
+  doc.setTitle('Sensitive corpus file');
+  doc.setAuthor('Jane Secret');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([595.28, 841.89]);
+
+  const hidden = context.register(
+    context.obj({ Type: 'OCG', Name: PDFHexString.fromText('Draft') }),
+  );
+  const shown = context.register(
+    context.obj({ Type: 'OCG', Name: PDFHexString.fromText('Notes') }),
+  );
+  doc.catalog.set(
+    PDFName.of('OCProperties'),
+    context.obj({ OCGs: [hidden, shown], D: { Order: [hidden, shown], OFF: [hidden] } }),
+  );
+  const form = context.register(
+    context.stream(`BT /F1 12 Tf 72 600 Td (${HIDDEN_LAYER_TEXT[1]}) Tj ET`, {
+      Type: 'XObject',
+      Subtype: 'Form',
+      BBox: [0, 0, 595.28, 841.89],
+      Resources: { Font: { F1: font.ref } },
+      OC: hidden,
+    }),
+  );
+  const resources = page.node.normalizedEntries().Resources;
+  resources.set(PDFName.of('Properties'), context.obj({ Draft: hidden, Notes: shown }));
+  resources.set(PDFName.of('XObject'), context.obj({ Secret: form }));
+
+  page.drawText('Visible text', { x: 72, y: 760, size: 14, font });
+  page.pushOperators(operator('BDC', PDFName.of('OC'), PDFName.of('Draft')));
+  page.drawText(HIDDEN_LAYER_TEXT[0], { x: 72, y: 700, size: 14, font });
+  page.pushOperators(operator('EMC'));
+  page.pushOperators(operator('BDC', PDFName.of('OC'), PDFName.of('Notes')));
+  page.drawText('Visible layer text', { x: 72, y: 650, size: 14, font });
+  page.pushOperators(operator('EMC'));
+  page.pushOperators(operator('q'), operator('Do', PDFName.of('Secret')), operator('Q'));
+
+  doc.catalog.set(
+    PDFName.of('OpenAction'),
+    context.obj({ S: 'JavaScript', JS: PDFString.of('app.alert("hello")') }),
+  );
+  await doc.attach(new TextEncoder().encode('secret attachment'), 'notes.txt', {
+    mimeType: 'text/plain',
+    creationDate: FIXED_DATE,
+    modificationDate: FIXED_DATE,
+  });
+  const fileSpec = context.obj({
+    Type: 'Filespec',
+    F: PDFString.of('annex.txt'),
+    EF: { F: context.register(context.stream('annex attachment', { Type: 'EmbeddedFile' })) },
+  });
+  const link = context.obj({
+    Type: 'Annot',
+    Subtype: 'Link',
+    Rect: [72, 750, 200, 775],
+    A: { S: 'URI', URI: PDFString.of('https://example.com/') },
+  });
+  const attachment = context.obj({
+    Type: 'Annot',
+    Subtype: 'FileAttachment',
+    Rect: [400, 750, 420, 770],
+    FS: fileSpec,
+  });
+  page.node.set(
+    PDFName.of('Annots'),
+    context.obj([context.register(link), context.register(attachment)]),
+  );
+
+  const xmp =
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+    '<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator><rdf:Seq><rdf:li>Jane Secret</rdf:li>' +
+    '</rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>';
+  doc.catalog.set(
+    PDFName.of('Metadata'),
+    context.register(context.stream(xmp, { Type: 'Metadata', Subtype: 'XML' })),
+  );
+  page.node.set(
+    PDFName.of('Thumb'),
+    context.register(
+      context.stream(new Uint8Array(3 * 4 * 4).fill(128), {
+        Width: 4,
+        Height: 4,
+        ColorSpace: 'DeviceRGB',
+        BitsPerComponent: 8,
+      }),
+    ),
+  );
+  page.node.set(
+    PDFName.of('PieceInfo'),
+    context.obj({
+      Editor: {
+        LastModified: PDFString.of('D:20260101000000Z'),
+        Private: PDFString.of('Jane Secret'),
+      },
+    }),
+  );
+  return doc.save({ useObjectStreams: false });
+}
+
 /** Corpus files by name. @public */
 export const CORPUS: Readonly<Record<string, CorpusFile>> = {
   'simple.pdf': {
@@ -156,6 +280,42 @@ export const CORPUS: Readonly<Record<string, CorpusFile>> = {
     pageCount: 2,
     password: 'user',
     build: () => encryptedPdf({ userPassword: 'user', ownerPassword: 'owner' }, { pages: 2 }),
+  },
+  'encrypted-aes128.pdf': {
+    description: '2 pages, AES-128, user password "user", owner password "owner"',
+    pageCount: 2,
+    password: 'user',
+    build: () =>
+      encryptedPdf(
+        { userPassword: 'user', ownerPassword: 'owner', algorithm: 'AES-128' },
+        { pages: 2 },
+      ),
+  },
+  'encrypted-rc4.pdf': {
+    description: '2 pages, RC4 128-bit, user password "user", owner password "owner"',
+    pageCount: 2,
+    password: 'user',
+    build: () =>
+      encryptedPdf(
+        { userPassword: 'user', ownerPassword: 'owner', algorithm: 'RC4-128' },
+        { pages: 2 },
+      ),
+  },
+  'owner-restricted.pdf': {
+    description:
+      '1 page, AES-256, no user password, owner password "owner", no copying or printing',
+    pageCount: 1,
+    build: () =>
+      encryptedPdf(
+        { ownerPassword: 'owner', permissions: { copying: false, printing: false } },
+        { pages: 1 },
+      ),
+  },
+  'sensitive.pdf': {
+    description:
+      '1 page with a hidden layer, JavaScript, attachments, a link, XMP author, a thumbnail and private data',
+    pageCount: 1,
+    build: sensitivePdf,
   },
 };
 
