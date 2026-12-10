@@ -5,8 +5,14 @@
  */
 import * as z from 'zod/mini';
 
-import type { Annotation, Bookmark, FormField, SearchHit } from '../api/document.ts';
-import type { FormValues } from '../api/operations.ts';
+import type {
+  Annotation,
+  Bookmark,
+  FormField,
+  PersonalDataHit,
+  SearchHit,
+} from '../api/document.ts';
+import type { FormValues, PiiDetector } from '../api/operations.ts';
 import type { PageNumber } from '../api/pages.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from '../api/results.ts';
 import { getConfig } from '../config.ts';
@@ -32,6 +38,11 @@ export type DocumentRequest =
       readonly query: string | RegExp;
       readonly pages: SelectionLike | undefined;
     }
+  | {
+      readonly method: 'findPersonalData';
+      readonly detectors: readonly PiiDetector[];
+      readonly pages: SelectionLike | undefined;
+    }
   | { readonly method: 'formFields' }
   | { readonly method: 'formValues' }
   | { readonly method: 'annotations'; readonly page: PageNumber | undefined }
@@ -46,6 +57,7 @@ export interface DocumentAnswers {
   render: RenderedPage;
   text: string | TextRun[];
   search: SearchHit[];
+  findPersonalData: PersonalDataHit[];
   formFields: FormField[];
   formValues: FormValues;
   annotations: Annotation[];
@@ -162,6 +174,37 @@ export class DocumentSession {
         for (const index of indexes) {
           check();
           hits.push(...searchPage(this.#pdfium, index, index + 1, request.query));
+        }
+        return hits;
+      }
+      case 'findPersonalData': {
+        const [{ findOnPage }, { findPii, PII_DETECTORS }] = await Promise.all([
+          import('../engines/pdfium/text.ts'),
+          import('./pii.ts'),
+        ]);
+        // From another thread: check what arrived.
+        const given: readonly unknown[] = Array.isArray(request.detectors) ? request.detectors : [];
+        const known = (value: unknown): value is PiiDetector =>
+          PII_DETECTORS.includes(value as PiiDetector);
+        const unknown = given.find((value) => !known(value));
+        const detectors = given.filter(known);
+        if (detectors.length === 0 || unknown !== undefined) {
+          throw new PdfBastionError(
+            'INVALID_ARGUMENT',
+            `Give detectors among ${PII_DETECTORS.join(', ')}${unknown === undefined ? '' : ` (not ${JSON.stringify(unknown)})`}.`,
+          );
+        }
+        const hits: PersonalDataHit[] = [];
+        const indexes = [...new Set(resolvePages(request.pages ?? 'all', this.pageCount))].sort(
+          (a, b) => a - b,
+        );
+        for (const index of indexes) {
+          check();
+          for (const { detector, text, boxes } of findOnPage(this.#pdfium, index, (pageText) =>
+            findPii(pageText, detectors),
+          )) {
+            hits.push({ page: index + 1, detector, text, boxes });
+          }
         }
         return hits;
       }

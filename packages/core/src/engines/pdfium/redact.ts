@@ -12,6 +12,7 @@ import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 
 import type { Rect } from '../../api/geometry.ts';
 import { PdfBastionError } from '../../errors.ts';
+import type { TextMatcher } from '../../runtime/text-pattern.ts';
 import { live, loaded, type PdfiumDocument } from './adapter.ts';
 import { matchBoxes, publicMapping, type UserBox } from './text.ts';
 
@@ -44,8 +45,8 @@ export interface PageRedaction {
 /** @internal */
 export interface RedactPlan {
   readonly pages: readonly PageRedaction[];
-  /** Text to find on every page (global regular expressions). */
-  readonly patterns: readonly RegExp[];
+  /** What to find in the text of every page. */
+  readonly matchers: readonly TextMatcher[];
   /** Fill color, 0–255. */
   readonly fill: readonly [number, number, number];
   readonly overlayText?: string | undefined;
@@ -401,7 +402,7 @@ export function redactPages(
   for (const page of plan.pages)
     areas.set(page.index, [...(areas.get(page.index) ?? []), ...page.areas]);
   const indexes =
-    plan.patterns.length > 0
+    plan.matchers.length > 0
       ? Array.from({ length: pageCount }, (_, i) => i)
       : [...areas.keys()].sort((a, b) => a - b);
   let boxCount = 0;
@@ -409,7 +410,7 @@ export function redactPages(
   const pagesWithImages: number[] = [];
   for (const index of indexes) {
     check();
-    const textBoxes = matchBoxes(doc, index, plan.patterns).map((box) => ({
+    const textBoxes = matchBoxes(doc, index, plan.matchers).map((box) => ({
       left: box.left - TEXT_MARGIN,
       bottom: box.bottom - TEXT_MARGIN,
       right: box.right + TEXT_MARGIN,
@@ -447,7 +448,7 @@ export function redactPages(
         }),
       );
       const boxes = [...areaBoxes, ...textBoxes];
-      if (plan.patterns.length > 0 && hasImages(m, page)) pagesWithImages.push(index + 1);
+      if (plan.matchers.length > 0 && hasImages(m, page)) pagesWithImages.push(index + 1);
       if (boxes.length === 0) continue;
       for (const box of boxes) {
         memory.setFloat(0, box.left);

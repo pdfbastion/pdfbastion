@@ -103,7 +103,7 @@ Third-party operations: extend `OperationArgs` through declaration merging and c
 
 ### 11. Low-level document API
 
-`openDocument()` → `PdfDocument`: `pageCount`, `info()`, `getPage(n)` → `PdfPage` (`width`, `height`, `rotation`, `render()`, `text()`), `search(query | RegExp)`, `form.fields()` / `form.values()`, `annotations.list(page?)`, `attachments.list()` / `get(name)`, `bookmarks()`, `close()`. It implements `AsyncDisposable`, so `await using doc = await openDocument(file)` closes it automatically. Everything is async because the document may live in a worker.
+`openDocument()` → `PdfDocument`: `pageCount`, `info()`, `getPage(n)` → `PdfPage` (`width`, `height`, `rotation`, `render()`, `text()`), `search(query | RegExp)`, `findPersonalData(detectors)` (added in step 14), `form.fields()` / `form.values()`, `annotations.list(page?)`, `attachments.list()` / `get(name)`, `bookmarks()`, `close()`. It implements `AsyncDisposable`, so `await using doc = await openDocument(file)` closes it automatically. Everything is async because the document may live in a worker.
 
 ## Consequences
 

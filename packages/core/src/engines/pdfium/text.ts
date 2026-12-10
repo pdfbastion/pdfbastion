@@ -8,7 +8,7 @@ import type { Rect } from '../../api/geometry.ts';
 import type { SearchHit } from '../../api/document.ts';
 import type { TextRun } from '../../api/results.ts';
 import { PdfBastionError } from '../../errors.ts';
-import { queryPattern } from '../../runtime/text-pattern.ts';
+import { findAll, queryMatcher, type Span, type TextMatcher } from '../../runtime/text-pattern.ts';
 import { live, loaded, type PdfiumDocument } from './adapter.ts';
 
 /** A box in the page's user space (y up). @internal */
@@ -246,8 +246,16 @@ export function searchPage(
   page: number,
   query: string | RegExp,
 ): SearchHit[] {
-  const { chars, toPublic } = readChars(doc, index);
-  // The page text, with each character's index in `chars`.
+  const matcher = queryMatcher(query);
+  return findOnPage(doc, index, (text) => matcher.find(text)).map(({ text, boxes }) => ({
+    page,
+    text,
+    boxes,
+  }));
+}
+
+/** The page text, with each character's index in `chars`. */
+function charText(chars: readonly PageChar[]): { text: string; owner: number[] } {
   let text = '';
   const owner: number[] = [];
   for (const [i, char] of chars.entries()) {
@@ -255,25 +263,19 @@ export function searchPage(
     text += value;
     for (let k = 0; k < value.length; k++) owner.push(i);
   }
-  return matchLines(chars, text, owner, queryPattern(query)).map(({ text: matched, lines }) => ({
-    page,
-    text: matched,
-    boxes: lines.map((line) => toRect(line, toPublic)),
-  }));
+  return { text, owner };
 }
 
-/** Each match of `pattern` in the page text, as one user-space box per line it spans. */
-function matchLines(
+/** Each span, as one user-space box per line it spans. */
+function spanLines<T extends Span>(
   chars: readonly PageChar[],
-  text: string,
   owner: readonly number[],
-  pattern: RegExp,
-): { text: string; lines: UserBox[] }[] {
-  const out: { text: string; lines: UserBox[] }[] = [];
-  for (const match of text.matchAll(pattern)) {
-    if (match[0] === '') continue;
-    const first = owner[match.index] ?? 0;
-    const last = owner[match.index + match[0].length - 1] ?? first;
+  spans: readonly T[],
+): (T & { lines: UserBox[] })[] {
+  const out: (T & { lines: UserBox[] })[] = [];
+  for (const span of spans) {
+    const first = owner[span.index] ?? 0;
+    const last = owner[span.index + span.text.length - 1] ?? first;
     const lines: UserBox[] = [];
     let line: UserBox | undefined;
     for (let i = first; i <= last; i++) {
@@ -286,31 +288,43 @@ function matchLines(
       line = union(line, char.box);
     }
     if (line) lines.push(line);
-    out.push({ text: match[0], lines });
+    out.push({ ...span, lines });
   }
   return out;
 }
 
 /**
- * User-space boxes (y up) around every match of `patterns` on a page, one per line a match spans.
+ * User-space boxes (y up) around everything the matchers find on a page, one per line a span
+ * covers.
  *
  * @internal
  */
 export function matchBoxes(
   doc: PdfiumDocument,
   index: number,
-  patterns: readonly RegExp[],
+  matchers: readonly TextMatcher[],
 ): UserBox[] {
-  if (patterns.length === 0) return [];
+  if (matchers.length === 0) return [];
   const { chars } = readChars(doc, index);
-  let text = '';
-  const owner: number[] = [];
-  for (const [i, char] of chars.entries()) {
-    const value = char.lineBreak ? '\n' : char.text;
-    text += value;
-    for (let k = 0; k < value.length; k++) owner.push(i);
-  }
-  return patterns.flatMap((pattern) =>
-    matchLines(chars, text, owner, pattern).flatMap((match) => match.lines),
-  );
+  const { text, owner } = charText(chars);
+  return spanLines(chars, owner, findAll(text, matchers)).flatMap((span) => span.lines);
+}
+
+/**
+ * What `find` returns for a page's text, each span with its boxes in the public frame (one per
+ * line). 0-based `index`.
+ *
+ * @internal
+ */
+export function findOnPage<T extends Span>(
+  doc: PdfiumDocument,
+  index: number,
+  find: (text: string) => T[],
+): (T & { boxes: Rect[] })[] {
+  const { chars, toPublic } = readChars(doc, index);
+  const { text, owner } = charText(chars);
+  return spanLines(chars, owner, find(text)).map(({ lines, ...span }) => ({
+    ...(span as unknown as T),
+    boxes: lines.map((line) => toRect(line, toPublic)),
+  }));
 }
