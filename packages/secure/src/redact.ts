@@ -8,14 +8,20 @@ import {
   type OperationContext,
   type OperationImplementation,
 } from '@pdfbastion/core';
-import { queryPattern, type SecureArgs } from '@pdfbastion/core/internal';
+import {
+  piiMatcher,
+  queryMatcher,
+  type SecureArgs,
+  type TextMatcher,
+} from '@pdfbastion/core/internal';
 import { type PdfiumDocument, redactPages } from '@pdfbastion/core/internal/pdfium';
 
-/** The patterns a redaction looks for: exact texts, then regular expressions. @internal */
-export function redactPatterns(args: SecureArgs<'redact'>): RegExp[] {
+/** What a redaction looks for: exact texts, regular expressions, then personal data. @internal */
+export function redactMatchers(args: SecureArgs<'redact'>): TextMatcher[] {
   return [
-    ...(args.text ?? []).map((t) => queryPattern(t)),
-    ...(args.patterns ?? []).map((p) => queryPattern(p)),
+    ...(args.text ?? []).map((text) => queryMatcher(text)),
+    ...(args.patterns ?? []).map((pattern) => queryMatcher(pattern)),
+    ...[...new Set(args.detect ?? [])].map((detector) => piiMatcher(detector)),
   ];
 }
 
@@ -49,14 +55,6 @@ export const redact: OperationImplementation = {
   run: (ctx, raw) => {
     const context = ctx as OperationContext<PdfiumDocument>;
     const args = raw as SecureArgs<'redact'>;
-    if ((args.detect?.length ?? 0) > 0) {
-      return Promise.reject(
-        new PdfBastionError(
-          'UNSUPPORTED_FEATURE',
-          'Personal-data detection (redact({ detect })) is not available in this version yet.',
-        ),
-      );
-    }
     const count = context.engine.pageCount(context.doc);
     const report = redactPages(
       context.doc,
@@ -65,7 +63,7 @@ export const redact: OperationImplementation = {
           index: pageIndex(area.page, count),
           areas: [area.rect],
         })),
-        patterns: redactPatterns(args),
+        matchers: redactMatchers(args),
         fill: rgb(args.fill),
         overlayText: args.overlayText,
       },
