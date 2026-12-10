@@ -98,3 +98,36 @@ jobs:
       # and drives them in Chromium (see examples/README.md).
       - name: Examples from pnpm pack tarballs
         run: pnpm examples:check
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The packages, then the website's static export (apps/web/out), post-processed for
+      # Cloudflare Pages.
+      - name: Build
+        run: pnpm build
+
+      - name: Translations complete in every language
+        run: pnpm i18n:check
+
+      - name: Install headless Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      # Desktop and phone, against the export served like Cloudflare Pages, language Function
+      # included (apps/web/scripts/pages-serve.ts).
+      - name: Website e2e
+        run: pnpm test:e2e
