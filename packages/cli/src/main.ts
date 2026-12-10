@@ -10,13 +10,14 @@ import { securePlugin } from '@pdfbastion/secure';
 import packageJson from '../package.json' with { type: 'json' };
 import { info } from './commands/info.ts';
 import { merge } from './commands/merge.ts';
+import { redact } from './commands/redact.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
 import { split } from './commands/split.ts';
 import type { Command, CommandContext } from './context.ts';
 import { CliError, type CliIo, UsageError } from './io.ts';
 
-const COMMANDS: readonly Command[] = [merge, split, rotate, info, run];
+const COMMANDS: readonly Command[] = [merge, split, rotate, redact, info, run];
 
 function help(): string {
   const width = Math.max(...COMMANDS.map((c) => c.name.length));
@@ -33,6 +34,7 @@ Examples:
   pdfbastion merge a.pdf b.pdf -o merged.pdf
   pdfbastion split big.pdf --every 10 -o parts/
   pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
+  pdfbastion redact scan.pdf --detect email,iban,phone --overlay '[REDACTED]' -o clean.pdf
   pdfbastion info report.pdf --json
   pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 `;

@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { DocumentInfo, Recipe } from '@pdfbastion/core';
-import { CORPUS, corpusUrl, loadPdf, pageLabels } from '@pdfbastion/test-utils';
+import { type DocumentInfo, pdf, type Recipe } from '@pdfbastion/core';
+import { CORPUS, corpusUrl, loadPdf, pageLabels, PERSONAL_DATA } from '@pdfbastion/test-utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const BIN = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
@@ -223,6 +223,57 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     ]);
     expect(back.code).toBe(0);
     expect((await infoOf('back.pdf')).pages.map((p) => p.rotation)).toEqual([0, 90, 180, 270]);
+  });
+
+  it('redacts personal data, text, patterns and areas', async () => {
+    const result = await cli([
+      'redact',
+      corpus('personal-data.pdf'),
+      '--detect',
+      'email,iban',
+      '--detect',
+      'credit-card',
+      '--text',
+      'jane doe',
+      '--pattern',
+      '/\\d{2}\\/\\d{2}\\/1985/',
+      '--area',
+      '1:60,100,400,30',
+      '--overlay',
+      '[REDACTED]',
+      '-o',
+      'redacted.pdf',
+    ]);
+    expect(result.code).toBe(0);
+    expect(result.stderr.toString()).toContain('REDACTED_OUTSIDE_PAGES');
+    const text = await pdf(await readFile(join(dir, 'redacted.pdf'))).toText();
+    for (const value of [
+      PERSONAL_DATA.found.email,
+      PERSONAL_DATA.found.iban,
+      PERSONAL_DATA.found['credit-card'],
+      PERSONAL_DATA.found['date-of-birth'],
+      PERSONAL_DATA.found.phone,
+      'Jane Doe',
+    ]) {
+      expect(text).not.toContain(value);
+    }
+    expect(text).toContain(PERSONAL_DATA.found['fr-nir']);
+    expect(text).toContain('[REDACTED]');
+
+    const unknown = await cli([
+      'redact',
+      corpus('simple.pdf'),
+      '--detect',
+      'passport',
+      '-o',
+      'x.pdf',
+    ]);
+    expect(unknown.code).toBe(2);
+    expect(unknown.stderr.toString()).toContain('Unknown detector passport');
+    const nothing = await cli(['redact', corpus('simple.pdf'), '-o', 'x.pdf']);
+    expect(nothing.code).toBe(2);
+    const badArea = await cli(['redact', corpus('simple.pdf'), '--area', '1:10,20', '-o', 'x.pdf']);
+    expect(badArea.code).toBe(2);
   });
 
   it('reads stdin and writes stdout with -', async () => {
