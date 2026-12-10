@@ -8,18 +8,19 @@ import type { Rect } from '../../api/geometry.ts';
 import type { SearchHit } from '../../api/document.ts';
 import type { TextRun } from '../../api/results.ts';
 import { PdfBastionError } from '../../errors.ts';
+import { queryPattern } from '../../runtime/text-pattern.ts';
 import { live, loaded, type PdfiumDocument } from './adapter.ts';
 
-/** A box in the page's user space (y up). */
-interface UserBox {
+/** A box in the page's user space (y up). @internal */
+export interface UserBox {
   readonly left: number;
   readonly bottom: number;
   readonly right: number;
   readonly top: number;
 }
 
-/** Maps a user-space point to the public frame. */
-type ToPublic = (x: number, y: number) => readonly [number, number];
+/** Maps a user-space point to the public frame. @internal */
+export type ToPublic = (x: number, y: number) => readonly [number, number];
 
 /** One character of a page, as PDFium reads it. */
 interface PageChar {
@@ -91,8 +92,8 @@ function normalize(text: string): string {
     .trimEnd();
 }
 
-/** The page's user space → public frame mapping, from three points PDFium maps for us. */
-function publicMapping(m: WrappedPdfiumModule, page: number, memory: number): ToPublic {
+/** The page's user space → public frame mapping, from three points PDFium maps for us. @internal */
+export function publicMapping(m: WrappedPdfiumModule, page: number, memory: number): ToPublic {
   const width = m.FPDF_GetPageWidthF(page);
   const height = m.FPDF_GetPageHeightF(page);
   const device = (x: number, y: number): [number, number] => {
@@ -254,35 +255,62 @@ export function searchPage(
     text += value;
     for (let k = 0; k < value.length; k++) owner.push(i);
   }
-  const pattern =
-    typeof query === 'string'
-      ? new RegExp(
-          query
-            .trim()
-            .split(/\s+/)
-            .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-            .join('\\s+'),
-          'giu',
-        )
-      : new RegExp(query.source, query.flags.includes('g') ? query.flags : `${query.flags}g`);
-  const hits: SearchHit[] = [];
+  return matchLines(chars, text, owner, queryPattern(query)).map(({ text: matched, lines }) => ({
+    page,
+    text: matched,
+    boxes: lines.map((line) => toRect(line, toPublic)),
+  }));
+}
+
+/** Each match of `pattern` in the page text, as one user-space box per line it spans. */
+function matchLines(
+  chars: readonly PageChar[],
+  text: string,
+  owner: readonly number[],
+  pattern: RegExp,
+): { text: string; lines: UserBox[] }[] {
+  const out: { text: string; lines: UserBox[] }[] = [];
   for (const match of text.matchAll(pattern)) {
     if (match[0] === '') continue;
     const first = owner[match.index] ?? 0;
     const last = owner[match.index + match[0].length - 1] ?? first;
-    const boxes: Rect[] = [];
+    const lines: UserBox[] = [];
     let line: UserBox | undefined;
     for (let i = first; i <= last; i++) {
       const char = chars[i];
       if (!char) continue;
       if (char.lineBreak || (char.box && line && otherLine(line, char.box))) {
-        if (line) boxes.push(toRect(line, toPublic));
+        if (line) lines.push(line);
         line = undefined;
       }
       line = union(line, char.box);
     }
-    if (line) boxes.push(toRect(line, toPublic));
-    hits.push({ page, text: match[0], boxes });
+    if (line) lines.push(line);
+    out.push({ text: match[0], lines });
   }
-  return hits;
+  return out;
+}
+
+/**
+ * User-space boxes (y up) around every match of `patterns` on a page, one per line a match spans.
+ *
+ * @internal
+ */
+export function matchBoxes(
+  doc: PdfiumDocument,
+  index: number,
+  patterns: readonly RegExp[],
+): UserBox[] {
+  if (patterns.length === 0) return [];
+  const { chars } = readChars(doc, index);
+  let text = '';
+  const owner: number[] = [];
+  for (const [i, char] of chars.entries()) {
+    const value = char.lineBreak ? '\n' : char.text;
+    text += value;
+    for (let k = 0; k < value.length; k++) owner.push(i);
+  }
+  return patterns.flatMap((pattern) =>
+    matchLines(chars, text, owner, pattern).flatMap((match) => match.lines),
+  );
 }

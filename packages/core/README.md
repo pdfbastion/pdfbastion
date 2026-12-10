@@ -304,7 +304,8 @@ Every failure is a `PdfBastionError` with a stable `code` (`INVALID_ARGUMENT`,
 ## Plugins
 
 `use(plugin)` registers a plugin. The plugin authoring types (`PdfBastionPlugin`,
-`OperationDefinition`, `EngineAdapter`…) are `@beta` and may change before 1.0.
+`OperationDefinition`, `EngineAdapter`…) are `@beta` and may change before 1.0. An operation can
+run in two phases on two engines (`finish: { engine, load }`), as `redact` does.
 
 ## License
 

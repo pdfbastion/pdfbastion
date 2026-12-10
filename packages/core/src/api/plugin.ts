@@ -83,6 +83,16 @@ export interface OperationDefinition {
   readonly parse: (args: unknown) => unknown;
   /** Loaded lazily, the first time the operation runs. */
   readonly load: () => Promise<OperationImplementation>;
+  /**
+   * A second phase on another engine, run right after `load`'s implementation with the same
+   * arguments: the executor hands the document over to `engine` in between. For operations that
+   * need both engines, such as `redact` (page content on PDFium, form fields and XMP on pdf-lib).
+   * Not allowed for multi-output operations.
+   */
+  readonly finish?: {
+    readonly engine: EngineId;
+    readonly load: () => Promise<OperationImplementation>;
+  };
 }
 
 /** @beta */

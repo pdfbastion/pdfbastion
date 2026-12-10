@@ -50,6 +50,16 @@
         "default": "./dist/internal-pdf-lib.cjs"
       }
     },
+    "./internal/pdfium": {
+      "import": {
+        "types": "./dist/internal-pdfium.d.ts",
+        "default": "./dist/internal-pdfium.js"
+      },
+      "require": {
+        "types": "./dist/internal-pdfium.d.cts",
+        "default": "./dist/internal-pdfium.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",

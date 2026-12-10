@@ -5,6 +5,9 @@
  */
 import * as z from 'zod/mini';
 
+import { colorSchema, pageNumberSchema } from '../recipe/schema.ts';
+import { rectShape } from './content-schemas.ts';
+
 type Opt<T> = T | undefined;
 
 /** @internal */
@@ -24,6 +27,14 @@ export interface SecureArgsMap {
     algorithm?: Opt<'aes-256' | 'aes-128'>;
   };
   unlock: Record<string, never>;
+  redact: {
+    areas?: Opt<{ page: number; rect: { x: number; y: number; width: number; height: number } }[]>;
+    text?: Opt<string[]>;
+    patterns?: Opt<{ source: string; flags: string }[]>;
+    detect?: Opt<string[]>;
+    fill?: Opt<`#${string}`>;
+    overlayText?: Opt<string>;
+  };
   sanitize: {
     metadata?: Opt<boolean>;
     javascript?: Opt<boolean>;
@@ -47,6 +58,15 @@ const password = z.string().check(
   }),
 );
 const flag = z.optional(z.boolean());
+
+function validPattern(source: string, flags: string): boolean {
+  try {
+    new RegExp(source, flags);
+    return true;
+  } catch {
+    return false;
+  }
+}
 // eslint-disable-next-line no-control-regex -- the Latin-1 range is the point
 const latin1 = (value: string): boolean => /^[\u0000-\u00ff]*$/.test(value);
 
@@ -88,6 +108,51 @@ export const secureSchemas: { readonly [K in SecureOp]: z.core.$ZodType<SecureAr
       ),
     ),
   unlock: z.strictObject({}),
+  redact: z
+    .strictObject({
+      areas: z.optional(
+        z
+          .array(z.strictObject({ page: pageNumberSchema, rect: z.strictObject(rectShape) }))
+          .check(z.maxLength(100_000)),
+      ),
+      text: z.optional(
+        z
+          .array(z.string().check(z.refine((t) => t.trim() !== '', 'Empty text')))
+          .check(z.maxLength(10_000)),
+      ),
+      patterns: z.optional(
+        z
+          .array(
+            z.strictObject({ source: z.string().check(z.minLength(1)), flags: z.string() }).check(
+              z.refine((p) => validPattern(p.source, p.flags), {
+                message: 'Invalid regular expression',
+              }),
+            ),
+          )
+          .check(z.maxLength(1000)),
+      ),
+      detect: z.optional(z.array(z.string())),
+      fill: z.optional(colorSchema),
+      overlayText: z.optional(
+        z
+          .string()
+          .check(
+            z.maxLength(200),
+            z.refine(latin1, { message: 'overlayText may only use Latin-1 characters.' }),
+          ),
+      ),
+    })
+    .check(
+      z.refine(
+        (args) =>
+          (args.areas?.length ?? 0) +
+            (args.text?.length ?? 0) +
+            (args.patterns?.length ?? 0) +
+            (args.detect?.length ?? 0) >
+          0,
+        { message: 'Give areas, text or patterns to redact.' },
+      ),
+    ),
   sanitize: z.strictObject({
     metadata: flag,
     javascript: flag,

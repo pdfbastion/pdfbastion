@@ -68,6 +68,8 @@ Alternative rejected: plugins adding methods through module augmentation. Types 
 
 Third-party operations: extend `OperationArgs` through declaration merging and call `pipeline.op(name, args)`. The plugin _authoring_ contract (how an operation runs on an engine) depends on the engine adapters and is defined in step 4. `PdfBastionPlugin` is `@beta` until then.
 
+**Added in step 13:** an `OperationDefinition` may carry `finish: { engine, load }`, a second phase that runs right after the first, on another engine, with the same arguments. `redact` uses it: page content is redacted on PDFium, then form fields, annotations, metadata, XMP and bookmarks on pdf-lib, which PDFium cannot edit. The executor switches engines between the phases as it does between steps. Operations with several outputs (split) cannot have one.
+
 ### 8. Recipes never contain bytes or passwords
 
 ```json
