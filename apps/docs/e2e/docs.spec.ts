@@ -68,3 +68,9 @@ test('no request leaves the site', async ({ page, baseURL }) => {
   await page.goto('/playground');
   expect(outside).toEqual([]);
 });
+
+test('llms.txt lists the pages with absolute links', async ({ request }) => {
+  const text = await (await request.get('/llms.txt')).text();
+  expect(text).toMatch(/^# pdfbastion\n\n> /);
+  expect(text).toContain('(https://docs.pdfbastion.com/docs/guides/redact)');
+});
