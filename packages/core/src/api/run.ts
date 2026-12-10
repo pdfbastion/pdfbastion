@@ -20,6 +20,8 @@ export type RecipeResult =
   | { readonly kind: 'pdfs'; readonly files: readonly OutputFile[] }
   | { readonly kind: 'images'; readonly images: readonly RenderedPage[] }
   | { readonly kind: 'text'; readonly text: string | readonly TextRun[] }
+  /** `extractImages()`: the images drawn on the pages. */
+  | { readonly kind: 'imageFiles'; readonly files: readonly OutputFile[] }
   | { readonly kind: 'info'; readonly info: DocumentInfo };
 
 /** `runRecipe(recipe, options)`: validate then execute a recipe. @public */

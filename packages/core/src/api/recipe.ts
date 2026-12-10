@@ -49,6 +49,7 @@ export type RecipeOutput =
   | { readonly kind: 'pdfs'; readonly options?: { readonly [key: string]: JsonValue } }
   | { readonly kind: 'images'; readonly options?: { readonly [key: string]: JsonValue } }
   | { readonly kind: 'text'; readonly options?: { readonly [key: string]: JsonValue } }
+  | { readonly kind: 'imageFiles'; readonly options?: { readonly [key: string]: JsonValue } }
   | { readonly kind: 'info' };
 
 /** @public */

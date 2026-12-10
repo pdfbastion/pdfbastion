@@ -36,7 +36,24 @@ export type {
   UserRect,
 } from './engines/pdf-lib/draw.ts';
 export { embedImageInput } from './engines/pdf-lib/images.ts';
+export { scanJavaScript } from './engines/pdf-lib/javascript.ts';
+export {
+  arrayOf,
+  dictOf,
+  name,
+  nameOf,
+  nameTreeEntries,
+  resolve,
+  walkFields,
+} from './engines/pdf-lib/objects.ts';
 export { collectGarbage } from './engines/pdf-lib/pages.ts';
+export {
+  pageContentBytes,
+  pageStreams,
+  scanContent,
+  streamBytes,
+} from './engines/pdf-lib/content-stream.ts';
+export type { ContentOperator, Operand } from './engines/pdf-lib/content-stream.ts';
 export { decodeJpeg, encodeImage, encodeJpeg } from './engines/image/codecs.ts';
 export type { RgbaImage } from './engines/image/codecs.ts';
 export type { EmbeddedImage, ImageSource } from './engines/pdf-lib/images.ts';

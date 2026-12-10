@@ -118,7 +118,30 @@ export interface CoreArgsMap {
       footer?: Opt<Slots>;
       margin?: Opt<number>;
     };
+  setBookmarks: { bookmarks: JsonBookmark[] };
+  addAttachment: {
+    file: { $input: string };
+    name: string;
+    description?: Opt<string>;
+    mimeType?: Opt<string>;
+  };
+  removeAttachments: { names?: Opt<string[]> };
 }
+
+/** A bookmark as it appears in recipes. @internal */
+export interface JsonBookmark {
+  title: string;
+  page: number;
+  children?: Opt<JsonBookmark[]>;
+}
+
+const bookmarkSchema: z.core.$ZodType<JsonBookmark> = z.strictObject({
+  title: z.string().check(z.maxLength(1000)),
+  page: pageNumberSchema,
+  get children() {
+    return z.optional(z.array(bookmarkSchema).check(z.maxLength(10_000)));
+  },
+});
 
 const fileName = { fileName: z.optional(z.string().check(z.minLength(1), z.maxLength(200))) };
 const isoDate = z
@@ -261,6 +284,16 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
         message: 'Give a header or a footer text',
       }),
     ),
+  setBookmarks: z.strictObject({ bookmarks: z.array(bookmarkSchema).check(z.maxLength(10_000)) }),
+  addAttachment: z.strictObject({
+    file: inputRefSchema,
+    name: z.string().check(z.minLength(1), z.maxLength(255)),
+    description: z.optional(z.string().check(z.maxLength(1000))),
+    mimeType: z.optional(z.string().check(z.regex(/^[\w.+-]+\/[\w.+-]+$/))),
+  }),
+  removeAttachments: z.strictObject({
+    names: z.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1))),
+  }),
 };
 
 /** @internal */

@@ -88,7 +88,7 @@ Third-party operations: extend `OperationArgs` through declaration merging and c
 - Files are `{ "$input": id }` references. Ids come from `pdf(x, { id })` / `{ input, id }`, else `input-1`, `input-2`… in order of appearance. Images, fonts and attachments are inputs too (`kind`).
 - **Passwords are `{ "$secret": name }` references**, given at run time: `runRecipe(recipe, { inputs, secrets })`. **Change from the spec:** §5.4 had `inputs[].password` in the recipe. A recipe is meant to be logged, shared in a playground URL or sent to a future server, so it must not leak passwords. `toRecipe({ includeSecrets: true })` keeps them inline, for in-process use only.
 - `RegExp` (redaction patterns) are serialized as `{ source, flags }`.
-- `output.kind`: `pdf | pdfs | images | text | info`. `runRecipe` returns a `RecipeResult` union discriminated by `kind`.
+- `output.kind`: `pdf | pdfs | images | text | imageFiles | info` (`imageFiles` is `extractImages()`, added in step 12). `runRecipe` returns a `RecipeResult` union discriminated by `kind`.
 - Validation errors → `INVALID_RECIPE`; unknown op → `UNSUPPORTED_OPERATION`. `version` only changes on incompatible format changes, and old versions keep running.
 
 ### 9. Configuration

@@ -169,6 +169,12 @@ export function isBuiltIn(definition: OperationDefinition): boolean {
 /** Operations that return several documents and must be the last step (`pdfs` output). @internal */
 export const MULTI_OUTPUT_OPS: ReadonlySet<OpName> = new Set<OpName>(['split']);
 
+/**
+ * Operations that run on whichever engine holds the document (ADR 0002: `unlock`): the executor
+ * never switches engines for them. @internal
+ */
+export const CURRENT_ENGINE_OPS: ReadonlySet<OpName> = new Set<OpName>(['unlock']);
+
 /** Operations that start a pipeline from other files instead of a PDF (first step only). @internal */
 export const SOURCE_OPS: ReadonlySet<OpName> = new Set<OpName>(['fromImages']);
 
