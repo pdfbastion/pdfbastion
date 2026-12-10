@@ -5,6 +5,7 @@ import { annotatePlugin } from '@pdfbastion/annotate';
 import { isPdfBastionError, use } from '@pdfbastion/core';
 import { formsPlugin } from '@pdfbastion/forms';
 import { optimizePlugin } from '@pdfbastion/optimize';
+import { securePlugin } from '@pdfbastion/secure';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { info } from './commands/info.ts';
@@ -81,7 +82,7 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo()): Pr
     return EXIT_CODES.ok;
   }
   // Recipes may use any official operation (registering twice is a no-op).
-  use(formsPlugin, annotatePlugin, optimizePlugin);
+  use(formsPlugin, annotatePlugin, securePlugin, optimizePlugin);
   const context = (quiet: boolean): CommandContext => ({
     io,
     report: (line) => {

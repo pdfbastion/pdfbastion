@@ -4,13 +4,24 @@
 import { loadPdf, samplePdf } from '@pdfbastion/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { annotatePlugin, formsPlugin, optimizePlugin, pdf } from './index.ts';
+import { annotatePlugin, formsPlugin, optimizePlugin, pdf, securePlugin } from './index.ts';
 
 describe('pdfbastion', () => {
   it('exports the plugins', () => {
     expect(formsPlugin.name).toBe('@pdfbastion/forms');
     expect(annotatePlugin.name).toBe('@pdfbastion/annotate');
     expect(optimizePlugin.name).toBe('@pdfbastion/optimize');
+    expect(securePlugin.name).toBe('@pdfbastion/secure');
+  });
+
+  it('runs protect and sanitize without use()', async () => {
+    const out = await pdf(await samplePdf({ pages: 1, javascript: true }))
+      .sanitize()
+      .protect({ userPassword: 'secret' })
+      .save({ keepJavaScript: true });
+    const info = await pdf(out, { password: 'secret' }).info();
+    expect(info.encryption?.algorithm).toBe('aes-256');
+    expect(info.hasJavaScript).toBe(false);
   });
 
   it('runs the forms operations without use()', async () => {

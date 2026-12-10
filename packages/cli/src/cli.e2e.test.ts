@@ -381,4 +381,52 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect([ran.code, ran.stderr]).toEqual([0, '']);
     expect(ran.stdout.toString()).toBe('Page p1, /Rotate 0\fPage p2, /Rotate 90');
   });
+
+  it('runs recipes that sanitize, protect and extract images', async () => {
+    await writeFile(
+      join(dir, 'secure.json'),
+      JSON.stringify({
+        version: 1,
+        inputs: [{ id: 'doc', kind: 'pdf' }],
+        steps: [
+          { op: 'sanitize', args: {} },
+          { op: 'protect', args: { userPassword: { $secret: 'pw' } } },
+        ],
+        output: { kind: 'pdf' },
+      } satisfies Recipe),
+    );
+    const ran = await cli([
+      'run',
+      'secure.json',
+      '--input',
+      `doc=${corpus('sensitive.pdf')}`,
+      '--secret',
+      'pw=s3cret',
+      '-o',
+      'secure.pdf',
+    ]);
+    expect([ran.code, ran.stderr]).toEqual([0, '']);
+    const secured = await readFile(join(dir, 'secure.pdf'));
+    await expect(loadPdf(secured)).rejects.toThrow();
+    expect((await loadPdf(secured, 's3cret')).getPageCount()).toBe(1);
+
+    await writeFile(
+      join(dir, 'images.json'),
+      JSON.stringify({
+        version: 1,
+        inputs: [{ id: 'doc', kind: 'pdf' }],
+        steps: [],
+        output: { kind: 'imageFiles' },
+      } satisfies Recipe),
+    );
+    const extracted = await cli([
+      'run',
+      'images.json',
+      '--input',
+      `doc=${corpus('sensitive.pdf')}`,
+      '-o',
+      'images',
+    ]);
+    expect([extracted.code, extracted.stderr]).toEqual([0, '']);
+  });
 });
