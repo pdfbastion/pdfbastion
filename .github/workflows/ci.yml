@@ -132,6 +132,17 @@ jobs:
       - name: Website e2e
         run: pnpm test:e2e
 
+      # A production build (indexable, on a localhost URL), then Lighthouse: SEO 100 and
+      # accessibility >= 95 on pages of every type, left to right and right to left.
+      - name: Production build
+        run: pnpm --filter web build
+        env:
+          NEXT_PUBLIC_ENV: production
+          NEXT_PUBLIC_SITE_URL: http://localhost:3200
+
+      - name: Lighthouse
+        run: pnpm --filter web lighthouse
+
   docs:
     name: docs
     runs-on: ubuntu-latest
