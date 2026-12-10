@@ -27,7 +27,10 @@ useWorkerScript({
   // and emit the worker file.
   browser: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
   // Built: dist/worker.js next to this file. From source (tests; Node strips types): worker.ts.
-  // Not a literal, which bundlers would copy into browser builds as an unused asset.
+  // Kept out of bundlers' sight, like core's own Node worker URL (see its runtime/pool.ts).
   node: () =>
-    new URL(import.meta.url.endsWith('.ts') ? './worker.ts' : './worker.js', import.meta.url),
+    new globalThis.URL(
+      import.meta.url.endsWith('.ts') ? './worker.ts' : './worker.js',
+      import.meta.url,
+    ),
 });

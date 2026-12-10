@@ -20,6 +20,8 @@
     "changeset:status": "changeset status --since=origin/develop",
     "prepare": "husky",
     "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md",
+    "i18n:check": "pnpm --filter web i18n:check",
+    "test:e2e": "pnpm --filter web test:e2e",
     "examples:pack": "node tooling/examples/pack.ts",
     "examples:check": "node tooling/examples/check.ts",
     "bench:compress": "node tooling/bench/compress.ts"
@@ -34,6 +36,7 @@
     "@types/node": "26.6.11",
     "@vitest/browser-playwright": "5.1.2",
     "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
     "eslint-config-prettier": "10.1.9",
     "globals": "17.15.0",
     "husky": "9.1.7",

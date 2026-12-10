@@ -6,3 +6,8 @@ packages:
 permissions:
   tsdown:
     skills: false
+# Install scripts: pnpm blocks them unless listed here (true = run, false = skip silently).
+allowBuilds:
+  # Pulled by next-intl's message extractor (unused); both ship prebuilt binaries.
+  '@parcel/watcher': false
+  '@swc/core': false

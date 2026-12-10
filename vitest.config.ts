@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     passWithNoTests: false,
     projects: [
+      // The website's unit tests (apps/web/vitest.config.ts: its `@/` imports).
+      'apps/web/vitest.config.ts',
       {
         test: {
           name: 'unit',
