@@ -5,11 +5,11 @@ Integration examples for Node, Vite and Next.js. Each one is a standalone projec
 npm will receive, so it catches packaging mistakes (missing files, wrong `exports`, WASM assets,
 bundler quirks) before anything is published.
 
-| Example       | Shows                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| [node](node/) | ES module and CommonJS scripts (merge, rotate, info, render, `fromImages`, split), the CLI   |
-| [vite](vite/) | A vanilla TypeScript page: thumbnails rendered by PDFium in a Web Worker, merge and download |
-| [next](next/) | The same page as a Next.js App Router client component                                       |
+| Example       | Shows                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| [node](node/) | ES module and CommonJS scripts (merge, rotate, sanitize, info, render, `fromImages`, split), the CLI   |
+| [vite](vite/) | A vanilla TypeScript page: thumbnails rendered by PDFium in a Web Worker, merge, sanitize and download |
+| [next](next/) | The same page as a Next.js App Router client component                                                 |
 
 ## Running them
 
@@ -27,8 +27,9 @@ from those tarballs and checks it:
   CommonJS scripts and the `pdfbastion` binary.
 - **vite** and **next**: production build (Next.js with Turbopack, then webpack), then the
   production server and the dev server are opened in headless Chromium. The page opens two PDFs,
-  renders thumbnails and downloads the merged file. A page error, a console error or any request
-  leaving `localhost` fails the check. Install Chromium once with
+  renders thumbnails and downloads the merged, sanitized file. A page error, a console error, a run
+  that could not start a worker (`WORKERS_UNAVAILABLE`) or any request leaving `localhost` fails
+  the check. Install Chromium once with
   `pnpm exec playwright install chromium`.
 
 Run one example with `pnpm examples:check vite`. To work on an example by hand, run

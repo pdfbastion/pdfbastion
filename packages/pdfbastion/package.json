@@ -23,7 +23,9 @@
   "type": "module",
   "sideEffects": [
     "./dist/index.js",
-    "./dist/index.cjs"
+    "./dist/index.cjs",
+    "./dist/worker.js",
+    "./dist/worker.cjs"
   ],
   "exports": {
     ".": {

@@ -1,5 +1,5 @@
 // @ts-check
-// ES module example: merge, rotate, number the pages, inspect, render a page and turn the image back into a PDF.
+// ES module example: merge, rotate, number the pages, sanitize, inspect, render a page and turn the image back into a PDF.
 // Usage: node index.js [first.pdf] [second.pdf]   (writes into ./out/)
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -16,7 +16,9 @@ const merged = await pdf(first)
   .rotate({ pages: '1', degrees: 90 })
   .pageNumbers({ format: 'Page {page} of {total}' })
   .setMetadata({ title: 'Merged with PDF Bastion' })
-  .save();
+  // sanitize() comes from a plugin: with the pdfbastion package it runs in the worker too.
+  .sanitize({ metadata: false })
+  .save({ onWarning: (warning) => console.log(`warning ${warning.code}: ${warning.message}`) });
 await writeFile(new URL('merged.pdf', out), merged);
 
 const info = await pdf(merged).info();
