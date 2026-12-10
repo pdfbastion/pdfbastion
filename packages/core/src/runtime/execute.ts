@@ -31,6 +31,7 @@ import {
 import { exact } from './bytes.ts';
 import { readInput } from './read-input.ts';
 import {
+  CURRENT_ENGINE_OPS,
   getOperation,
   loadEngine,
   loadImplementation,
@@ -74,6 +75,17 @@ export interface TextOptions {
   readonly pages?: JsonPageSelection | undefined;
   readonly withPositions?: boolean | undefined;
 }
+
+/** Options of the `imageFiles` output (`extractImages()`). @internal */
+export interface ImageFilesOptions {
+  readonly pages?: JsonPageSelection | undefined;
+  readonly minSize?: number | undefined;
+}
+
+const imageFilesOutputOptions: z.core.$ZodType<ImageFilesOptions> = z.strictObject({
+  pages: z.optional(pageSelectionSchema),
+  minSize: z.optional(z.int().check(z.gte(0), z.lte(100_000))),
+});
 
 const textOutputOptions: z.core.$ZodType<TextOptions> = z.strictObject({
   pages: z.optional(pageSelectionSchema),
@@ -202,6 +214,60 @@ export interface Plan {
   readonly imageOptions: ImagesOptions | undefined;
   /** Options of the `text` output. */
   readonly textOptions: TextOptions | undefined;
+  /** Options of the `imageFiles` output. */
+  readonly imageFilesOptions: ImageFilesOptions | undefined;
+}
+
+/**
+ * `protect` encrypts the document its engine saves: it must reach the output. It has no effect on
+ * images, text or split parts, and a later step on another engine would get the document through
+ * a save without the passwords.
+ */
+function checkProtect(
+  steps: readonly PlannedStep[],
+  output: Recipe['output']['kind'],
+  incremental: boolean,
+): void {
+  const at = steps.findIndex((step) => step.op === 'protect');
+  const protect = steps[at];
+  if (!protect) return;
+  if (output !== 'pdf') {
+    const what =
+      output === 'images'
+        ? 'rendered images'
+        : output === 'text'
+          ? 'extracted text'
+          : output === 'imageFiles'
+            ? 'extracted images'
+            : 'document info';
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      output === 'pdfs'
+        ? 'protect() does not carry over to the parts of a split: protect each part instead.'
+        : `protect() has no effect on ${what}: remove it, or save the PDF instead.`,
+    );
+  }
+  if (incremental) {
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      'protect() encrypts every object of the file: it cannot be saved incrementally.',
+    );
+  }
+  for (const later of steps.slice(at + 1)) {
+    if (later.op === 'unlock') {
+      throw new PdfBastionError(
+        'INVALID_RECIPE',
+        'unlock() after protect() undoes it: remove one.',
+      );
+    }
+    if (later.definition.engine !== protect.definition.engine) {
+      throw new PdfBastionError(
+        'INVALID_RECIPE',
+        `Put protect() after "${later.op}": that step runs on another engine, which would get the document without its new passwords.`,
+        { details: { op: later.op } },
+      );
+    }
+  }
 }
 
 /**
@@ -274,6 +340,10 @@ export function planRecipe(
   const output = recipe.output;
   const textOptions =
     output.kind === 'text' ? outputOptions(textOutputOptions, output.options) : undefined;
+  const imageFilesOptions =
+    output.kind === 'imageFiles'
+      ? outputOptions(imageFilesOutputOptions, output.options)
+      : undefined;
   let imageOptions: ImagesOptions | undefined;
   if (output.kind === 'images') {
     imageOptions = outputOptions(imagesOutputOptions, output.options);
@@ -283,12 +353,6 @@ export function planRecipe(
         'JPEG has no transparency: use PNG or WebP for a transparent background.',
       );
     }
-    if (steps.some((s) => s.op === 'protect')) {
-      throw new PdfBastionError(
-        'INVALID_RECIPE',
-        'protect() has no effect on rendered images: remove it, or save the PDF instead.',
-      );
-    }
   }
   const pdfOptions =
     output.kind === 'pdf'
@@ -296,6 +360,14 @@ export function planRecipe(
       : output.kind === 'pdfs'
         ? outputOptions(pdfsOutputOptions, output.options)
         : {};
+  const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
+  checkProtect(steps, output.kind, incremental);
+  if (incremental && steps.some((step) => step.op === 'sanitize')) {
+    throw new PdfBastionError(
+      'INVALID_RECIPE',
+      'sanitize() removes data that an incremental save would keep in the file: save without incremental.',
+    );
+  }
   return {
     recipe,
     main,
@@ -304,10 +376,11 @@ export function planRecipe(
     saveOptions: {
       deterministic: pdfOptions.deterministic === true,
       keepJavaScript: pdfOptions.keepJavaScript === true,
-      incremental: 'incremental' in pdfOptions && pdfOptions.incremental === true,
+      incremental,
     },
     imageOptions,
     textOptions,
+    imageFilesOptions,
   };
 }
 
@@ -315,11 +388,8 @@ export function planRecipe(
 export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
-  const { recipe, main, steps, output, saveOptions, imageOptions, textOptions } = planRecipe(
-    recipeValue,
-    options.inputs,
-    secrets,
-  );
+  const { recipe, main, steps, output, saveOptions, imageOptions, textOptions, imageFilesOptions } =
+    planRecipe(recipeValue, options.inputs, secrets);
   const incremental = saveOptions.incremental;
 
   // Abort and timeout.
@@ -431,8 +501,10 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
 
     // Rendering an unchanged document opens it with PDFium directly.
     const firstEngine: EngineId =
-      steps[0]?.definition.engine ??
-      (output.kind === 'images' || output.kind === 'text' ? 'pdfium' : 'pdf-lib');
+      steps.find((s) => !CURRENT_ENGINE_OPS.has(s.definition.op))?.definition.engine ??
+      (output.kind === 'images' || output.kind === 'text' || output.kind === 'imageFiles'
+        ? 'pdfium'
+        : 'pdf-lib');
     let engine = await guard(loadEngine(firstEngine));
     progress('open', 1);
     let doc: unknown;
@@ -451,16 +523,25 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       // Reading an encrypted file (info, images) is fine; writing one needs an explicit choice.
       const readOnly =
         steps.length === 0 &&
-        (output.kind === 'info' || output.kind === 'images' || output.kind === 'text');
-      if (
-        engine.wasEncrypted(doc) &&
-        !readOnly &&
-        !steps.some((s) => s.op === 'unlock' || s.op === 'protect')
-      ) {
-        throw new PdfBastionError(
-          'INVALID_ARGUMENT',
-          'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
-        );
+        (output.kind === 'info' ||
+          output.kind === 'images' ||
+          output.kind === 'text' ||
+          output.kind === 'imageFiles');
+      if (engine.wasEncrypted(doc) && !readOnly) {
+        if (!steps.some((s) => s.op === 'unlock' || s.op === 'protect')) {
+          throw new PdfBastionError(
+            'INVALID_ARGUMENT',
+            'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
+          );
+        }
+        // A file that opens without a password may still restrict changes with an owner
+        // password: removing or replacing its encryption needs one of its passwords (spec §11).
+        if (!inputPassword(main, secrets)) {
+          throw new PdfBastionError(
+            'PASSWORD_REQUIRED',
+            'The document is protected by an owner password: pass it to unlock or change its protection.',
+          );
+        }
       }
     }
 
@@ -478,7 +559,9 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       check();
       current = step.op;
       progress('run', index + 1, index, step.op);
-      if (step.definition.engine !== engine.id) await switchEngine(step.definition.engine);
+      if (step.definition.engine !== engine.id && !CURRENT_ENGINE_OPS.has(step.definition.op)) {
+        await switchEngine(step.definition.engine);
+      }
       const implementation = await guard(loadImplementation(step.definition));
       const activeEngine = engine;
       const context: OperationContext = {
@@ -573,6 +656,13 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       result = {
         kind: 'text',
         text: await guard(extractText(engine, doc, textOptions ?? {}, check)),
+      };
+    } else if (output.kind === 'imageFiles') {
+      if (engine.id !== 'pdfium') await switchEngine('pdfium');
+      const { extractImages } = await guard(import('../engines/pdfium/images.ts'));
+      result = {
+        kind: 'imageFiles',
+        files: await guard(extractImages(engine, doc, imageFilesOptions ?? {}, check, warn)),
       };
     } else {
       result = { kind: 'pdf', bytes: exact(await guard(engine.save(doc, saveOptions))) };

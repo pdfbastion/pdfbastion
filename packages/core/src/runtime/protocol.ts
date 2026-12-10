@@ -145,6 +145,7 @@ export function resultBytes(result: RecipeResult): Uint8Array[] {
     case 'pdf':
       return [result.bytes];
     case 'pdfs':
+    case 'imageFiles':
       return result.files.map((f) => f.bytes);
     case 'images':
       return result.images.map((i) => i.bytes);

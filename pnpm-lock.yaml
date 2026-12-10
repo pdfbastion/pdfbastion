@@ -280,6 +280,9 @@ importers:
       '@pdfbastion/optimize':
         specifier: workspace:*
         version: link:../optimize
+      '@pdfbastion/secure':
+        specifier: workspace:*
+        version: link:../secure
     devDependencies:
       '@pdfbastion/test-utils':
         specifier: workspace:*
@@ -364,7 +367,18 @@ importers:
         specifier: workspace:*
         version: link:../test-utils
 
-  packages/secure: {}
+  packages/secure:
+    dependencies:
+      '@cantoo/pdf-lib':
+        specifier: ~2.11.1
+        version: 2.11.1(html-entities@2.6.0)
+      '@pdfbastion/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@pdfbastion/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
 
   packages/test-utils:
     devDependencies:

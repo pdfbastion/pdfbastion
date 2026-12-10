@@ -152,6 +152,11 @@ async function save(doc: PdfiumDocument, options: EngineSaveOptions): Promise<Ui
     );
   }
   const m = await pdfium();
+  // Like pdf-lib, PDFium saves decrypted: the document was opened with its password, and the
+  // executor only lets an encrypted input be saved after unlock(), or through protect() on pdf-lib.
+  if (doc.encrypted && !m.EPDF_RemoveEncryption(live(doc))) {
+    throw new PdfBastionError('INTERNAL', 'PDFium could not remove the encryption.');
+  }
   const writer = m.PDFiumExt_OpenFileWriter();
   try {
     if (!m.PDFiumExt_SaveAsCopy(live(doc), writer)) {

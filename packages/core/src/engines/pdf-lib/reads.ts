@@ -9,6 +9,7 @@ import {
   type PDFDocument,
   PDFDropdown,
   type PDFField,
+  type PDFObject,
   PDFOptionList,
   PDFRadioGroup,
   PDFRawStream,
@@ -182,7 +183,13 @@ interface EmbeddedFile {
   readonly size: number | undefined;
 }
 
-function embeddedFiles(pdf: PDFDocument): EmbeddedFile[] {
+/**
+ * Entries of the embedded-files name tree: tree key, file specification, and the file name
+ * readers show (`/UF`, `/F`, else the key). @internal
+ */
+export function attachmentEntries(
+  pdf: PDFDocument,
+): { key: string; value: PDFObject; name: string }[] {
   const context = pdf.context;
   const names = dictOf(context, pdf.catalog.get(name('Names')));
   return nameTreeEntries(context, names?.get(name('EmbeddedFiles'))).map(([key, value]) => {
@@ -190,6 +197,14 @@ function embeddedFiles(pdf: PDFDocument): EmbeddedFile[] {
     const fileName =
       (spec && (textOf(context, spec.get(name('UF'))) ?? textOf(context, spec.get(name('F'))))) ||
       key;
+    return { key, value, name: fileName };
+  });
+}
+
+function embeddedFiles(pdf: PDFDocument): EmbeddedFile[] {
+  const context = pdf.context;
+  return attachmentEntries(pdf).map(({ value, name: fileName }) => {
+    const spec = dictOf(context, value);
     const files = dictOf(context, spec?.get(name('EF')));
     const entry = files?.get(name('UF')) ?? files?.get(name('F'));
     const stream = entry ? context.lookup(entry) : undefined;

@@ -31,8 +31,9 @@ document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `setMetadata`, `repair`, and the content operations below (`addText`,
-`addImage`, `addShape`, `watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
+`duplicate`, `insertBlank`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
+`removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
+`watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
@@ -41,7 +42,8 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 - JavaScript is removed unless `save({ keepJavaScript: true })`.
 - `save({ deterministic: true })` gives byte-identical output for identical input and steps.
 - `save({ incremental: true })` appends the changes to the original bytes, which keeps existing
-  digital signatures valid.
+  digital signatures valid. `protect()` and `sanitize()` cannot be saved this way: encryption
+  covers every object, and removed data would stay in the original bytes.
 - An encrypted input is never saved without its encryption by accident: the pipeline needs
   `unlock()` or `protect()` (from `@pdfbastion/secure`).
 
@@ -92,6 +94,39 @@ const runs = await pdf(file).toText({ withPositions: true });
 - Boxes are in points from the top-left corner of the page as displayed (rotation applied), the
   frame every other option uses.
 - Text drawn as images (scans) is not text: it needs OCR.
+
+### Images in the pages
+
+`extractImages()` returns the images drawn on the pages, after the pipeline's steps, read with
+PDFium.
+
+```ts
+const files = await pdf(file).extractImages({ pages: '1-3', minSize: 32 });
+// [{ name: 'page-1-image-1.jpg', bytes, mimeType: 'image/jpeg' }, …]
+```
+
+- A gray or RGB JPEG is returned byte for byte (`.jpg`), with no quality loss.
+- Every other image (CMYK, JPEG 2000, JBIG2, indexed…) is decoded by PDFium at its own resolution
+  and encoded as PNG. Masks and transparency are not applied.
+- An image drawn several times is returned once, named after the first page it appears on.
+- `minSize` skips images smaller than that many pixels on either side (icons, bullets).
+
+### Bookmarks and attachments
+
+```ts
+const out = await pdf(file)
+  .setBookmarks([
+    { title: 'Summary', page: 1 },
+    { title: 'Annexes', page: 4, children: [{ title: 'Annex A', page: 5 }] },
+  ])
+  .addAttachment({ file: csv, name: 'data.csv', mimeType: 'text/csv' })
+  .removeAttachments(['old.xlsx']) // or removeAttachments() for all
+  .save();
+```
+
+`setBookmarks` replaces the outline (an empty list removes it). `addAttachment` replaces an
+attachment of the same name; `removeAttachments` fails on an unknown name, so a typo never leaves
+a file in the document.
 
 ### Repair
 

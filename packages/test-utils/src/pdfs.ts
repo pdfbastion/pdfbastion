@@ -102,13 +102,30 @@ export async function samplePdf(options: SamplePdfOptions = {}): Promise<Uint8Ar
 
 /** A sample PDF encrypted with pdf-lib (AES-256 by default). */
 export async function encryptedPdf(
-  passwords: { readonly userPassword?: string; readonly ownerPassword: string },
+  passwords: {
+    readonly userPassword?: string;
+    readonly ownerPassword: string;
+    readonly algorithm?: 'AES-256' | 'AES-128' | 'RC4-128';
+    /** Default: all allowed. */
+    readonly permissions?: { readonly copying?: boolean; readonly printing?: boolean };
+  },
   options: SamplePdfOptions = {},
 ): Promise<Uint8Array<ArrayBuffer>> {
   const doc = await build(options);
   doc.encrypt({
     ownerPassword: passwords.ownerPassword,
     ...(passwords.userPassword === undefined ? {} : { userPassword: passwords.userPassword }),
+    algorithm: passwords.algorithm ?? 'AES-256',
+    allowWeakCryptography: passwords.algorithm === 'RC4-128',
+    permissions: {
+      printing: passwords.permissions?.printing === false ? false : 'highResolution',
+      copying: passwords.permissions?.copying ?? true,
+      modifying: true,
+      annotating: true,
+      fillingForms: true,
+      contentAccessibility: true,
+      documentAssembly: true,
+    },
   });
   return doc.save({ useObjectStreams: false });
 }

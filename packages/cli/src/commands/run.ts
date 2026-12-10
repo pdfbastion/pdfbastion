@@ -109,7 +109,8 @@ shell history): prefer recipes without passwords on shared machines.`,
         if (written !== '-') ctx.report(`Wrote ${written}`);
         return;
       }
-      case 'pdfs': {
+      case 'pdfs':
+      case 'imageFiles': {
         const dir = requireOutput(values.output, 'the output directory');
         for (const path of await writeAll(ctx.io, dir, result.files, force)) {
           ctx.report(`Wrote ${path}`);

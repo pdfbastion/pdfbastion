@@ -29,6 +29,7 @@ import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } fro
 import { addImage, addShape, addText, headerFooter, pageNumbers, watermark } from './content.ts';
 import { fromImages } from './from-images.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
+import { addAttachment, removeAttachments, setBookmarks } from './structure.ts';
 
 type Context = OperationContext<PdfLibDocument>;
 
@@ -428,4 +429,14 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   watermark: implementation<'watermark'>(watermark),
   pageNumbers: implementation<'pageNumbers'>(pageNumbers),
   headerFooter: implementation<'headerFooter'>(headerFooter),
+  setBookmarks: implementation<'setBookmarks'>((ctx, args) => {
+    setBookmarks(ctx.doc.pdf, args.bookmarks);
+    return Promise.resolve();
+  }),
+  addAttachment: implementation<'addAttachment'>(async (ctx, args) => {
+    await addAttachment(ctx.doc, await ctx.readInput(args.file), args);
+  }),
+  removeAttachments: implementation<'removeAttachments'>((ctx, args) =>
+    removeAttachments(ctx.doc, args.names),
+  ),
 };

@@ -76,7 +76,7 @@ function outputOptions(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function withOptions<K extends 'pdf' | 'pdfs' | 'images' | 'text'>(
+function withOptions<K extends 'pdf' | 'pdfs' | 'images' | 'text' | 'imageFiles'>(
   kind: K,
   options: { readonly [key: string]: JsonValue } | undefined,
 ): RecipeOutput {
@@ -255,14 +255,13 @@ class Pipeline implements PdfPipeline {
     return typeof result.text === 'string' ? result.text : [...result.text];
   }
 
-  extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {
-    return Promise.reject(
-      new PdfBastionError(
-        'UNSUPPORTED_OPERATION',
-        'extractImages() needs the PDFium engine, which this version of @pdfbastion/core does not include yet.',
-        { details: { op: 'extractImages', pages: options?.pages ?? 'all' } },
-      ),
-    );
+  async extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {
+    const output = withOptions('imageFiles', outputOptions(options, ['pages', 'minSize']));
+    const result = await this.#run(output, options);
+    if (result.kind !== 'imageFiles') {
+      throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    }
+    return [...result.files];
   }
 
   async info(options?: RunOptions): Promise<DocumentInfo> {
