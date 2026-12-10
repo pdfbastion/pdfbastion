@@ -8,13 +8,14 @@ import {
   PDFDocument,
   PDFHexString,
   PDFName,
+  PDFNumber,
   PDFOperator,
   type PDFOperatorNames,
   PDFString,
   StandardFonts,
 } from '@cantoo/pdf-lib';
 
-import { encryptedPdf, samplePdf } from './pdfs.ts';
+import { addBookmarksTo, encryptedPdf, samplePdf } from './pdfs.ts';
 
 export interface CorpusFile {
   readonly description: string;
@@ -217,6 +218,125 @@ async function sensitivePdf(): Promise<Uint8Array> {
   return doc.save({ useObjectStreams: false });
 }
 
+/** Text that `redact` tests remove from `redaction.pdf`, and text that must stay. */
+export const REDACTION = {
+  secret: 'SECRET-12345',
+  email: 'jane.doe@example.com',
+  keep: 'Keep this line',
+  /** Page 1 area (public frame) over the photo's left half and the drawn signature. */
+  area: { x: 300, y: 80, width: 100, height: 120 },
+} as const;
+
+/**
+ * Two pages holding a secret and an email everywhere redaction must reach: page text, a form
+ * XObject, an annotation, form field values, document information, XMP and a bookmark; an image
+ * and a drawn signature under an area; page 2 rotated by 90°.
+ */
+async function redactionPdf(): Promise<Uint8Array> {
+  const { secret, email, keep } = REDACTION;
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const context = doc.context;
+  doc.setCreationDate(FIXED_DATE);
+  doc.setModificationDate(FIXED_DATE);
+  doc.setTitle(`Report ${secret}`);
+  doc.setAuthor('Records office');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const first = doc.addPage([595.28, 841.89]);
+  first.drawText(`Contact: ${email}`, { x: 72, y: 760, size: 14, font });
+  first.drawText(`Reference ${secret} for the file`, { x: 72, y: 730, size: 14, font });
+  first.drawText(keep, { x: 72, y: 700, size: 14, font });
+  // A form XObject drawing the secret again.
+  const form = context.register(
+    context.stream(`BT /F1 12 Tf 72 660 Td (Form ${secret}) Tj ET`, {
+      Type: 'XObject',
+      Subtype: 'Form',
+      BBox: [0, 0, 595.28, 841.89],
+      Resources: { Font: { F1: font.ref } },
+    }),
+  );
+  // A 100×60 photo-like gradient at (250, 650)–(450, 770) in user space.
+  const width = 100;
+  const height = 60;
+  const pixels = new Uint8Array(width * height * 3);
+  for (let i = 0; i < width * height; i++) pixels.set([(i % width) * 2, 120, 200], i * 3);
+  const photo = context.register(
+    context.flateStream(pixels, {
+      Type: 'XObject',
+      Subtype: 'Image',
+      Width: width,
+      Height: height,
+      ColorSpace: 'DeviceRGB',
+      BitsPerComponent: 8,
+    }),
+  );
+  const resources = first.node.normalizedEntries().Resources;
+  resources.set(PDFName.of('XObject'), context.obj({ Fm: form, Photo: photo }));
+  first.pushOperators(operator('q'), operator('Do', PDFName.of('Fm')), operator('Q'));
+  first.pushOperators(
+    PDFOperator.of('q' as PDFOperatorNames),
+    PDFOperator.of(
+      'cm' as PDFOperatorNames,
+      [200, 0, 0, 120, 250, 650].map((n) => PDFNumber.of(n)),
+    ),
+    operator('Do', PDFName.of('Photo')),
+    PDFOperator.of('Q' as PDFOperatorNames),
+  );
+  // A drawn signature inside the area, and a rule crossing the page under it.
+  first.drawSvgPath('M 0 0 C 20 -30 40 30 60 0 S 90 -20 80 10', { x: 310, y: 720, borderWidth: 2 });
+  first.drawLine({ start: { x: 72, y: 600 }, end: { x: 520, y: 600 }, thickness: 1 });
+
+  const note = context.register(
+    context.obj({
+      Type: 'Annot',
+      Subtype: 'Text',
+      Rect: [72, 560, 92, 580],
+      Contents: PDFHexString.fromText(`Call ${email}`),
+    }),
+  );
+  const square = context.register(
+    context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [320, 700, 380, 740], C: [1, 0, 0] }),
+  );
+  const link = context.register(
+    context.obj({
+      Type: 'Annot',
+      Subtype: 'Link',
+      Rect: [72, 500, 200, 520],
+      A: { S: 'URI', URI: PDFString.of('https://example.com/') },
+    }),
+  );
+  first.node.set(PDFName.of('Annots'), context.obj([note, square, link]));
+  const formFields = doc.getForm();
+  const id = formFields.createTextField('id');
+  id.setText(secret);
+  id.addToPage(first, { x: 72, y: 420, width: 200, height: 24, font });
+  const inArea = formFields.createTextField('city');
+  inArea.setText('Paris');
+  inArea.addToPage(first, { x: 320, y: 680, width: 60, height: 20, font });
+  const other = formFields.createTextField('other');
+  other.setText('fine');
+  other.addToPage(first, { x: 72, y: 380, width: 200, height: 24, font });
+  formFields.updateFieldAppearances(font);
+
+  const second = doc.addPage([595.28, 841.89]);
+  second.setRotation(degrees(90));
+  second.drawText(`Rotated ${secret} page`, { x: 72, y: 500, size: 14, font });
+  second.drawText(keep, { x: 72, y: 470, size: 14, font });
+
+  addBookmarksTo(doc, [
+    { title: `Section ${secret}`, page: 1 },
+    { title: 'Annex', page: 2 },
+  ]);
+  const xmp =
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+    `<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Report ${secret}</rdf:li>` +
+    '</rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta>';
+  doc.catalog.set(
+    PDFName.of('Metadata'),
+    context.register(context.stream(xmp, { Type: 'Metadata', Subtype: 'XML' })),
+  );
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: false });
+}
+
 /** Corpus files by name. @public */
 export const CORPUS: Readonly<Record<string, CorpusFile>> = {
   'simple.pdf': {
@@ -310,6 +430,12 @@ export const CORPUS: Readonly<Record<string, CorpusFile>> = {
         { ownerPassword: 'owner', permissions: { copying: false, printing: false } },
         { pages: 1 },
       ),
+  },
+  'redaction.pdf': {
+    description:
+      '2 pages with a secret in text, a form XObject, an annotation, field values, metadata, XMP and a bookmark',
+    pageCount: 2,
+    build: redactionPdf,
   },
   'sensitive.pdf': {
     description:
