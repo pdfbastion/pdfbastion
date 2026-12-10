@@ -1,0 +1,50 @@
+---
+title: Compress
+description: Make PDFs smaller, mostly by re-encoding their images.
+---
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const smaller = await pdf(file).compress({ level: 'balanced' }).save();
+console.log(`${file.size} → ${smaller.byteLength} bytes`);
+```
+
+`compress()` works in three ways:
+
+1. **Images** are re-encoded as JPEG (MozJPEG), after downsampling those drawn above the target
+   resolution. A new image replaces the old one only if it saves at least 5 %.
+2. **Unused objects** are dropped (not with `save({ incremental: true })`).
+3. **Object streams** compress the file structure.
+
+| Level      | Target resolution | JPEG quality | Lossless images (PNG-like) |
+| ---------- | ----------------- | ------------ | -------------------------- |
+| `light`    | 300 dpi           | 85           | left as they are           |
+| `balanced` | 150 dpi (default) | 75           | may become JPEG            |
+| `strong`   | 96 dpi            | 60           | may become JPEG            |
+
+`imageDpi` and `imageQuality` override the level's values.
+
+## What to expect
+
+Measured by `pnpm bench:compress` in the repository, on generated documents (Apple M4, Node.js 26,
+one thread):
+
+| Document                        | Input   | light   | balanced | strong |
+| ------------------------------- | ------- | ------- | -------- | ------ |
+| Photos: 4 pages, 3000×2000 JPEG | 7142 KB | 2761 KB | 294 KB   | 101 KB |
+| Scans: 3 pages, gray, 300 dpi   | 5379 KB | 4300 KB | 712 KB   | 258 KB |
+| Screenshots: 4 pages, PNG       | 88 KB   | 88 KB   | 88 KB    | 88 KB  |
+| Text only: 120 pages            | 51 KB   | 47 KB   | 47 KB    | 47 KB  |
+
+Photos and scans shrink the most. Screenshots do not change: their flat colors are already stored
+better than JPEG would. Text-only files gain little. Real camera pictures compress less than these
+generated ones.
+
+## What is left alone
+
+Images compress cannot rewrite exactly stay as they are: CMYK and indexed colors, JPEG 2000,
+JBIG2, CCITT, and a few rarer encodings. An image that should have been rewritten but could not be
+is kept, with an `IMAGES_NOT_COMPRESSED` warning.

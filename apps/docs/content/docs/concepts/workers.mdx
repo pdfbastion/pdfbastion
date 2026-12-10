@@ -1,0 +1,48 @@
+---
+title: Workers
+description: Where runs happen, how many at once, and how to change it.
+---
+
+Runs happen off the main thread: in Web Workers in the browser, in `worker_threads` in Node.js.
+A small pool is shared by all pipelines:
+
+| Setting                 | Default                                        |
+| ----------------------- | ---------------------------------------------- |
+| `workers.enabled`       | `true` (runs inline where workers are missing) |
+| `workers.max`           | `min(hardwareConcurrency - 1, 4)`, at least 1  |
+| `workers.idleTimeoutMs` | 30 000: idle workers are stopped               |
+
+```ts
+import { configure } from 'pdfbastion';
+
+configure({ workers: { max: 2, idleTimeoutMs: 10_000 } });
+```
+
+How inputs reach the worker:
+
+- a `Uint8Array` is copied: you can keep using it;
+- an `ArrayBuffer` is **transferred**, without a copy: it is empty (detached) afterwards;
+- a `Blob`, a stream or a Node.js path is read, then transferred.
+
+## Plugins in workers
+
+The `pdfbastion` package ships its own worker script with every plugin registered, so forms,
+annotations, security and compression run in workers too. If you install `@pdfbastion/core` and
+plugins separately and register them with `use()`, plugin operations run on the calling thread.
+
+## Open documents
+
+`openDocument()` (for viewers: page rendering, search, form fields) gives each open document a
+worker of its own, holding the file until you close it:
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+
+await using doc = await openDocument(file);
+const page = await doc.getPage(1);
+const image = await page.render({ dpi: 96, format: 'webp' });
+console.log(doc.pageCount, image.width);
+// `await using` closes it; otherwise call doc.close().
+```

@@ -1,0 +1,36 @@
+---
+title: Sign visually
+description: Place a signature image or a typed name, with the date and initials.
+---
+
+`signVisual` draws a signature on the page: an image of a handwritten signature, or a typed name.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const signature: Blob;
+
+const signed = await pdf(contract)
+  .signVisual({
+    signature: { image: signature },
+    page: 'last',
+    area: { x: 340, y: 680, width: 180, height: 60 },
+    date: { locale: 'en-GB', style: 'long' },
+    initials: { text: 'A.L.' },
+  })
+  .save();
+```
+
+- `signature: { text: 'Ada Lovelace' }` writes the name in Times-Italic, sized to fill the area.
+- `date: true` adds today's date under the area, as `Intl.DateTimeFormat` writes it.
+- `initials` puts initials on every other page, in a corner (`'bottom-right'` by default).
+- `page` takes a page number, `'last'` or `'all'`.
+
+<Callout type="warn" title="Not a digital signature">
+  This is a picture of a signature. It does not prove who signed nor that the file was not changed
+  afterwards. Whether a visible signature is enough depends on the document and the country.
+</Callout>
+
+To add a signature to a file that already holds digital signatures without breaking them, save
+with `save({ incremental: true })`.

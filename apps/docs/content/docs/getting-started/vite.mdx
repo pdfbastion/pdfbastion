@@ -1,0 +1,30 @@
+---
+title: Vite
+description: The settings Vite needs for the library's worker and WebAssembly files.
+---
+
+Vite needs ES module workers (`worker.format`, for builds), and two dependency settings for its
+development server, which pre-bundles dependencies and does not look inside workers:
+
+```ts title="vite.config.ts"
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  optimizeDeps: {
+    // These packages load their .wasm file next to their code: serve them as they are.
+    exclude: ['@embedpdf/pdfium', '@jsquash/png', '@jsquash/jpeg', '@jsquash/webp'],
+    // Imported only by the worker, and CommonJS inside: pre-bundle them explicitly.
+    include: [
+      'pdfbastion > @pdfbastion/core > @cantoo/pdf-lib',
+      'pdfbastion > @pdfbastion/core > @cantoo/fontkit',
+    ],
+  },
+  // The worker is an ES module.
+  worker: { format: 'es' },
+});
+```
+
+If you install `@pdfbastion/core` directly instead of `pdfbastion`, the `include` entries start
+with `@pdfbastion/core > `.
+
+Then use the library as in [the browser guide](./browser.mdx).

@@ -1,0 +1,53 @@
+---
+title: Pages and coordinates
+description: Page numbers, page selections, and where a rectangle sits on a page.
+---
+
+## Page numbers
+
+Pages are numbered **from 1**. Negative numbers count from the end: `-1` is the last page. A page
+number always refers to the document **as it is at that step**: after `removePages([1])`, the old
+page 2 is page 1.
+
+Options named `pages` take a selection:
+
+- `'all'`, `'odd'`, `'even'`, `'first'`, `'last'`;
+- an array of numbers and ranges: `[1, { from: 4, to: 6 }, -1]` (`to` defaults to the last page);
+- a range string, as people type it: `'1-3, 5, 8-last'`.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const bytes = await pdf(file)
+  .removePages('2-3')
+  .rotate({ pages: [1, { from: -2 }], degrees: 90 })
+  .save();
+```
+
+## Coordinates
+
+Lengths are PDF points (1/72 inch). The origin is the **top-left corner of the page as it is
+displayed**, after its rotation and crop box: x goes right, y goes down. That is the frame of a
+page thumbnail, so a rectangle drawn by a user on a preview needs only scaling:
+
+```ts
+import type { Rect } from 'pdfbastion';
+
+/** A rectangle drawn on a preview `previewWidth` pixels wide, for a page `pageWidth` points wide. */
+function toPoints(drawn: Rect, previewWidth: number, pageWidth: number): Rect {
+  const scale = pageWidth / previewWidth;
+  return {
+    x: drawn.x * scale,
+    y: drawn.y * scale,
+    width: drawn.width * scale,
+    height: drawn.height * scale,
+  };
+}
+```
+
+`info()` gives each page's displayed `width`, `height` and `rotation`.
+
+Colors are hex strings (`'#0e7490'`, with an optional alpha: `'#0e749080'`). Page sizes are names
+(`'A4'`, `'Letter'`…) or `{ width, height }` in points.

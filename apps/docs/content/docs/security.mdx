@@ -1,0 +1,50 @@
+---
+title: Security model
+description: What the library guarantees, how it treats hostile files, and what it leaves to you.
+---
+
+## Files stay where your code runs
+
+- **No network.** The published packages never open a connection: no `fetch`, no XHR, no
+  WebSocket, no remote import, no Node.js networking module. A lint rule enforces it in the
+  source, with a reviewed exception for the one place that loads the WebAssembly file from the URL
+  you configure.
+- **No telemetry.** The library reads no environment variable either: its settings come from
+  `configure()` only.
+- **No `eval`** and no `new Function`, enforced by the same lint rules.
+
+In the browser, nothing is uploaded: a page using pdfbastion can be checked in the browser's
+network panel while it processes a file.
+
+## Every PDF is hostile
+
+- Engines that parse untrusted bytes (PDFium, the image codecs) run as WebAssembly, in workers.
+- Page count and input size are [limited](./concepts/limits.mdx), and runs can time out.
+- JavaScript embedded in a PDF is **never run**, and is removed from saved files unless you pass
+  `keepJavaScript: true`. `sanitize()` removes the rest: attachments, hidden layers, form actions,
+  links, metadata, thumbnails and private data.
+
+## Passwords
+
+- `unlock()` needs the right password, user or owner. There is no guessing, brute force or bypass.
+- An encrypted file is never saved without its encryption by accident: a pipeline that writes it
+  must say `unlock()` or `protect()`.
+- `protect()` uses AES-256 by default (AES-128 on request).
+- Recipes never contain passwords: they hold `$secret` references, filled in when the recipe runs.
+
+## Redaction is real
+
+`redact()` removes text, images and drawings from the page content, and cleans form fields,
+annotations, metadata and bookmarks. See [Redact safely](./guides/redact.mdx) for what it covers
+and its limits, chiefly text inside images.
+
+## What is left to you
+
+- Where your code sends the result. The library hands you bytes; the rest is your application.
+- Running pipelines on a server: then the files are on your server, and the usual care applies.
+- Visible signatures are pictures, not proof: see [Sign visually](./guides/sign.mdx).
+
+## Reporting a vulnerability
+
+Please report security issues privately through GitHub's security advisories on the
+[repository](https://github.com/pdfbastion/pdfbastion), not in public issues.

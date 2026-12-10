@@ -1,0 +1,43 @@
+---
+title: Node.js
+description: Read and write files by path, in ES modules or CommonJS, and use the CLI.
+---
+
+In Node.js, an input can also be a file path. The library reads it when the pipeline runs.
+
+```ts title="split.ts"
+import { mkdir, writeFile } from 'node:fs/promises';
+
+import { pdf } from 'pdfbastion';
+
+await mkdir('parts', { recursive: true });
+const parts = await pdf('report.pdf').split({ every: 10, fileName: 'report-{index}' }).saveAll();
+for (const part of parts) {
+  await writeFile(`parts/${part.name}`, part.bytes);
+}
+```
+
+Runs happen in `worker_threads`. The WebAssembly files are read from the installed package: no
+setting is needed. CommonJS works too:
+
+```js title="info.cjs"
+const { pdf } = require('pdfbastion');
+
+pdf('report.pdf')
+  .info()
+  .then((info) => console.log(`${info.pageCount} pages`));
+```
+
+Node.js 20 or later is required.
+
+## Command line
+
+The `@pdfbastion/cli` package adds a `pdfbastion` command for the common jobs, and for running
+[recipes](../concepts/recipes.mdx):
+
+```bash
+npx @pdfbastion/cli merge a.pdf b.pdf -o merged.pdf
+npx @pdfbastion/cli redact scan.pdf --detect email,iban --overlay '[REDACTED]' -o clean.pdf
+```
+
+See the [CLI guide](../guides/cli.mdx).

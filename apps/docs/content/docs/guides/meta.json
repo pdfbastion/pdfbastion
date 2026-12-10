@@ -1,0 +1,5 @@
+{
+  "title": "Guides",
+  "pages": ["merge", "compress", "redact", "forms", "sign", "cli"],
+  "defaultOpen": true
+}

@@ -22,6 +22,8 @@
     "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md",
     "i18n:check": "pnpm --filter web i18n:check",
     "test:e2e": "pnpm --filter web test:e2e",
+    "docs:samples": "pnpm --filter docs samples:check",
+    "docs:e2e": "pnpm --filter docs test:e2e",
     "examples:pack": "node tooling/examples/pack.ts",
     "examples:check": "node tooling/examples/check.ts",
     "bench:compress": "node tooling/bench/compress.ts"
