@@ -234,12 +234,15 @@ a large file is processed.
   work. At most `workers.max` run at once (default `min(cores - 1, 4)`); further jobs wait.
 - The run happens on the calling thread when `configure({ workers: { enabled: false } })` is set,
   when the environment has no workers (or one fails to start: the `WORKERS_UNAVAILABLE` warning is
-  reported), and when a step comes from a plugin registered with `use()`, since plugins live on the
-  thread that registered them.
+  reported), and when a step comes from a plugin registered with `use()` that the worker does not
+  know: a plugin lives on the thread that registered it.
 
 The worker script is `dist/worker.js`, loaded with
 `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`, a pattern Vite,
-webpack and Rollup recognize.
+webpack and Rollup recognize. It knows core's operations only. The all-in-one `pdfbastion`
+package ships its own worker script, with the official plugins (forms, annotate, secure,
+optimize): with it, their operations run in workers too, mixed with core's in one run. Bundlers
+emit both scripts; only `pdfbastion`'s is loaded by the pool, and `openDocument()` keeps core's.
 
 ## Recipes
 

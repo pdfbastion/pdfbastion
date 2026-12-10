@@ -60,6 +60,16 @@
         "default": "./dist/internal-pdfium.cjs"
       }
     },
+    "./internal/worker": {
+      "import": {
+        "types": "./dist/internal-worker.d.ts",
+        "default": "./dist/internal-worker.js"
+      },
+      "require": {
+        "types": "./dist/internal-worker.d.cts",
+        "default": "./dist/internal-worker.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",

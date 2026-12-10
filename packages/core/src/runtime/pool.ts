@@ -4,6 +4,7 @@
  * a running job terminates its worker, which frees all of its memory.
  */
 import type { Progress } from '../api/pipeline.ts';
+import type { PdfBastionPlugin } from '../api/plugin.ts';
 import type { PdfBastionWarning } from '../api/results.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { PdfBastionError } from '../errors.ts';
@@ -60,9 +61,25 @@ function nodeWorkerUrl(): URL {
   return new URL(file, import.meta.url);
 }
 
-function nodeSpawner(WorkerClass: NodeWorkerConstructor): Spawner {
+/**
+ * A worker script that replaces core's in the pool: it registers plugins in the worker, so their
+ * operations can run there. Set with `useWorkerScript()`. @internal
+ */
+export interface WorkerScript {
+  /** The plugins the script registers (the same objects as on this thread). */
+  readonly plugins: readonly PdfBastionPlugin[];
+  /**
+   * Starts the script in a browser. Write `new Worker(new URL('./worker.js', import.meta.url),
+   * { type: 'module' })` literally in the calling package, so bundlers emit the file.
+   */
+  readonly browser: () => Worker;
+  /** The script's URL for Node `worker_threads`. */
+  readonly node: () => URL;
+}
+
+function nodeSpawner(WorkerClass: NodeWorkerConstructor, url: () => URL): Spawner {
   return () => {
-    const worker = new WorkerClass(nodeWorkerUrl());
+    const worker = new WorkerClass(url());
     const handle: WorkerHandle = {
       post: (message, transfer) => {
         worker.postMessage(message, transfer);
@@ -95,11 +112,16 @@ function nodeSpawner(WorkerClass: NodeWorkerConstructor): Spawner {
   };
 }
 
-function browserSpawner(): Spawner {
+/** Core's worker script. */
+function coreWorker(): Worker {
+  // Literal `new Worker(new URL(…, import.meta.url))` so bundlers (Vite, webpack, Rollup)
+  // detect and emit the worker file.
+  return new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+}
+
+function browserSpawner(create: () => Worker): Spawner {
   return () => {
-    // Literal `new Worker(new URL(…, import.meta.url))` so bundlers (Vite, webpack, Rollup)
-    // detect and emit the worker file.
-    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const worker = create();
     const handle: WorkerHandle = {
       post: (message, transfer) => {
         worker.postMessage(message, transfer);
@@ -128,7 +150,7 @@ function browserSpawner(): Spawner {
 }
 
 /** The platform's way to start workers, or `undefined` when there is none. @internal */
-export async function detectSpawner(): Promise<Spawner | undefined> {
+export async function detectSpawner(script?: WorkerScript): Promise<Spawner | undefined> {
   const proc = (globalThis as { process?: { versions?: { node?: string } } }).process;
   if (typeof proc?.versions?.node === 'string') {
     try {
@@ -136,12 +158,12 @@ export async function detectSpawner(): Promise<Spawner | undefined> {
       const module = (await import(/* webpackIgnore: true */ /* @vite-ignore */ specifier)) as {
         Worker?: NodeWorkerConstructor;
       };
-      return module.Worker ? nodeSpawner(module.Worker) : undefined;
+      return module.Worker ? nodeSpawner(module.Worker, script?.node ?? nodeWorkerUrl) : undefined;
     } catch {
       return undefined;
     }
   }
-  return typeof Worker === 'function' ? browserSpawner() : undefined;
+  return typeof Worker === 'function' ? browserSpawner(script?.browser ?? coreWorker) : undefined;
 }
 
 /** @internal */

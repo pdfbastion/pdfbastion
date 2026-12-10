@@ -2,19 +2,43 @@
  * Runs a recipe in the worker pool when possible, inline otherwise.
  */
 import type { Progress } from '../api/pipeline.ts';
+import type { OperationDefinition } from '../api/plugin.ts';
 import type { Recipe } from '../api/recipe.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
 import { abortError, execute, planRecipe, timeoutError, type ExecuteOptions } from './execute.ts';
 import { transferable, type WasmSettings } from './protocol.ts';
-import { detectSpawner, WorkerPool, WorkersUnavailableError } from './pool.ts';
+import { detectSpawner, WorkerPool, type WorkerScript, WorkersUnavailableError } from './pool.ts';
 import { readInput } from './read-input.ts';
 import { isBuiltIn } from './registry.ts';
 
 let pool: Promise<WorkerPool | undefined> | undefined;
 
+/** The worker script registered with `useWorkerScript()`, if any. */
+let script: WorkerScript | undefined;
+
+/**
+ * Runs the pool on another worker script, one that registers `script.plugins`: runs using only
+ * core and these plugins then go to workers. Workers already started are stopped. The
+ * `pdfbastion` package calls this with its own script.
+ *
+ * @internal
+ */
+export function useWorkerScript(next: WorkerScript): void {
+  script = next;
+  void shutdownWorkerPool();
+}
+
+/** Whether a step can run in the pool's workers. */
+function inWorkers(definition: OperationDefinition): boolean {
+  return (
+    isBuiltIn(definition) ||
+    (script?.plugins.some((plugin) => plugin.operations.includes(definition)) ?? false)
+  );
+}
+
 function getPool(): Promise<WorkerPool | undefined> {
-  pool ??= detectSpawner().then((spawn) =>
+  pool ??= detectSpawner(script).then((spawn) =>
     spawn
       ? new WorkerPool(spawn, () => {
           const { max, idleTimeoutMs } = getConfig().workers;
@@ -83,8 +107,9 @@ export async function run(recipe: Recipe, options: ExecuteOptions): Promise<Reci
   const secrets = options.secrets ?? {};
   // Validate everything before reading inputs, exactly as the inline executor does.
   const plan = planRecipe(recipe, options.inputs, secrets);
-  // Plugins registered on this thread with use() are not loaded in the workers.
-  if (!plan.steps.every((step) => isBuiltIn(step.definition))) return execute(recipe, options);
+  // Plugins registered on this thread with use() are not loaded in the workers, unless the
+  // worker script registers them too (useWorkerScript).
+  if (!plan.steps.every((step) => inWorkers(step.definition))) return execute(recipe, options);
   const workers = await getPool();
   if (!workers) return execute(recipe, options);
   if (options.signal?.aborted) throw abortError();
