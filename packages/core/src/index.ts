@@ -19,6 +19,7 @@ export type {
   OpenDocumentFunction,
   PdfDocument,
   PdfPage,
+  PersonalDataHit,
   SearchHit,
 } from './api/document.ts';
 export type {

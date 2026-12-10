@@ -4,7 +4,7 @@
  */
 import type { Rect } from './geometry.ts';
 import type { OpenOptions, PdfInput } from './inputs.ts';
-import type { FormValues } from './operations.ts';
+import type { FormValues, PiiDetector } from './operations.ts';
 import type { PageNumber, PageSelection } from './pages.ts';
 import type { RunOptions, ToImagesOptions } from './pipeline.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from './results.ts';
@@ -15,6 +15,11 @@ export interface SearchHit {
   readonly text: string;
   /** One box per line the match spans. */
   readonly boxes: readonly Rect[];
+}
+
+/** Personal data found by `findPersonalData()`. @public */
+export interface PersonalDataHit extends SearchHit {
+  readonly detector: PiiDetector;
 }
 
 /** @public */
@@ -64,6 +69,14 @@ export interface PdfDocument extends AsyncDisposable {
     query: string | RegExp,
     options?: { readonly pages?: PageSelection } & RunOptions,
   ): Promise<SearchHit[]>;
+  /**
+   * Personal data in the page text, with the same detectors as `redact({ detect })`; read-only,
+   * e.g. to let a person choose what to redact. Text inside images is not seen (OCR first).
+   */
+  findPersonalData(
+    detectors: readonly PiiDetector[],
+    options?: { readonly pages?: PageSelection } & RunOptions,
+  ): Promise<PersonalDataHit[]>;
   readonly form: {
     fields(): Promise<FormField[]>;
     values(): Promise<FormValues>;

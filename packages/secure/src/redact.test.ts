@@ -11,7 +11,7 @@ import {
   type PdfBastionWarning,
   use,
 } from '@pdfbastion/core';
-import { corpusUrl, REDACTION } from '@pdfbastion/test-utils';
+import { corpusUrl, PERSONAL_DATA, REDACTION } from '@pdfbastion/test-utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { decodePng } from '../../core/src/golden/golden.ts';
@@ -196,6 +196,25 @@ describe('redact', () => {
     expect(text).not.toContain(REDACTION.secret);
   });
 
+  it('detects and removes personal data everywhere, and leaves look-alikes', async () => {
+    const out = await pdf(await readFile(corpusUrl('personal-data.pdf')))
+      .redact({
+        detect: ['email', 'phone', 'iban', 'credit-card', 'fr-nir', 'fr-siret', 'date-of-birth'],
+      })
+      .save();
+    const all = await everything(out);
+    for (const value of [...Object.values(PERSONAL_DATA.found), PERSONAL_DATA.fieldIban]) {
+      expectGone(all, value);
+    }
+    const text = await pdf(out).toText();
+    for (const value of PERSONAL_DATA.lookAlikes) expect(text).toContain(value);
+    expect(text).toContain('Customer: Jane Doe');
+    expect(text).toContain('Date of birth:');
+    const doc = await PDFDocument.load(out, { updateMetadata: false });
+    expect(doc.getForm().getFields()).toHaveLength(0);
+    expect(doc.getSubject()).toBe('Customer ');
+  });
+
   it('refuses empty arguments, bad pages and incremental saves', async () => {
     const bytes = await input();
     const empty = await pdf(bytes)
@@ -213,5 +232,10 @@ describe('redact', () => {
       .save({ incremental: true })
       .catch((e: unknown) => e);
     expect(isPdfBastionError(incremental, 'INVALID_RECIPE')).toBe(true);
+    const detector = await pdf(bytes)
+      .redact({ detect: ['passport' as 'email'] })
+      .save()
+      .catch((e: unknown) => e);
+    expect(isPdfBastionError(detector, 'INVALID_ARGUMENT')).toBe(true);
   });
 });

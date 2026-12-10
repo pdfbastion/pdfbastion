@@ -218,6 +218,59 @@ async function sensitivePdf(): Promise<Uint8Array> {
   return doc.save({ useObjectStreams: false });
 }
 
+/**
+ * `personal-data.pdf`: personal data each detector finds (valid checksums), and look-alikes it
+ * must leave (wrong checksums, a date without a birth label).
+ */
+export const PERSONAL_DATA = {
+  found: {
+    email: 'jane.doe@example.com',
+    phone: '+33 1 23 45 67 89',
+    iban: 'FR76 3000 6000 0112 3456 7890 189',
+    'credit-card': '4111 1111 1111 1111',
+    'fr-nir': '1 85 05 78 006 084 91',
+    'fr-siret': '732 829 320 00074',
+    'date-of-birth': '12/03/1985',
+  },
+  lookAlikes: ['FR76 3000 6000 0112 3456 7890 188', '4111 1111 1111 1112', '12/03/2024'],
+  /** In a form field and in the document subject. */
+  fieldIban: 'DE89 3704 0044 0532 0130 00',
+} as const;
+
+/** One page of customer details, the same data in a form field and the subject. */
+async function personalDataPdf(): Promise<Uint8Array> {
+  const { found, lookAlikes, fieldIban } = PERSONAL_DATA;
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  doc.setCreationDate(FIXED_DATE);
+  doc.setModificationDate(FIXED_DATE);
+  doc.setTitle('Customer file');
+  doc.setSubject(`Customer ${found.email}`);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([595.28, 841.89]);
+  const lines = [
+    'Customer: Jane Doe',
+    `Email: ${found.email}`,
+    `Phone: ${found.phone}`,
+    `IBAN: ${found.iban}`,
+    `Card: ${found['credit-card']}`,
+    `Social security number: ${found['fr-nir']}`,
+    `Employer SIRET: ${found['fr-siret']}`,
+    `Date of birth: ${found['date-of-birth']}`,
+    `Old IBAN on file: ${lookAlikes[0]}`,
+    `Expired card: ${lookAlikes[1]}`,
+    `Invoice date: ${lookAlikes[2]}`,
+  ];
+  for (const [i, line] of lines.entries()) {
+    page.drawText(line, { x: 72, y: 770 - i * 24, size: 12, font });
+  }
+  const form = doc.getForm();
+  const field = form.createTextField('refund-iban');
+  field.setText(fieldIban);
+  field.addToPage(page, { x: 72, y: 450, width: 300, height: 24, font });
+  form.updateFieldAppearances(font);
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: false });
+}
+
 /** Text that `redact` tests remove from `redaction.pdf`, and text that must stay. */
 export const REDACTION = {
   secret: 'SECRET-12345',
@@ -430,6 +483,12 @@ export const CORPUS: Readonly<Record<string, CorpusFile>> = {
         { ownerPassword: 'owner', permissions: { copying: false, printing: false } },
         { pages: 1 },
       ),
+  },
+  'personal-data.pdf': {
+    description:
+      '1 page of personal data with valid checksums and look-alikes, in text, a field and the subject',
+    pageCount: 1,
+    build: personalDataPdf,
   },
   'redaction.pdf': {
     description:

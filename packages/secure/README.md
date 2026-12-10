@@ -51,8 +51,27 @@ True redaction: what is redacted is removed from the file, not covered.
 - `text`: strings to find on every page, ignoring case, any run of white space matching any
   other (as `search()`).
 - `patterns`: regular expressions, matched against the page text as written.
+- `detect`: personal data, see below.
 - `fill`: color of the boxes drawn over what was removed, default black. `overlayText`: text
   drawn in each box (Latin-1, e.g. `'[REDACTED]'`).
+
+### Personal data (`detect`)
+
+| Detector        | Finds                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `email`         | Email addresses                                                                            |
+| `phone`         | `+CC` or `00CC` numbers of a valid length (E.164), French numbers `0X XX XX XX XX`         |
+| `iban`          | IBANs of the right length for their country, with a valid mod-97 key                       |
+| `credit-card`   | 13–19 digit card numbers with a known issuer prefix and a valid Luhn key                   |
+| `fr-nir`        | French social security numbers (Corsica 2A/2B included) with a valid key                   |
+| `fr-siret`      | SIRET numbers with a valid Luhn key (La Poste's rule included)                             |
+| `fr-siren`      | SIREN numbers with a valid Luhn key                                                        |
+| `date-of-birth` | A date right after a birth label in English, French, Spanish, German, Portuguese or Arabic |
+
+Spaces, dots and dashes inside numbers are allowed. A number with a wrong key is left alone, and
+so is a date without a birth label. Detection is a help, not a guarantee: check the result, or
+list the hits first with `openDocument(file).findPersonalData(detectors)`. A SIREN is a public
+company number: detect it only when it should go. Use `patterns` for anything else.
 
 On the pages (PDFium), inside each area and around each match:
 
@@ -80,7 +99,6 @@ Limits:
   without a Unicode mapping may not match. Check the result with `toText()` or `search()`.
 - Attachments are not opened: remove them with `removeAttachments()` or `sanitize()` (a warning
   says so).
-- Personal-data detection (`detect`) is not available yet and fails with `UNSUPPORTED_FEATURE`.
 - Removed objects are dropped when the file is saved, so `redact()` cannot be saved
   incrementally.
 

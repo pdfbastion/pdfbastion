@@ -19,6 +19,7 @@ export type {
 export { optimizeSchemas } from './operations/optimize-schemas.ts';
 export type { OptimizeArgs, OptimizeArgsMap, OptimizeOp } from './operations/optimize-schemas.ts';
 export { secureSchemas } from './operations/secure-schemas.ts';
-export { cutMatches, hasMatch, queryPattern } from './runtime/text-pattern.ts';
-export type { JsonPattern } from './runtime/text-pattern.ts';
+export { findPii, piiMatcher } from './runtime/pii.ts';
+export { cutMatches, hasMatch, queryMatcher } from './runtime/text-pattern.ts';
+export type { JsonPattern, TextMatcher } from './runtime/text-pattern.ts';
 export type { SecureArgs, SecureArgsMap, SecureOp } from './operations/secure-schemas.ts';

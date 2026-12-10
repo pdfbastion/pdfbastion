@@ -1,5 +1,5 @@
 /**
- * `protect`, `unlock`, `redact`, `sanitize` and `extractImages()` in real browsers, against the built
+ * `protect`, `unlock`, `redact` (with `detect`), `findPersonalData()`, `sanitize` and `extractImages()` in real browsers, against the built
  * packages: encryption uses the Web Crypto random generator, image extraction its digest.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -61,6 +61,28 @@ describe('secure in the browser', () => {
     expect(text).not.toContain('4242-SECRET');
     expect(text).toContain('Code');
     expect(text).toContain('here');
+  });
+
+  it('finds and redacts personal data', async () => {
+    const withData = await core
+      .pdf(await photoPdf())
+      .addText({
+        text: 'Mail jane@example.com, IBAN FR76 3000 6000 0112 3456 7890 189',
+        at: { x: 30, y: 40 },
+        size: 10,
+      })
+      .save();
+    await using doc = await core.openDocument(withData);
+    const hits = await doc.findPersonalData(['email', 'iban']);
+    expect(hits.map((hit) => hit.detector)).toEqual(['email', 'iban']);
+    const out = await core
+      .pdf(withData)
+      .redact({ detect: ['email', 'iban'] })
+      .save();
+    const text = await core.pdf(out).toText();
+    expect(text).not.toContain('jane@example.com');
+    expect(text).not.toContain('3456');
+    expect(text).toContain('Mail');
   });
 
   it('extracts images', async () => {

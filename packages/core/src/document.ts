@@ -8,10 +8,11 @@ import type {
   FormField,
   PdfDocument,
   PdfPage,
+  PersonalDataHit,
   SearchHit,
 } from './api/document.ts';
 import type { OpenOptions, PdfInput } from './api/inputs.ts';
-import type { FormValues } from './api/operations.ts';
+import type { FormValues, PiiDetector } from './api/operations.ts';
 import type { PageNumber, PageSelection } from './api/pages.ts';
 import type { RunOptions, ToImagesOptions } from './api/pipeline.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from './api/results.ts';
@@ -116,6 +117,16 @@ class Document implements PdfDocument {
     options: { readonly pages?: PageSelection } & RunOptions = {},
   ): Promise<SearchHit[]> {
     return this.#ask({ method: 'search', query, pages: options.pages }, options.signal);
+  }
+
+  findPersonalData(
+    detectors: readonly PiiDetector[],
+    options: { readonly pages?: PageSelection } & RunOptions = {},
+  ): Promise<PersonalDataHit[]> {
+    return this.#ask(
+      { method: 'findPersonalData', detectors: [...detectors], pages: options.pages },
+      options.signal,
+    );
   }
 
   bookmarks(): Promise<Bookmark[]> {

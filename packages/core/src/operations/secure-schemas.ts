@@ -6,6 +6,8 @@
 import * as z from 'zod/mini';
 
 import { colorSchema, pageNumberSchema } from '../recipe/schema.ts';
+import type { PiiDetector } from '../api/operations.ts';
+import { PII_DETECTORS } from '../runtime/pii.ts';
 import { rectShape } from './content-schemas.ts';
 
 type Opt<T> = T | undefined;
@@ -31,7 +33,7 @@ export interface SecureArgsMap {
     areas?: Opt<{ page: number; rect: { x: number; y: number; width: number; height: number } }[]>;
     text?: Opt<string[]>;
     patterns?: Opt<{ source: string; flags: string }[]>;
-    detect?: Opt<string[]>;
+    detect?: Opt<PiiDetector[]>;
     fill?: Opt<`#${string}`>;
     overlayText?: Opt<string>;
   };
@@ -131,7 +133,7 @@ export const secureSchemas: { readonly [K in SecureOp]: z.core.$ZodType<SecureAr
           )
           .check(z.maxLength(1000)),
       ),
-      detect: z.optional(z.array(z.string())),
+      detect: z.optional(z.array(z.enum(PII_DETECTORS as [PiiDetector, ...PiiDetector[]]))),
       fill: z.optional(colorSchema),
       overlayText: z.optional(
         z

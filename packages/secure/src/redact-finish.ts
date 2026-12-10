@@ -19,7 +19,7 @@ import {
   PDFString,
 } from '@cantoo/pdf-lib';
 import type { OperationContext, OperationImplementation, Rect } from '@pdfbastion/core';
-import { cutMatches, hasMatch, type SecureArgs } from '@pdfbastion/core/internal';
+import { cutMatches, hasMatch, type SecureArgs, type TextMatcher } from '@pdfbastion/core/internal';
 import {
   arrayOf,
   dictOf,
@@ -33,7 +33,7 @@ import {
 } from '@pdfbastion/core/internal/pdf-lib';
 
 import { removeAnnotations } from './annotations.ts';
-import { redactPatterns } from './redact.ts';
+import { redactMatchers } from './redact.ts';
 
 /** Text keys of an annotation that readers show. */
 const ANNOTATION_TEXT = ['Contents', 'T', 'Subj', 'RC'];
@@ -64,7 +64,7 @@ const overlaps = (a: Rect, b: Rect): boolean =>
 /** Cuts matches out of every string held directly by `object`; returns how many changed. */
 function cutStrings(
   object: PDFDict | PDFArray,
-  patterns: readonly RegExp[],
+  patterns: readonly TextMatcher[],
   seen: Set<object>,
 ): number {
   if (seen.has(object)) return 0;
@@ -96,7 +96,7 @@ function cutStrings(
 }
 
 /** XMP packets: matched text cut out of element contents (markup is left alone). */
-function cutXmp(context: PDFContext, patterns: readonly RegExp[]): number {
+function cutXmp(context: PDFContext, patterns: readonly TextMatcher[]): number {
   let changed = 0;
   for (const [ref, object] of context.enumerateIndirectObjects()) {
     if (!(object instanceof PDFStream)) continue;
@@ -125,7 +125,7 @@ export const redactFinish: OperationImplementation = {
     const args = raw as SecureArgs<'redact'>;
     const { pdf } = context.doc;
     const objects = pdf.context;
-    const patterns = redactPatterns(args);
+    const patterns = redactMatchers(args);
     const pages = pdf.getPages();
     const areas = new Map<number, Rect[]>();
     for (const area of args.areas ?? []) {

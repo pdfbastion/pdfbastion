@@ -3,7 +3,7 @@
  * the calling thread.
  */
 import { type PDFArray, PDFDocument, PDFName, PDFString } from '@cantoo/pdf-lib';
-import { corpusUrl, loadPdf, samplePdf } from '@pdfbastion/test-utils';
+import { corpusUrl, loadPdf, PERSONAL_DATA, samplePdf } from '@pdfbastion/test-utils';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { resetConfig } from './config.ts';
@@ -190,6 +190,34 @@ describe.each([
       (line?.box.y ?? 0) + (line?.box.height ?? 0) + 0.01,
     );
     expect((await rejection(doc.search('  '))).code).toBe('INVALID_ARGUMENT');
+  });
+
+  it('finds personal data with its detector and boxes, and skips look-alikes', async () => {
+    setup();
+    await using doc = await openDocument(await corpus('personal-data.pdf'));
+    const hits = await doc.findPersonalData([
+      'email',
+      'phone',
+      'iban',
+      'credit-card',
+      'fr-nir',
+      'fr-siret',
+      'fr-siren',
+      'date-of-birth',
+    ]);
+    expect(hits.map((hit) => [hit.detector, hit.text])).toEqual(
+      Object.entries(PERSONAL_DATA.found),
+    );
+    for (const hit of hits) {
+      expect(hit.page).toBe(1);
+      expect(hit.boxes).toHaveLength(1);
+      expect(hit.boxes[0]?.x).toBeGreaterThan(72);
+    }
+    const emails = await doc.findPersonalData(['email']);
+    expect(emails.map((hit) => hit.text)).toEqual([PERSONAL_DATA.found.email]);
+    expect((await rejection(doc.findPersonalData([]))).code).toBe('INVALID_ARGUMENT');
+    const unknown = doc.findPersonalData(['passport' as 'email']);
+    expect((await rejection(unknown)).code).toBe('INVALID_ARGUMENT');
   });
 
   it('reads the form fields and their values', async () => {
