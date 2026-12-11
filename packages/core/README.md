@@ -7,6 +7,12 @@ Everything runs locally: the library never makes a network request.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
+## Install
+
+```bash
+npm install @pdfbastion/core
+```
+
 ## Pipeline
 
 A pipeline is immutable and lazy. Each operation returns a new pipeline; nothing is read until a
@@ -313,6 +319,11 @@ Every failure is a `PdfBastionError` with a stable `code` (`INVALID_ARGUMENT`,
 `use(plugin)` registers a plugin. The plugin authoring types (`PdfBastionPlugin`,
 `OperationDefinition`, `EngineAdapter`…) are `@beta` and may change before 1.0. An operation can
 run in two phases on two engines (`finish: { engine, load }`), as `redact` does.
+
+## Documentation
+
+- [Concepts: the pipeline](https://docs.pdfbastion.com/docs/concepts/pipeline)
+- [API reference](https://docs.pdfbastion.com/docs/api/core)
 
 ## License
 

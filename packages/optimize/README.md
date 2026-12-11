@@ -4,6 +4,14 @@ PDF Bastion plugin: compress PDFs. Everything runs locally: no file leaves the d
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
+## Install
+
+```bash
+npm install @pdfbastion/core @pdfbastion/optimize
+```
+
+Or install [`pdfbastion`](../pdfbastion), which includes every plugin and registers them.
+
 ```ts
 import { pdf, use } from '@pdfbastion/core';
 import { optimizePlugin } from '@pdfbastion/optimize';
@@ -28,6 +36,11 @@ covers the rules and gives benchmarks.
 
 The plugin's operation runs on the calling thread, not in a worker, and loads on first use with
 the JPEG codec (`mozjpeg_dec.wasm`, `mozjpeg_enc.wasm`, shipped by `@pdfbastion/core`).
+
+## Documentation
+
+- [Compress PDFs](https://docs.pdfbastion.com/docs/guides/compress)
+- [API reference](https://docs.pdfbastion.com/docs/api/optimize)
 
 ## License
 

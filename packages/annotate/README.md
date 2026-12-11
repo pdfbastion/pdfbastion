@@ -5,6 +5,14 @@ leaves the device.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
+## Install
+
+```bash
+npm install @pdfbastion/core @pdfbastion/annotate
+```
+
+Or install [`pdfbastion`](../pdfbastion), which includes every plugin and registers them.
+
 ```ts
 import { pdf, use } from '@pdfbastion/core';
 import { annotatePlugin } from '@pdfbastion/annotate';
@@ -85,6 +93,10 @@ Draws each annotation's appearance into its page, then removes the annotation, o
 - Hidden annotations are removed without being drawn.
 - An annotation without an appearance cannot be drawn: it is kept, with the
   `ANNOTATION_NOT_FLATTENED` warning.
+
+## Documentation
+
+- [API reference](https://docs.pdfbastion.com/docs/api/annotate)
 
 ## License
 

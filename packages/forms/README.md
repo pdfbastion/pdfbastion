@@ -5,6 +5,14 @@ locally: no file leaves the device.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
+## Install
+
+```bash
+npm install @pdfbastion/core @pdfbastion/forms
+```
+
+Or install [`pdfbastion`](../pdfbastion), which includes every plugin and registers them.
+
 ```ts
 import { pdf, use } from '@pdfbastion/core';
 import { formsPlugin } from '@pdfbastion/forms';
@@ -65,6 +73,11 @@ signature: nothing certifies who signed or that the file was not changed afterwa
 - `initials`: text on every other page, at `position` (default `'bottom-right'`).
 
 Coordinates are those of `@pdfbastion/core`: points from the top-left corner of the displayed page.
+
+## Documentation
+
+- [Fill and sign forms](https://docs.pdfbastion.com/docs/guides/forms)
+- [API reference](https://docs.pdfbastion.com/docs/api/forms)
 
 ## License
 
