@@ -144,7 +144,8 @@ pnpm test                                              # unit, engine and browse
 | `pnpm --filter web dev`  | The website on http://localhost:3000                                      |
 
 The docs site and the website have their own READMEs: [apps/docs](apps/docs/README.md),
-[apps/web](apps/web/README.md). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
+[apps/web](apps/web/README.md). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ### Repository map
 

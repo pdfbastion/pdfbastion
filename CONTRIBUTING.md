@@ -1,6 +1,7 @@
 # Contributing
 
-Thank you for helping. This page explains how to set up the repository, how changes flow, and the
+Thank you for helping. Everyone taking part follows our
+[code of conduct](CODE_OF_CONDUCT.md). This page explains how to set up the repository, how changes flow, and the
 checklists for the two most common contributions: a new operation and a new test file.
 
 ## Set up
