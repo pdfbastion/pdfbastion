@@ -5,7 +5,7 @@ images and shapes on pages, page rendering, text extraction, repair, PDF creatio
 and `openDocument` to read a PDF without a pipeline.
 Everything runs locally: the library never makes a network request.
 
-> Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 

@@ -19,8 +19,8 @@
   <a href="https://bundlephobia.com/package/@pdfbastion/core"><img alt="Bundle size" src="https://img.shields.io/bundlephobia/minzip/@pdfbastion/core"></a>
 </p>
 
-> Work in progress: nothing is published yet. The packages, the docs site and the website go live
-> in that order, once the library reaches 0.1.0.
+> Early release: the packages are on npm at 0.1.x, and the API may still change before 1.0 (see
+> the changelogs). The docs site and the website go live next.
 
 ## For users
 
