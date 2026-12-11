@@ -3,7 +3,7 @@
 The `pdfbastion` command: merge, split, rotate, redact and inspect PDFs, and run recipes, on your own
 machine. Files are never uploaded anywhere.
 
-> Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 

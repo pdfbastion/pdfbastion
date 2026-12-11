@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/secure",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "PDF Bastion plugin: password protection, true redaction, PII detection and sanitization of PDFs.",
   "license": "MIT",
   "keywords": [

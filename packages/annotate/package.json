@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/annotate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "PDF Bastion plugin: list, create, edit and flatten PDF annotations.",
   "license": "MIT",
   "keywords": [
