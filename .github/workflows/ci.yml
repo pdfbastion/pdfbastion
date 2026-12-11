@@ -22,7 +22,9 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # About 3 minutes usually; the browsers' system libraries (apt) can take far longer when the
+    # Ubuntu mirror is slow.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -66,7 +68,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # --with-deps installs Firefox's and WebKit's system libraries with apt: a slow mirror shows
+      # here, with its own limit, rather than as a cancelled job.
       - name: Install headless browsers (Chromium, Firefox, WebKit)
+        timeout-minutes: 20
         run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
 
       - name: Tests (unit, engine spikes, browsers)
