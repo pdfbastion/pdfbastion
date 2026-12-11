@@ -79,6 +79,15 @@ test('no request leaves the site', async ({ page, baseURL }) => {
   expect(outside).toEqual([]);
 });
 
+test('pages are served with the security headers of out/_headers', async ({ request }) => {
+  const response = await request.get('/docs/guides/redact');
+  const headers = response.headers();
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['x-content-type-options']).toBe('nosniff');
+  // The e2e build is not a production build: never indexed.
+  expect(headers['x-robots-tag']).toBe('noindex, nofollow');
+});
+
 test('llms.txt lists the pages with absolute links', async ({ request }) => {
   const text = await (await request.get('/llms.txt')).text();
   expect(text).toMatch(/^# pdfbastion\n\n> /);

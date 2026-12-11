@@ -20,7 +20,8 @@
         "!.next/cache/**",
         "content/docs/api/**",
         "content/docs/changelog.mdx"
-      ]
+      ],
+      "env": ["NEXT_PUBLIC_*"]
     },
     "typecheck": {
       "inputs": ["$TURBO_DEFAULT$", "../../tsconfig.base.json"],
