@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 
 import { WEBSITE_URL } from '@/lib/brand.ts';
 import { baseOptions } from '@/lib/layout.shared.tsx';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const START = [
   {

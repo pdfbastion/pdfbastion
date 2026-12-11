@@ -1,14 +1,17 @@
 /**
  * Serves the static export (out/) the way Cloudflare Pages will: `/docs/x` answers with
- * `docs/x.html`, unknown paths with 404.html. For local checks and the e2e tests only.
+ * `docs/x.html`, unknown paths with 404.html, with the headers of `out/_headers` (security
+ * headers, so the e2e tests run under the real CSP). For local checks and the e2e tests only.
  *
  *   node scripts/serve.ts [--port 3001]
  */
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { parseArgs } from 'node:util';
+
+import { headersFor } from '../lib/security.ts';
 
 const ROOT = new URL('../out/', import.meta.url).pathname;
 const { values } = parseArgs({ options: { port: { type: 'string', default: '3001' } } });
@@ -47,14 +50,18 @@ async function resolve(pathname: string): Promise<string | null> {
   );
 }
 
+/** `out/_headers`, written by scripts/headers.ts after `next build` (empty if absent). */
+const HEADERS = await readFile(join(ROOT, '_headers'), 'utf8').catch(() => '');
+
 createServer((request, response) => {
   void (async () => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     const found = await resolve(pathname);
     const path = found ?? join(ROOT, '404.html');
-    response.writeHead(found === null ? 404 : 200, {
-      'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
-    });
+    response.writeHead(found === null ? 404 : 200, [
+      ['content-type', TYPES[extname(path)] ?? 'application/octet-stream'],
+      ...headersFor(HEADERS, pathname),
+    ]);
     createReadStream(path).pipe(response);
   })();
 }).listen(port, () => console.log(`Docs on http://localhost:${port}`));

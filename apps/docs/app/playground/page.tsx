@@ -7,6 +7,7 @@ import { baseOptions } from '@/lib/layout.shared.tsx';
 export const metadata: Metadata = {
   title: 'Playground',
   description: 'Run a pdfbastion recipe on your own PDF, in your browser. Nothing is uploaded.',
+  alternates: { canonical: '/playground' },
 };
 
 export default function PlaygroundPage() {

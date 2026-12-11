@@ -1,0 +1,64 @@
+name: Deploy docs
+
+# docs.pdfbastion.com: every push to main (a release, or a docs-only release branch) builds the
+# docs for production and uploads them to Cloudflare Pages (Direct Upload). Run it by hand to
+# redeploy main. Preview and staging deployments are not set up.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only main reaches production, also when run by hand.
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: docs
+      url: https://docs.pdfbastion.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Indexable pages with canonical URLs, sitemap.xml, robots.txt and the production headers
+      # (apps/docs/lib/site.ts, apps/docs/lib/security.ts).
+      - name: Build
+        run: pnpm turbo run build --filter=docs...
+        env:
+          NEXT_PUBLIC_ENV: production
+          NEXT_PUBLIC_SITE_URL: https://docs.pdfbastion.com
+
+      # The Pages project `pdfbastion-docs` (Direct Upload, production branch main) serves
+      # docs.pdfbastion.com. The token only has the "Cloudflare Pages: Edit" permission.
+      - name: Deploy to Cloudflare Pages
+        run: >-
+          pnpm exec wrangler pages deploy apps/docs/out
+          --project-name pdfbastion-docs
+          --branch main
+          --commit-hash "$GITHUB_SHA"
+          --commit-dirty=false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -26,8 +26,23 @@ async function downloadFirst(page: Page): Promise<Download> {
   return downloading;
 }
 
+/** Content Security Policy violations seen by the page (out/_headers, served by scripts/serve.ts). */
+const refused = new WeakMap<Page, string[]>();
+
 test.beforeEach(async ({ page }) => {
+  const messages: string[] = [];
+  refused.set(page, messages);
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
+      messages.push(message.text());
+    }
+  });
   await page.goto('/playground');
+});
+
+// The engines run WebAssembly in workers: the CSP of the deployed site must let every recipe run.
+test.afterEach(({ page }) => {
+  expect(refused.get(page)).toEqual([]);
 });
 
 test('runs the default recipe on a file and downloads the result', async ({ page }) => {
