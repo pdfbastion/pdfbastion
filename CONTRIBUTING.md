@@ -93,6 +93,12 @@ Packages are published to npm only by the `Release` workflow, when a release bra
    package.
 5. Back-merge `main` into `develop` with a pull request (merge commit).
 
+The docs site, docs.pdfbastion.com, is deployed by the `Deploy docs` workflow on every push to
+`main` (and by hand from the Actions tab): a production build of `apps/docs`, uploaded to the
+Cloudflare Pages project `pdfbastion-docs`. To publish docs changes without a library release,
+merge `develop` into `main` through `release/docs-<yyyy-mm-dd>` (no `changeset version`: pending
+changesets stay pending and nothing is published to npm), then back-merge as above.
+
 ## Adding an operation
 
 Take a new `nUp` operation in `@pdfbastion/core` as the example; a plugin operation follows the same path in its

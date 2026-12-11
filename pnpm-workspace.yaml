@@ -6,3 +6,9 @@ packages:
 permissions:
   tsdown:
     skills: false
+# Install scripts: pnpm blocks them unless listed here (true = run, false = skip silently).
+allowBuilds:
+  # Pulled by wrangler (docs deployment); both ship prebuilt binaries as optional dependencies,
+  # their scripts only check them.
+  esbuild: false
+  workerd: false

@@ -34,3 +34,23 @@ CommonJS block carries `title="example.cjs"`.
 `/playground` runs recipes in the browser with the library itself (`components/playground/`,
 logic in `lib/playground.ts`). A shared link holds the recipe in the URL fragment, which browsers
 never send to a server; files and secrets are never part of it.
+
+## Build settings and deployment
+
+Read at build time and checked with zod (`lib/site.ts`):
+
+| Variable               | Default                 | Effect                                                          |
+| ---------------------- | ----------------------- | --------------------------------------------------------------- |
+| `NEXT_PUBLIC_ENV`      | `development`           | `production` only: pages are indexable, `robots.txt` allows all |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3001` | Canonical URLs and `sitemap.xml` (`https://` in production)     |
+
+Any other build is `noindex` (meta tag and `X-Robots-Tag`) and its `robots.txt` disallows
+everything. `pnpm build` also writes `out/_headers` (`scripts/headers.ts`, rules in
+`lib/security.ts`): the Content Security Policy and the other security headers of every page, and
+a one-year cache on `/_next/static/`. `pnpm start` sends them too, so the e2e tests run under the
+real CSP.
+
+The `Deploy docs` workflow (`.github/workflows/deploy-docs.yml`) builds for production and uploads
+`out/` to the Cloudflare Pages project `pdfbastion-docs` on every push to `main`. It needs the
+repository secrets `CLOUDFLARE_API_TOKEN` (Cloudflare Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`.
+No analytics.

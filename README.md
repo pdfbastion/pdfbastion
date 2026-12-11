@@ -20,7 +20,8 @@
 </p>
 
 > Early release: the packages are on npm at 0.1.x, and the API may still change before 1.0 (see
-> the changelogs). The docs site and the website go live next.
+> the changelogs). The docs are on [docs.pdfbastion.com](https://docs.pdfbastion.com); the website
+> goes live next.
 
 ## For users
 
