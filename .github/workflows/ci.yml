@@ -1,13 +1,12 @@
 name: CI
 
+# Every pull request and push runs every job: main and develop require them to merge.
 on:
   pull_request:
     branches: [develop, main, 'release/**']
     types: [opened, synchronize, reopened, edited]
-    paths-ignore: ['docs/**', 'README.md', 'LICENSE', '**/LICENSE', '.github/ISSUE_TEMPLATE/**']
   push:
     branches: [develop, main, 'release/**']
-    paths-ignore: ['docs/**', 'README.md', 'LICENSE', '**/LICENSE', '.github/ISSUE_TEMPLATE/**']
 
 concurrency:
   group: ci-${{ github.ref }}
