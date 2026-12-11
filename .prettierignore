@@ -7,6 +7,3 @@ coverage/
 PROJECT_PROMPT.md
 .next/
 out/
-apps/web/next-env.d.ts
-apps/web/test-results/
-apps/web/playwright-report/

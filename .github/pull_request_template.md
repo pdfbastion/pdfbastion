@@ -23,4 +23,3 @@ None
 - [ ] No network APIs in `packages/*`; no AGPL/GPL dependency; new dependency licenses noted
 - [ ] TSDoc on new exports; docs and examples updated; CLI updated if relevant
 - [ ] No large binaries; new corpus files have a license note
-- [ ] Website only: desktop + mobile, keyboard accessible, `pnpm i18n:check` passes, RTL checked on `/ar`
