@@ -44,8 +44,10 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
 
+      # Not for a back-merge from main: it brings the versions a release has just made from the
+      # changesets it consumed.
       - name: Changeset present for published package changes
-        if: github.event_name == 'pull_request' && github.base_ref == 'develop'
+        if: github.event_name == 'pull_request' && github.base_ref == 'develop' && github.head_ref != 'main'
         run: pnpm changeset status --since=origin/develop
 
       - name: Format
