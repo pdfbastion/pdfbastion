@@ -1,0 +1,68 @@
+name: Release
+
+# A release merged into main publishes the packages whose version is not on npm yet
+# (`changeset publish`), with provenance, then tags them and opens their GitHub Releases.
+# Nothing else publishes: never from a laptop.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # push the tags, create the GitHub Releases
+      id-token: write # npm provenance (and trusted publishing)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      # registry-url writes a user-level .npmrc that reads NODE_AUTH_TOKEN; pnpm reads it too.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # The tarballs npm will receive: publint and Are the Types Wrong?
+      - name: Check the packages
+        run: pnpm packages:check
+
+      # Changesets creates annotated tags, which need a tagger identity.
+      - name: Git identity for the tags
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      # pnpm publish for each package whose version is not on npm yet, then a git tag for it.
+      # NPM_TOKEN serves the first publish; once trusted publishing is set up on npm for every
+      # package, the secret is deleted and pnpm uses the workflow's OIDC identity instead.
+      - name: Publish to npm
+        run: pnpm changeset publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PNPM_CONFIG_PROVENANCE: 'true'
+
+      - name: Push the tags and create the GitHub Releases
+        run: node tooling/release/github-releases.ts
+        env:
+          GH_TOKEN: ${{ github.token }}

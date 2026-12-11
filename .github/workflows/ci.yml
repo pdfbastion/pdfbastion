@@ -90,6 +90,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The tarballs npm will receive: publint and Are the Types Wrong?
+      - name: Check the packages
+        run: pnpm packages:check
+
       - name: Install headless Chromium
         run: pnpm exec playwright install --with-deps --only-shell chromium
 
