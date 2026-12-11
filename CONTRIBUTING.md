@@ -65,7 +65,8 @@ anything else a `patch`.
 ## Before you open a pull request
 
 - `pnpm format`, `pnpm lint`, `pnpm typecheck` and `pnpm test` pass. CI also runs the size budgets,
-  the examples and the docs end-to-end tests.
+  the package checks (`pnpm packages:check`: publint and Are the Types Wrong?), the examples and
+  the docs end-to-end tests.
 - New exports have TSDoc. Changes to the public API (exports, recipe operations, CLI flags) are
   listed in the pull request, with a migration note when they break something. A change to the
   shape of the API needs an [ADR](docs/adr/README.md) first.
@@ -76,6 +77,21 @@ anything else a `patch`.
   GPL or AGPL. Add it to [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) if it ships in a
   package.
 - Docs and examples are updated in the same pull request.
+
+## Releases
+
+Packages are published to npm only by the `Release` workflow, when a release branch is merged into
+`main`: never from a laptop.
+
+1. From an up-to-date `develop`, create `release/lib-<version>` (a library-only release, named after
+   the `pdfbastion` version).
+2. Run `pnpm changeset version`: it sets the new version on every published package, writes their
+   `CHANGELOG.md` and removes the changesets. Commit as `chore(release): lib <version>`.
+3. Open a pull request into `main` and merge it with a merge commit once CI is green.
+4. The workflow builds, runs `pnpm packages:check`, publishes with `pnpm changeset publish` (with
+   npm provenance), pushes the `<package>@<version>` tags and opens one GitHub Release per
+   package.
+5. Back-merge `main` into `develop` with a pull request (merge commit).
 
 ## Adding an operation
 

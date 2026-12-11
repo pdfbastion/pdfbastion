@@ -138,6 +138,7 @@ pnpm test                                              # unit, engine and browse
 | `pnpm format`            | Prettier                                                                  |
 | `pnpm size`              | Bundle size budgets (after `pnpm build`)                                  |
 | `pnpm examples:check`    | The Vite, Next.js and Node examples, installed from `pnpm pack` tarballs  |
+| `pnpm packages:check`    | publint and Are the Types Wrong? on the packed packages                   |
 | `pnpm corpus:generate`   | Regenerates the test PDFs in `test-corpus/`                               |
 | `pnpm changeset`         | Describes a change to a published package                                 |
 | `pnpm --filter docs dev` | The docs site on http://localhost:3001                                    |
