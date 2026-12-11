@@ -57,8 +57,7 @@ BREAKING CHANGE: insertBlank({ position }) is now insertBlank({ after }).
 
 Every pull request that changes a published package (`packages/*`, except `test-utils`) needs a
 changeset: run `pnpm changeset`, pick the packages and the kind of change, and write one sentence
-for the changelog. CI fails without it. Changes to the website, the docs site, tests or tooling
-need none.
+for the changelog. CI fails without it. Changes to the docs site, tests or tooling need none.
 
 All published packages share one version. Before 1.0, a breaking change is a `minor` bump and
 anything else a `patch`.
@@ -66,7 +65,7 @@ anything else a `patch`.
 ## Before you open a pull request
 
 - `pnpm format`, `pnpm lint`, `pnpm typecheck` and `pnpm test` pass. CI also runs the size budgets,
-  the examples, the website and docs end-to-end tests and Lighthouse.
+  the examples and the docs end-to-end tests.
 - New exports have TSDoc. Changes to the public API (exports, recipe operations, CLI flags) are
   listed in the pull request, with a migration note when they break something. A change to the
   shape of the API needs an [ADR](docs/adr/README.md) first.
@@ -100,9 +99,7 @@ own package.
 6. **Documentation.** TSDoc on the method, the package README, a page or a section on the docs site
    (`apps/docs/content/docs`) with an example that compiles (`pnpm docs:samples`).
 7. **CLI.** A command or a flag in `packages/cli`, when it makes sense on the command line.
-8. **Website.** A tool in `apps/web/lib/tools/registry.ts`, if the operation deserves one, with its
-   texts in the six languages (`pnpm i18n:check`).
-9. **Changeset.** `pnpm changeset`.
+8. **Changeset.** `pnpm changeset`.
 
 ## Adding a test file
 

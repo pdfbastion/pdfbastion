@@ -58,7 +58,6 @@ responsibility.
 
 Tools used only to build and test this repository are not part of the published packages. Among
 them, [qpdf](https://github.com/qpdf/qpdf) (Apache-2.0), through `@neslinesli93/qpdf-wasm` (ISC),
-checks the files our engine tests write, and Lighthouse (Apache-2.0) audits the website.
+checks the files our engine tests write.
 
-The website bundles a few more libraries (including an LGPL-3.0 HEIC decoder loaded as a separate
-file): they are listed in [apps/web/THIRD_PARTY_NOTICES.md](apps/web/THIRD_PARTY_NOTICES.md).
+The pdfbastion.com website lives in a separate repository, with its own third-party notices.

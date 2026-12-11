@@ -3,7 +3,7 @@
 @import 'fumadocs-ui/css/preset.css';
 
 /*
- * The PDF Bastion accent (the website's tokens: apps/web/app/globals.css). In light mode the
+ * The PDF Bastion accent (the same tokens as the pdfbastion.com website). In light mode the
  * darker shade keeps 4.5:1 on the tinted background of the active sidebar link (WCAG AA).
  */
 :root {
