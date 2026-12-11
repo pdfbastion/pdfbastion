@@ -1,16 +1,25 @@
 # @pdfbastion/cli
 
-The `pdfbastion` command: merge, split, rotate and inspect PDFs, and run recipes, on your own
+The `pdfbastion` command: merge, split, rotate, redact and inspect PDFs, and run recipes, on your own
 machine. Files are never uploaded anywhere.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
+## Install
+
 ```bash
-npx pdfbastion merge a.pdf b.pdf -o merged.pdf
-npx pdfbastion split big.pdf --every 10 -o parts/
-npx pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
-npx pdfbastion info report.pdf --json
-npx pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
+npm install --global @pdfbastion/cli
+```
+
+Then run `pdfbastion <command>`, or run it once without installing it:
+`npx @pdfbastion/cli <command>`.
+
+```bash
+pdfbastion merge a.pdf b.pdf -o merged.pdf
+pdfbastion split big.pdf --every 10 -o parts/
+pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
+pdfbastion info report.pdf --json
+pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 ```
 
 Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's options.
@@ -31,7 +40,7 @@ existing files, `-q, --quiet`, `--password` for an encrypted input. Use `-` as a
 stdin:
 
 ```bash
-cat scan.pdf | npx pdfbastion rotate - --degrees 90 -o - > upright.pdf
+cat scan.pdf | pdfbastion rotate - --degrees 90 -o - > upright.pdf
 ```
 
 Output files are written whole or not at all, and never replace an existing file without
@@ -56,6 +65,11 @@ import { main } from '@pdfbastion/cli';
 const exitCode = await main(['info', 'report.pdf', '--json']);
 ```
 
+## Documentation
+
+- [Command-line guide](https://docs.pdfbastion.com/docs/guides/cli)
+- [API reference](https://docs.pdfbastion.com/docs/api/cli)
+
 ## License
 
-MIT. Depends on [`@pdfbastion/core`](../core) (MIT) only.
+MIT. Depends on [`@pdfbastion/core`](../core) and the official plugins (MIT).

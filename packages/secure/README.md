@@ -5,6 +5,14 @@ file leaves the device.
 
 > Work in progress: not published yet. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
+## Install
+
+```bash
+npm install @pdfbastion/core @pdfbastion/secure
+```
+
+Or install [`pdfbastion`](../pdfbastion), which includes every plugin and registers them.
+
 ```ts
 import { pdf, use } from '@pdfbastion/core';
 import { securePlugin } from '@pdfbastion/secure';
@@ -124,6 +132,12 @@ Annotations and XObjects in a hidden layer are removed too. Layers shown by defa
 
 Objects left unused are dropped when the file is saved, so `sanitize()` cannot be saved
 incrementally.
+
+## Documentation
+
+- [Redact safely](https://docs.pdfbastion.com/docs/guides/redact)
+- [Security model](https://docs.pdfbastion.com/docs/security)
+- [API reference](https://docs.pdfbastion.com/docs/api/secure)
 
 ## License
 
