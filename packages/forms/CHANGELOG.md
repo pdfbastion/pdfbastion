@@ -1,0 +1,29 @@
+# @pdfbastion/forms
+
+## 0.1.0
+
+### Minor Changes
+
+- 8b4de98: Add `formsPlugin`, which implements `fillForm` (text, checkbox, radio, dropdown and list fields,
+  values checked against the field, appearances redrawn, XFA data removed with a warning),
+  `flattenForm` and `signVisual` (image or typed signature in an area, optional date under it and
+  initials on the other pages).
+- 1d35f02: Create the package structure: ESM + CJS builds with bundled type declarations, Node 20+ and evergreen browsers.
+
+### Patch Changes
+
+- Updated dependencies [2790143]
+- Updated dependencies [79f9ab1]
+- Updated dependencies [1f5954f]
+- Updated dependencies [9adb91e]
+- Updated dependencies [9009548]
+- Updated dependencies [c9ff5ce]
+- Updated dependencies [866fbe6]
+- Updated dependencies [3f9b5d5]
+- Updated dependencies [62456c8]
+- Updated dependencies [91875bd]
+- Updated dependencies [a51c8da]
+- Updated dependencies [2c0a043]
+- Updated dependencies [3d4524b]
+- Updated dependencies [1d35f02]
+  - @pdfbastion/core@0.1.0

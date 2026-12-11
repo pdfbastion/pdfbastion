@@ -1,0 +1,144 @@
+# @pdfbastion/secure
+
+PDF Bastion plugin: password protection, true redaction and sanitization of PDFs. Everything runs locally: no
+file leaves the device.
+
+> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+
+## Install
+
+```bash
+npm install @pdfbastion/core @pdfbastion/secure
+```
+
+Or install [`pdfbastion`](../pdfbastion), which includes every plugin and registers them.
+
+```ts
+import { pdf, use } from '@pdfbastion/core';
+import { securePlugin } from '@pdfbastion/secure';
+
+use(securePlugin); // the all-in-one `pdfbastion` package does it for you
+
+const clean = await pdf(file).sanitize().save();
+const redacted = await pdf(file)
+  .redact({ text: ['Jane Doe'], patterns: [/\d{2} \d{2} \d{2} \d{2} \d{2}/] })
+  .save();
+const locked = await pdf(file)
+  .protect({ userPassword: 'secret', permissions: { copy: false, print: 'low-resolution' } })
+  .save();
+const open = await pdf(locked, { password: 'secret' }).unlock().save();
+```
+
+## protect
+
+Encrypts with AES-256 (default) or AES-128 (`algorithm: 'aes-128'`); RC4 is never written.
+
+- `userPassword` is needed to open the file; without it anyone can open it, with the permissions.
+- `ownerPassword` lifts the permissions. When omitted, a random one is used: nobody can change
+  the permissions later. It must differ from the user password.
+- `permissions`: `print` (`true`, `false` or `'low-resolution'`), `copy`, `modify`, `annotate`,
+  `fillForms`, `assemble`, `accessibility`. A permission not given is allowed.
+- `protect()` must reach the saved PDF: it cannot be followed by a step on another engine
+  (`repair`), by `unlock()`, by a split, or end in images or text, and it cannot be saved
+  incrementally.
+
+Permissions are a request to readers, not a protection: a reader that ignores them can print or
+copy. Only the user password keeps the content secret.
+
+## unlock
+
+Removes the encryption, with a password only: the file must have been opened with one of its
+passwords (`pdf(file, { password })`). A file that opens without a password but restricts changes
+needs its owner password. There is no other way, by design.
+
+## redact
+
+True redaction: what is redacted is removed from the file, not covered.
+
+- `areas`: rectangles per page, in points from the top-left of the displayed page.
+- `text`: strings to find on every page, ignoring case, any run of white space matching any
+  other (as `search()`).
+- `patterns`: regular expressions, matched against the page text as written.
+- `detect`: personal data, see below.
+- `fill`: color of the boxes drawn over what was removed, default black. `overlayText`: text
+  drawn in each box (Latin-1, e.g. `'[REDACTED]'`).
+
+### Personal data (`detect`)
+
+| Detector        | Finds                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `email`         | Email addresses                                                                            |
+| `phone`         | `+CC` or `00CC` numbers of a valid length (E.164), French numbers `0X XX XX XX XX`         |
+| `iban`          | IBANs of the right length for their country, with a valid mod-97 key                       |
+| `credit-card`   | 13–19 digit card numbers with a known issuer prefix and a valid Luhn key                   |
+| `fr-nir`        | French social security numbers (Corsica 2A/2B included) with a valid key                   |
+| `fr-siret`      | SIRET numbers with a valid Luhn key (La Poste's rule included)                             |
+| `fr-siren`      | SIREN numbers with a valid Luhn key                                                        |
+| `date-of-birth` | A date right after a birth label in English, French, Spanish, German, Portuguese or Arabic |
+
+Spaces, dots and dashes inside numbers are allowed. A number with a wrong key is left alone, and
+so is a date without a birth label. Detection is a help, not a guarantee: check the result, or
+list the hits first with `openDocument(file).findPersonalData(detectors)`. A SIREN is a public
+company number: detect it only when it should go. Use `patterns` for anything else.
+
+On the pages (PDFium), inside each area and around each match:
+
+- text glyphs are removed from the content, form XObjects included; the rest of the line stays;
+- image pixels are painted with the fill color and the image is written back, so the pixels
+  under the box are gone; an image too large to decode (over 50 million pixels) is removed;
+- paths and shadings that overlap the box are removed whole, even where they reach outside it;
+- a filled box (and `overlayText`) is drawn over it.
+
+Then, outside the page content (pdf-lib):
+
+- annotations in an area, or whose text matches, are removed with their popups;
+- form fields whose value, default value or options match are removed with their widgets, and so
+  are fields with a widget in an area;
+- matches are cut out of every other string in the file: document information, bookmark titles,
+  alternate texts, page labels…, and out of the XMP metadata.
+
+A warning (`REDACTED_OUTSIDE_PAGES`) lists what was removed or cut there.
+
+Limits:
+
+- **Text inside images** (scans, screenshots) cannot be found: run OCR first or redact the area.
+  `redact` warns with `TEXT_IN_IMAGES` when it searched pages that hold images.
+- Text is found as PDFium extracts it: a word split by unusual spacing or drawn with a font
+  without a Unicode mapping may not match. Check the result with `toText()` or `search()`.
+- Attachments are not opened: remove them with `removeAttachments()` or `sanitize()` (a warning
+  says so).
+- Removed objects are dropped when the file is saved, so `redact()` cannot be saved
+  incrementally.
+
+## sanitize
+
+Removes what a document carries besides its visible content. Each part can be turned off:
+
+| Option          | Default | Removes                                                                                 |
+| --------------- | ------- | --------------------------------------------------------------------------------------- |
+| `metadata`      | on      | Document information (title, author…), XMP metadata everywhere, the modification date   |
+| `javascript`    | on      | Document, page, link and field scripts; XFA forms (their scripts)                       |
+| `embeddedFiles` | on      | Attachments, associated files, portfolios, file attachment and media annotations        |
+| `hiddenLayers`  | on      | Content of layers hidden in the default view, then every layer definition               |
+| `formActions`   | on      | Field actions (submit, reset, import…), automatic actions of the document and its pages |
+| `thumbnails`    | on      | Page thumbnails                                                                         |
+| `privateData`   | on      | Private application data (`/PieceInfo`, `/LastModified`)                                |
+| `links`         | off     | Link annotations                                                                        |
+
+Hidden layers are removed, never revealed: inside a hidden section, text, paths, images and
+XObjects are cut from the drawing instructions of the pages, form XObjects and annotation
+appearances, while the graphics state stays as it was, so the visible content does not move.
+Annotations and XObjects in a hidden layer are removed too. Layers shown by default stay visible.
+
+Objects left unused are dropped when the file is saved, so `sanitize()` cannot be saved
+incrementally.
+
+## Documentation
+
+- [Redact safely](https://docs.pdfbastion.com/docs/guides/redact)
+- [Security model](https://docs.pdfbastion.com/docs/security)
+- [API reference](https://docs.pdfbastion.com/docs/api/secure)
+
+## License
+
+MIT

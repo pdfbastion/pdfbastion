@@ -1,0 +1,302 @@
+/**
+ * Argument schemas of the operations implemented by `@pdfbastion/core` (recipe/JSON form).
+ */
+import * as z from 'zod/mini';
+
+import type { Anchor } from '../api/geometry.ts';
+import {
+  colorSchema,
+  inputRefSchema,
+  type JsonMargins,
+  type JsonPageSelection,
+  type JsonPageSize,
+  marginsSchema,
+  pageNumberSchema,
+  pageSelectionSchema,
+  pageSizeSchema,
+} from '../recipe/schema.ts';
+import {
+  anchorSchema,
+  angleSchema,
+  coordinateSchema,
+  type JsonPoint,
+  type JsonRect,
+  type JsonTextStyle,
+  lengthSchema,
+  marginSchema,
+  opacitySchema,
+  pointSchema,
+  rectShape,
+  textSchema,
+  textStyleShape,
+} from './content-schemas.ts';
+
+type Opt<T> = T | undefined;
+type Naming = { fileName?: Opt<string> };
+type Pages = { pages?: Opt<JsonPageSelection> };
+type Slots = { left?: Opt<string>; center?: Opt<string>; right?: Opt<string> };
+type NullableText = Opt<string | null>;
+
+/** Validated arguments of the core operations (recipe/JSON form). @internal */
+export interface CoreArgsMap {
+  fromImages: {
+    images: { $input: string }[];
+    pageSize?: Opt<JsonPageSize | 'image'>;
+    orientation?: Opt<'auto' | 'portrait' | 'landscape'>;
+    margin?: Opt<JsonMargins>;
+    fit?: Opt<'contain' | 'cover' | 'stretch'>;
+  };
+  merge: {
+    inputs: { $input: string }[];
+    at?: Opt<'start' | 'end' | { after: number }>;
+    bookmarks?: Opt<boolean>;
+  };
+  split:
+    | ({ ranges: JsonPageSelection[] } & Naming)
+    | ({ every: number } & Naming)
+    | ({ maxBytes: number } & Naming)
+    | ({ byBookmarks: { level?: Opt<number> } } & Naming);
+  extract: { pages: JsonPageSelection };
+  removePages: { pages: JsonPageSelection };
+  reorder: { order: number[] };
+  rotate: { pages?: Opt<JsonPageSelection>; degrees: 90 | 180 | 270 | -90 | -180 | -270 };
+  duplicate: { pages: JsonPageSelection; copies?: Opt<number> };
+  insertBlank: { after?: Opt<number>; count?: Opt<number>; size?: Opt<JsonPageSize> };
+  setMetadata: {
+    title?: NullableText;
+    author?: NullableText;
+    subject?: NullableText;
+    keywords?: Opt<string[] | null>;
+    creator?: NullableText;
+    producer?: NullableText;
+    creationDate?: NullableText;
+    modificationDate?: NullableText;
+  };
+  addText: JsonTextStyle &
+    Pages & {
+      text: string;
+      at: JsonPoint;
+      maxWidth?: Opt<number>;
+      lineHeight?: Opt<number>;
+      align?: Opt<'left' | 'center' | 'right'>;
+      rotate?: Opt<number>;
+    };
+  addImage: Pages & {
+    image: { $input: string };
+    at: JsonPoint & { width?: Opt<number>; height?: Opt<number> };
+    opacity?: Opt<number>;
+  };
+  addShape: Pages & {
+    shape:
+      | ({ type: 'rectangle' } & JsonRect)
+      | ({ type: 'ellipse' } & JsonRect)
+      | { type: 'line'; from: JsonPoint; to: JsonPoint };
+    stroke?: Opt<`#${string}`>;
+    strokeWidth?: Opt<number>;
+    fill?: Opt<`#${string}`>;
+    opacity?: Opt<number>;
+  };
+  watermark: (
+    ({ text: string } & JsonTextStyle) | { image: { $input: string }; width?: Opt<number> }
+  ) &
+    Pages & {
+      position?: Opt<Anchor>;
+      rotate?: Opt<number>;
+      opacity?: Opt<number>;
+      behind?: Opt<boolean>;
+    };
+  pageNumbers: JsonTextStyle &
+    Pages & {
+      format?: Opt<string>;
+      position?: Opt<Anchor>;
+      startAt?: Opt<number>;
+      margin?: Opt<number>;
+    };
+  headerFooter: JsonTextStyle &
+    Pages & {
+      header?: Opt<Slots>;
+      footer?: Opt<Slots>;
+      margin?: Opt<number>;
+    };
+  setBookmarks: { bookmarks: JsonBookmark[] };
+  addAttachment: {
+    file: { $input: string };
+    name: string;
+    description?: Opt<string>;
+    mimeType?: Opt<string>;
+  };
+  removeAttachments: { names?: Opt<string[]> };
+}
+
+/** A bookmark as it appears in recipes. @internal */
+export interface JsonBookmark {
+  title: string;
+  page: number;
+  children?: Opt<JsonBookmark[]>;
+}
+
+const bookmarkSchema: z.core.$ZodType<JsonBookmark> = z.strictObject({
+  title: z.string().check(z.maxLength(1000)),
+  page: pageNumberSchema,
+  get children() {
+    return z.optional(z.array(bookmarkSchema).check(z.maxLength(10_000)));
+  },
+});
+
+const fileName = { fileName: z.optional(z.string().check(z.minLength(1), z.maxLength(200))) };
+const isoDate = z
+  .string()
+  .check(z.refine((s) => !Number.isNaN(Date.parse(s)), { message: 'Expected an ISO 8601 date' }));
+const nullableText = z.optional(z.nullable(z.string()));
+
+const watermarkShape = {
+  pages: z.optional(pageSelectionSchema),
+  position: z.optional(anchorSchema),
+  rotate: z.optional(angleSchema),
+  behind: z.optional(z.boolean()),
+};
+
+const slotsSchema = z.strictObject({
+  left: z.optional(z.string()),
+  center: z.optional(z.string()),
+  right: z.optional(z.string()),
+});
+
+function hasText(slots: Slots | undefined): boolean {
+  return (
+    slots !== undefined && Object.values(slots).some((text) => text !== undefined && text !== '')
+  );
+}
+
+/** @internal */
+export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<CoreArgsMap[K]> } = {
+  fromImages: z.strictObject({
+    images: z.array(inputRefSchema).check(z.minLength(1), z.maxLength(5000)),
+    pageSize: z.optional(z.union([pageSizeSchema, z.literal('image')])),
+    orientation: z.optional(z.enum(['auto', 'portrait', 'landscape'])),
+    margin: z.optional(marginsSchema),
+    fit: z.optional(z.enum(['contain', 'cover', 'stretch'])),
+  }),
+  merge: z.strictObject({
+    inputs: z.array(inputRefSchema).check(z.minLength(1)),
+    at: z.optional(
+      z.union([z.literal('start'), z.literal('end'), z.strictObject({ after: z.int() })]),
+    ),
+    bookmarks: z.optional(z.boolean()),
+  }),
+  split: z.union([
+    z.strictObject({ ranges: z.array(pageSelectionSchema).check(z.minLength(1)), ...fileName }),
+    z.strictObject({ every: z.int().check(z.minimum(1)), ...fileName }),
+    z.strictObject({ maxBytes: z.int().check(z.minimum(1024)), ...fileName }),
+    z.strictObject({
+      byBookmarks: z.strictObject({
+        level: z.optional(z.int().check(z.minimum(1), z.maximum(10))),
+      }),
+      ...fileName,
+    }),
+  ]),
+  extract: z.strictObject({ pages: pageSelectionSchema }),
+  removePages: z.strictObject({ pages: pageSelectionSchema }),
+  reorder: z.strictObject({ order: z.array(pageNumberSchema).check(z.minLength(1)) }),
+  rotate: z.strictObject({
+    pages: z.optional(pageSelectionSchema),
+    degrees: z.literal([90, 180, 270, -90, -180, -270]),
+  }),
+  duplicate: z.strictObject({
+    pages: pageSelectionSchema,
+    copies: z.optional(z.int().check(z.minimum(1), z.maximum(100))),
+  }),
+  insertBlank: z.strictObject({
+    after: z.optional(z.int()),
+    count: z.optional(z.int().check(z.minimum(1), z.maximum(1000))),
+    size: z.optional(pageSizeSchema),
+  }),
+  setMetadata: z.strictObject({
+    title: nullableText,
+    author: nullableText,
+    subject: nullableText,
+    keywords: z.optional(z.nullable(z.array(z.string()))),
+    creator: nullableText,
+    producer: nullableText,
+    creationDate: z.optional(z.nullable(isoDate)),
+    modificationDate: z.optional(z.nullable(isoDate)),
+  }),
+  addText: z.strictObject({
+    text: textSchema,
+    pages: z.optional(pageSelectionSchema),
+    at: pointSchema,
+    maxWidth: z.optional(lengthSchema),
+    lineHeight: z.optional(z.number().check(z.positive(), z.lte(10))),
+    align: z.optional(z.enum(['left', 'center', 'right'])),
+    rotate: z.optional(angleSchema),
+    ...textStyleShape,
+  }),
+  addImage: z.strictObject({
+    image: inputRefSchema,
+    pages: z.optional(pageSelectionSchema),
+    at: z.strictObject({
+      x: coordinateSchema,
+      y: coordinateSchema,
+      width: z.optional(lengthSchema),
+      height: z.optional(lengthSchema),
+    }),
+    opacity: z.optional(opacitySchema),
+  }),
+  addShape: z.strictObject({
+    shape: z.union([
+      z.strictObject({ type: z.literal('rectangle'), ...rectShape }),
+      z.strictObject({ type: z.literal('ellipse'), ...rectShape }),
+      z.strictObject({ type: z.literal('line'), from: pointSchema, to: pointSchema }),
+    ]),
+    pages: z.optional(pageSelectionSchema),
+    stroke: z.optional(colorSchema),
+    strokeWidth: z.optional(z.number().check(z.gte(0), z.lte(1000))),
+    fill: z.optional(colorSchema),
+    opacity: z.optional(opacitySchema),
+  }),
+  watermark: z.union([
+    z.strictObject({ text: textSchema, ...textStyleShape, ...watermarkShape }),
+    z.strictObject({
+      image: inputRefSchema,
+      width: z.optional(lengthSchema),
+      ...watermarkShape,
+      opacity: z.optional(opacitySchema),
+    }),
+  ]),
+  pageNumbers: z.strictObject({
+    pages: z.optional(pageSelectionSchema),
+    format: z.optional(textSchema),
+    position: z.optional(anchorSchema),
+    startAt: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
+    margin: z.optional(marginSchema),
+    ...textStyleShape,
+  }),
+  headerFooter: z
+    .strictObject({
+      pages: z.optional(pageSelectionSchema),
+      header: z.optional(slotsSchema),
+      footer: z.optional(slotsSchema),
+      margin: z.optional(marginSchema),
+      ...textStyleShape,
+    })
+    .check(
+      z.refine((args) => hasText(args.header) || hasText(args.footer), {
+        message: 'Give a header or a footer text',
+      }),
+    ),
+  setBookmarks: z.strictObject({ bookmarks: z.array(bookmarkSchema).check(z.maxLength(10_000)) }),
+  addAttachment: z.strictObject({
+    file: inputRefSchema,
+    name: z.string().check(z.minLength(1), z.maxLength(255)),
+    description: z.optional(z.string().check(z.maxLength(1000))),
+    mimeType: z.optional(z.string().check(z.regex(/^[\w.+-]+\/[\w.+-]+$/))),
+  }),
+  removeAttachments: z.strictObject({
+    names: z.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1))),
+  }),
+};
+
+/** @internal */
+export type CoreOp = keyof CoreArgsMap;
+/** @internal */
+export type CoreArgs<K extends CoreOp> = CoreArgsMap[K];

@@ -1,0 +1,89 @@
+---
+title: Pipeline
+description: Lazy, immutable chains of steps, run by a terminal method.
+---
+
+Every job starts with `pdf(input)`, or `fromImages(images)` to build a PDF from pictures. Each
+method you chain adds a step and returns a **new** pipeline; nothing is read or computed until a
+terminal method runs.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const scan: Blob;
+
+const base = pdf(scan).rotate({ pages: 'even', degrees: 180 });
+
+// Two results from the same steps: a pipeline can be reused and branched.
+const small = await base.compress({ level: 'strong' }).save();
+const preview = await base.toImages({ pages: 'first', dpi: 72 });
+```
+
+A pipeline is not a promise: `await pdf(file)` is a type error. Call a terminal method.
+
+## Terminal methods
+
+| Method               | Result                                                    |
+| -------------------- | --------------------------------------------------------- |
+| `save()`             | the PDF, as a `Uint8Array`                                |
+| `split(…).saveAll()` | several PDFs, as `{ name, bytes, mimeType }` files        |
+| `toImages()`         | one PNG, JPEG or WebP image per page                      |
+| `toText()`           | the text, pages separated by `\f`; or runs with positions |
+| `extractImages()`    | the images drawn on the pages                             |
+| `info()`             | page sizes, metadata, encryption, forms, fonts…           |
+
+## Progress, cancel and warnings
+
+Every terminal method takes the same run options:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+const controller = new AbortController();
+
+const bytes = await pdf(file)
+  .compress()
+  .save({
+    signal: controller.signal,
+    onProgress: ({ percent }) => console.log(`${percent} %`),
+    onWarning: (warning) => console.warn(warning.code, warning.message),
+  });
+```
+
+Aborting rejects with an `ABORTED` error and frees the worker. Warnings report what was done
+differently from what you asked without failing the run, such as an annotation that could not be
+flattened.
+
+## Saving
+
+`save()` rewrites the whole file. `save({ incremental: true })` appends the changes instead, which
+keeps existing digital signatures valid. `save({ deterministic: true })` gives byte-identical
+output for identical input. Document JavaScript is removed on save unless you pass
+`keepJavaScript: true`.
+
+## Encrypted files
+
+Open them with their password: `pdf(file, { password })`. Reading (`info()`, `toText()`,
+`toImages()`) works as is. To write the file, say what happens to the encryption: `unlock()`
+removes it, `protect()` sets a new one. Otherwise the run fails with `INVALID_ARGUMENT`, so an
+encrypted file is never saved unprotected by accident.
+
+## Errors
+
+The library throws or rejects only with `PdfBastionError`, which has a stable `code`
+(`PASSWORD_REQUIRED`, `WRONG_PASSWORD`, `CORRUPT_FILE`, `PAGE_OUT_OF_RANGE`, `LIMIT_EXCEEDED`,
+`ABORTED`…). `ERROR_CODES` lists them all.
+
+```ts
+import { isPdfBastionError, pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+try {
+  await pdf(file).info();
+} catch (error) {
+  if (isPdfBastionError(error, 'WRONG_PASSWORD')) console.log('Try again');
+  else throw error;
+}
+```

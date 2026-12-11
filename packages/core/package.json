@@ -1,0 +1,105 @@
+{
+  "name": "@pdfbastion/core",
+  "version": "0.1.0",
+  "description": "Core of PDF Bastion: pipeline, recipes, planner, workers, errors and page, render and create operations.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "pipeline",
+    "merge",
+    "split",
+    "render"
+  ],
+  "homepage": "https://github.com/pdfbastion/pdfbastion#readme",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./internal": {
+      "import": {
+        "types": "./dist/internal.d.ts",
+        "default": "./dist/internal.js"
+      },
+      "require": {
+        "types": "./dist/internal.d.cts",
+        "default": "./dist/internal.cjs"
+      }
+    },
+    "./internal/pdf-lib": {
+      "import": {
+        "types": "./dist/internal-pdf-lib.d.ts",
+        "default": "./dist/internal-pdf-lib.js"
+      },
+      "require": {
+        "types": "./dist/internal-pdf-lib.d.cts",
+        "default": "./dist/internal-pdf-lib.cjs"
+      }
+    },
+    "./internal/pdfium": {
+      "import": {
+        "types": "./dist/internal-pdfium.d.ts",
+        "default": "./dist/internal-pdfium.js"
+      },
+      "require": {
+        "types": "./dist/internal-pdfium.d.cts",
+        "default": "./dist/internal-pdfium.cjs"
+      }
+    },
+    "./internal/worker": {
+      "import": {
+        "types": "./dist/internal-worker.d.ts",
+        "default": "./dist/internal-worker.js"
+      },
+      "require": {
+        "types": "./dist/internal-worker.d.cts",
+        "default": "./dist/internal-worker.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@cantoo/fontkit": "2.0.12",
+    "@cantoo/pdf-lib": "~2.11.1",
+    "@embedpdf/pdfium": "2.15.1",
+    "@jsquash/jpeg": "1.6.0",
+    "@jsquash/png": "3.1.1",
+    "@jsquash/webp": "1.5.0",
+    "html-entities": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
+  }
+}

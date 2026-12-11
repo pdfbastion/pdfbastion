@@ -1,0 +1,101 @@
+/**
+ * `fromImages`: one page per image. JPEG and PNG are embedded as they are (JPEG bytes are not
+ * re-encoded); WebP is decoded and embedded losslessly as PNG.
+ */
+import {
+  clip,
+  concatTransformationMatrix,
+  drawObject,
+  endPath,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
+} from '@cantoo/pdf-lib';
+
+import type { OperationContext } from '../../api/plugin.ts';
+import { PdfBastionError } from '../../errors.ts';
+import type { CoreArgs } from '../../operations/core-schemas.ts';
+import type { JsonMargins } from '../../recipe/schema.ts';
+import { pageSizePoints } from '../page-sizes.ts';
+import type { PdfLibDocument } from './document.ts';
+import { embedImage, orientationMatrix, POINTS_PER_PIXEL } from './images.ts';
+
+type Args = CoreArgs<'fromImages'>;
+
+function margins(margin: JsonMargins | undefined): {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+} {
+  if (margin === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
+  if (typeof margin === 'number')
+    return { top: margin, right: margin, bottom: margin, left: margin };
+  return {
+    top: margin.top ?? 0,
+    right: margin.right ?? 0,
+    bottom: margin.bottom ?? 0,
+    left: margin.left ?? 0,
+  };
+}
+
+/** @internal */
+export async function fromImages(ctx: OperationContext<PdfLibDocument>, args: Args): Promise<void> {
+  const pdf = ctx.doc.pdf;
+  const margin = margins(args.margin);
+  for (const [index, ref] of args.images.entries()) {
+    if (ctx.signal.aborted) return;
+    const { image, orientation, width, height } = await embedImage(pdf, await ctx.readInput(ref), {
+      label: `Image ${index + 1}`,
+      details: { image: index + 1 },
+    });
+
+    let pageWidth: number;
+    let pageHeight: number;
+    if (args.pageSize === undefined || args.pageSize === 'image') {
+      pageWidth = width * POINTS_PER_PIXEL + margin.left + margin.right;
+      pageHeight = height * POINTS_PER_PIXEL + margin.top + margin.bottom;
+    } else {
+      [pageWidth, pageHeight] = pageSizePoints(args.pageSize);
+      const landscape =
+        args.orientation === 'landscape' ||
+        ((args.orientation ?? 'auto') === 'auto' && width > height);
+      if (landscape !== pageWidth > pageHeight && pageWidth !== pageHeight) {
+        [pageWidth, pageHeight] = [pageHeight, pageWidth];
+      }
+    }
+    const boxWidth = pageWidth - margin.left - margin.right;
+    const boxHeight = pageHeight - margin.top - margin.bottom;
+    if (boxWidth <= 0 || boxHeight <= 0) {
+      throw new PdfBastionError('INVALID_ARGUMENT', 'The margins leave no room for the image.', {
+        details: { pageWidth, pageHeight, margin },
+      });
+    }
+
+    const fit = args.fit ?? 'contain';
+    let drawWidth = boxWidth;
+    let drawHeight = boxHeight;
+    if (fit !== 'stretch') {
+      const scale =
+        fit === 'contain'
+          ? Math.min(boxWidth / width, boxHeight / height)
+          : Math.max(boxWidth / width, boxHeight / height);
+      drawWidth = width * scale;
+      drawHeight = height * scale;
+    }
+    const x = margin.left + (boxWidth - drawWidth) / 2;
+    const y = margin.bottom + (boxHeight - drawHeight) / 2;
+
+    const page = pdf.addPage([pageWidth, pageHeight]);
+    const name = page.node.newXObject('Image', image.ref);
+    page.pushOperators(
+      pushGraphicsState(),
+      ...(fit === 'cover'
+        ? [rectangle(margin.left, margin.bottom, boxWidth, boxHeight), clip(), endPath()]
+        : []),
+      concatTransformationMatrix(...orientationMatrix(orientation, x, y, drawWidth, drawHeight)),
+      drawObject(name),
+      popGraphicsState(),
+    );
+  }
+}

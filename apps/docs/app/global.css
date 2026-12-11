@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/*
+ * The PDF Bastion accent (the same tokens as the pdfbastion.com website). In light mode the
+ * darker shade keeps 4.5:1 on the tinted background of the active sidebar link (WCAG AA).
+ */
+:root {
+  --color-fd-primary: #155e75;
+  --color-fd-primary-foreground: #ffffff;
+  /*
+   * Code blocks on white: the light highlighting theme (github-light) is made for a white
+   * background, and its red keywords fall under 4.5:1 on the default grey card.
+   */
+  --color-fd-card: #ffffff;
+}
+.dark {
+  --color-fd-primary: #67e8f9;
+  --color-fd-primary-foreground: #083344;
+  --color-fd-card: hsl(0, 0%, 9.8%);
+}

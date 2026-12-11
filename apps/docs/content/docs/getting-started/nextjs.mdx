@@ -1,0 +1,38 @@
+---
+title: Next.js
+description: Run pipelines in client components; works with Turbopack, webpack and static export.
+---
+
+The library runs where the files are: in the browser. In the App Router, call it from a client
+component. Next.js needs no configuration, with Turbopack or webpack, and `output: 'export'`
+works too.
+
+```tsx title="app/merge-button.tsx"
+'use client';
+
+import { pdf } from 'pdfbastion';
+import { useState } from 'react';
+
+export function MergeButton({ files }: { readonly files: readonly File[] }) {
+  const [busy, setBusy] = useState(false);
+
+  async function merge() {
+    const [first, ...rest] = files;
+    if (first === undefined) return;
+    setBusy(true);
+    try {
+      const bytes = await pdf(first).merge(rest).save();
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      window.open(url);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" onClick={() => void merge()} disabled={busy || files.length < 2}>
+      Merge
+    </button>
+  );
+}
+```

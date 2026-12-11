@@ -1,0 +1,43 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "docs.pdfbastion.com: documentation, API reference and recipe playground.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/api.ts && node scripts/changelog.ts && next dev --port 3001",
+    "build": "node scripts/api.ts && node scripts/changelog.ts && next build",
+    "start": "node scripts/serve.ts",
+    "api": "node scripts/api.ts",
+    "samples:check": "node scripts/check-samples.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "fumadocs-core": "16.20.1",
+    "fumadocs-mdx": "16.0.1",
+    "fumadocs-ui": "16.20.1",
+    "lucide-react": "1.89.0",
+    "next": "16.5.1",
+    "pdfbastion": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@pdfbastion/core": "workspace:*",
+    "@pdfbastion/secure": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/mdx": "2.0.14",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

@@ -1,0 +1,31 @@
+# @pdfbastion/annotate
+
+## 0.1.0
+
+### Minor Changes
+
+- 9978bd6: Add `annotatePlugin`, which implements `addAnnotation` (highlight, underline, strikeout, note,
+  freeText, ink and stamp, with appearances drawn by the library), `removeAnnotations` (by page,
+  type or id; form fields kept, popups removed with their annotation) and `flattenAnnotations`
+  (appearances drawn into the pages; form fields and links kept).
+- 1d35f02: Create the package structure: ESM + CJS builds with bundled type declarations, Node 20+ and evergreen browsers.
+
+### Patch Changes
+
+- 5068ee6: List annotations with the helpers now shared with `openDocument()` in `@pdfbastion/core`: same
+  type names and ids.
+- Updated dependencies [2790143]
+- Updated dependencies [79f9ab1]
+- Updated dependencies [1f5954f]
+- Updated dependencies [9adb91e]
+- Updated dependencies [9009548]
+- Updated dependencies [c9ff5ce]
+- Updated dependencies [866fbe6]
+- Updated dependencies [3f9b5d5]
+- Updated dependencies [62456c8]
+- Updated dependencies [91875bd]
+- Updated dependencies [a51c8da]
+- Updated dependencies [2c0a043]
+- Updated dependencies [3d4524b]
+- Updated dependencies [1d35f02]
+  - @pdfbastion/core@0.1.0

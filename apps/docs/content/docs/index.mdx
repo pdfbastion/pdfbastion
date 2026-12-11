@@ -1,0 +1,60 @@
+---
+title: Getting started
+description: Install pdfbastion and run your first pipeline, in the browser or in Node.js.
+---
+
+pdfbastion is a TypeScript library that edits PDF files where your code runs: in the browser or in
+Node.js. It never uploads a file and makes no network request, so it suits documents you would
+rather not send to a server.
+
+<Callout title="Early release">
+  The packages are on npm at 0.1.x, the first releases. Until 1.0, a minor version may change the
+  API: the [changelog](/docs/changelog) lists every change.
+</Callout>
+
+## Install
+
+```bash
+npm install pdfbastion
+```
+
+The `pdfbastion` package holds everything: the core (pages, content, rendering, text) and the
+forms, annotate, secure and optimize plugins, already registered. You can also install
+[the packages one by one](./concepts/engines.mdx#packages).
+
+## Your first pipeline
+
+Start a pipeline with `pdf()`, add steps, then call a terminal method such as `save()`:
+
+```ts title="merge.ts"
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const annex: Blob;
+
+const bytes = await pdf(contract).merge([annex]).pageNumbers({ format: '{page} / {total}' }).save();
+```
+
+Nothing is read until `save()`. The work happens in a worker, so the page stays responsive. The
+result is a `Uint8Array` you can download, write to disk or open again.
+
+## Next
+
+<Cards>
+  <Card
+    title="Browser"
+    href="/docs/getting-started/browser"
+    description="File inputs, downloads, workers."
+  />
+  <Card
+    title="Node.js"
+    href="/docs/getting-started/node"
+    description="Paths, scripts and the CLI."
+  />
+  <Card title="Vite" href="/docs/getting-started/vite" description="The two settings Vite needs." />
+  <Card
+    title="Next.js"
+    href="/docs/getting-started/nextjs"
+    description="Client components, static export."
+  />
+</Cards>

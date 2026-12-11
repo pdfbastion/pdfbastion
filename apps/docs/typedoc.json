@@ -1,0 +1,29 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "../../packages/core/src/index.ts",
+    "../../packages/forms/src/index.ts",
+    "../../packages/annotate/src/index.ts",
+    "../../packages/secure/src/index.ts",
+    "../../packages/optimize/src/index.ts",
+    "../../packages/cli/src/index.ts"
+  ],
+  "tsconfig": "./tsconfig.typedoc.json",
+  "plugin": ["typedoc-plugin-markdown"],
+  "out": "content/docs/api",
+  "router": "module",
+  "fileExtension": ".mdx",
+  "entryFileName": "index",
+  "hidePageHeader": true,
+  "hideBreadcrumbs": true,
+  "sanitizeComments": true,
+  "useCodeBlocks": true,
+  "parametersFormat": "table",
+  "interfacePropertiesFormat": "table",
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "readme": "none",
+  "githubPages": false,
+  "disableSources": true,
+  "cleanOutputDir": true
+}

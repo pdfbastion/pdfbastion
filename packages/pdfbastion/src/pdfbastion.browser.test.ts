@@ -1,0 +1,37 @@
+/**
+ * The `pdfbastion` package in real browsers, against the built package: plugin operations run in
+ * its own pool worker, which bundlers start from `new URL('./worker.js', import.meta.url)`.
+ */
+import { describe, expect, it } from 'vitest';
+
+import type * as InternalPdfLib from '@pdfbastion/core/internal/pdf-lib';
+import type * as InternalWorker from '@pdfbastion/core/internal/worker';
+import type * as All from './index.ts';
+
+const dist = (path: string): string => new URL(path, import.meta.url).href;
+
+describe('pdfbastion in the browser', () => {
+  it('runs core and plugin operations together in its worker', async () => {
+    const all = (await import(/* @vite-ignore */ dist('../dist/index.js'))) as typeof All;
+    const kit = (await import(
+      /* @vite-ignore */ dist('../../core/dist/internal-pdf-lib.js')
+    )) as typeof InternalPdfLib;
+    const pool = (await import(
+      /* @vite-ignore */ dist('../../core/dist/internal-worker.js')
+    )) as typeof InternalWorker;
+    const data = new Uint8ClampedArray(64 * 48 * 4).fill(230);
+    const jpeg = await kit.encodeJpeg({ data, width: 64, height: 48 }, 90, false);
+    const blank = await all.fromImages([jpeg], { pageSize: 'A5' }).save();
+
+    const out = await all
+      .pdf(blank)
+      .addText({ text: 'Mail jane@example.com', at: { x: 20, y: 20 }, size: 12 })
+      .addAnnotation({ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' })
+      .redact({ detect: ['email'] })
+      .save();
+    expect((await pool.workerPoolStats())?.workers).toBeGreaterThan(0);
+    const text = await all.pdf(out).toText();
+    expect(text).toContain('Mail');
+    expect(text).not.toContain('jane@example.com');
+  });
+});

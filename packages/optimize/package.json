@@ -1,0 +1,57 @@
+{
+  "name": "@pdfbastion/optimize",
+  "version": "0.1.0",
+  "description": "PDF Bastion plugin: compress PDFs (image re-encoding and downsampling, unused objects).",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "compress",
+    "optimize"
+  ],
+  "homepage": "https://github.com/pdfbastion/pdfbastion#readme",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/optimize"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "~2.11.1",
+    "@pdfbastion/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
+  }
+}

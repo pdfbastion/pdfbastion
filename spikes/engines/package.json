@@ -1,0 +1,17 @@
+{
+  "name": "@pdfbastion/engine-spikes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Executable spikes proving engine capabilities (roadmap step 3). Never published.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "@embedpdf/pdfium": "2.15.1",
+    "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@types/emscripten": "1.41.6"
+  }
+}

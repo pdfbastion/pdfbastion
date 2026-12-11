@@ -1,0 +1,64 @@
+---
+title: Command line
+description: The pdfbastion command for merging, splitting, rotating, redacting, inspecting and running recipes.
+---
+
+```bash
+npm install --global @pdfbastion/cli
+pdfbastion --help
+```
+
+Every command reads and writes local files only. `-o -` writes to standard output, and an input
+named `-` is read from standard input. Existing files are kept unless you pass `--force`.
+
+## Commands
+
+```bash
+# Merge in the order given (form fields and bookmarks are kept).
+pdfbastion merge a.pdf b.pdf c.pdf -o merged.pdf
+
+# Split: --every, --ranges (repeatable), --max-bytes or --by-bookmarks.
+pdfbastion split big.pdf --every 10 -o parts/
+pdfbastion split big.pdf --ranges 1-3 --ranges 4-last --name 'part-{from}-{to}' -o parts/
+
+# Rotate some pages.
+pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
+
+# Redact text, patterns, personal data and areas (page:x,y,width,height in points).
+pdfbastion redact contract.pdf --detect email,iban,phone --text 'Jane Doe' \
+  --area 1:72,90,200,40 --overlay '[REDACTED]' -o clean.pdf
+
+# Inspect: pages, metadata, encryption, forms.
+pdfbastion info report.pdf --json
+```
+
+Encrypted inputs take `--password`.
+
+## Recipes
+
+Anything the library can do runs from the command line as a [recipe](../concepts/recipes.mdx):
+build it once with `toRecipe()` or in the [playground](/playground), save it as JSON, then give
+each input its file:
+
+```bash
+pdfbastion run recipe.json --input contract=in.pdf --input annex=annex.pdf -o out.pdf
+pdfbastion run recipe.json --input contract=in.pdf --secret contract.password=… -o out.pdf
+```
+
+Where the output goes depends on the recipe: one file for `pdf`, a directory for `pdfs` and
+`images`, standard output (or `-o`) for `text` and `info`.
+
+<Callout type="warn">
+  Passwords given on the command line can be seen by other users of the machine (process list, shell
+  history).
+</Callout>
+
+## Exit codes
+
+| Code | Meaning                                        |
+| ---- | ---------------------------------------------- |
+| 0    | success                                        |
+| 1    | the command failed (bad file, wrong password…) |
+| 2    | wrong usage (unknown option, missing file)     |
+
+The command is also a module: `import { main, EXIT_CODES } from '@pdfbastion/cli'`.

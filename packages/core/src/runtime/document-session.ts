@@ -1,0 +1,259 @@
+/**
+ * An open document (`openDocument()`), where it lives: in its own worker, or on the calling
+ * thread when workers are off. PDFium renders pages and reads text; pdf-lib, opened on first
+ * need, reads the info, form, annotations, attachments and bookmarks.
+ */
+import * as z from 'zod/mini';
+
+import type {
+  Annotation,
+  Bookmark,
+  FormField,
+  PersonalDataHit,
+  SearchHit,
+} from '../api/document.ts';
+import type { FormValues, PiiDetector } from '../api/operations.ts';
+import type { PageNumber } from '../api/pages.ts';
+import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from '../api/results.ts';
+import { getConfig } from '../config.ts';
+import type { PdfLibDocument } from '../engines/pdf-lib/document.ts';
+import { pageInfo, pdfiumAdapter, type PdfiumDocument } from '../engines/pdfium/adapter.ts';
+import { PdfBastionError } from '../errors.ts';
+import { imagesOutputOptions } from './execute.ts';
+import { pageIndex, resolvePages, type SelectionLike } from './pages.ts';
+import type { ImagesOptions } from './render.ts';
+
+/** A call on an open document; every field is structured-cloneable. @internal */
+export type DocumentRequest =
+  | { readonly method: 'info' }
+  | { readonly method: 'page'; readonly page: PageNumber }
+  | {
+      readonly method: 'render';
+      readonly page: PageNumber;
+      readonly options: Omit<ImagesOptions, 'pages'>;
+    }
+  | { readonly method: 'text'; readonly page: PageNumber; readonly withPositions: boolean }
+  | {
+      readonly method: 'search';
+      readonly query: string | RegExp;
+      readonly pages: SelectionLike | undefined;
+    }
+  | {
+      readonly method: 'findPersonalData';
+      readonly detectors: readonly PiiDetector[];
+      readonly pages: SelectionLike | undefined;
+    }
+  | { readonly method: 'formFields' }
+  | { readonly method: 'formValues' }
+  | { readonly method: 'annotations'; readonly page: PageNumber | undefined }
+  | { readonly method: 'attachments' }
+  | { readonly method: 'attachment'; readonly name: string }
+  | { readonly method: 'bookmarks' };
+
+/** The answer to each request. @internal */
+export interface DocumentAnswers {
+  info: DocumentInfo;
+  page: PageInfo;
+  render: RenderedPage;
+  text: string | TextRun[];
+  search: SearchHit[];
+  findPersonalData: PersonalDataHit[];
+  formFields: FormField[];
+  formValues: FormValues;
+  annotations: Annotation[];
+  attachments: { name: string; size: number }[];
+  attachment: OutputFile;
+  bookmarks: Bookmark[];
+}
+
+/** @internal */
+export type DocumentAnswer = DocumentAnswers[keyof DocumentAnswers];
+
+function renderOptions(value: unknown): Omit<ImagesOptions, 'pages'> {
+  const result = z.safeParse(imagesOutputOptions, value);
+  if (!result.success || result.data.pages !== undefined) {
+    throw new PdfBastionError(
+      'INVALID_ARGUMENT',
+      result.success
+        ? 'render() draws its own page: pass no pages.'
+        : `Invalid render options: ${z.prettifyError(result.error)}`,
+    );
+  }
+  if (result.data.background === 'transparent' && result.data.format === 'jpeg') {
+    throw new PdfBastionError(
+      'INVALID_ARGUMENT',
+      'JPEG has no transparency: use PNG or WebP for a transparent background.',
+    );
+  }
+  return result.data;
+}
+
+/** @internal */
+export class DocumentSession {
+  readonly #bytes: Uint8Array;
+  readonly #password: string | undefined;
+  readonly #pdfium: PdfiumDocument;
+  #pdfLib: Promise<PdfLibDocument> | undefined;
+  readonly pageCount: number;
+
+  private constructor(bytes: Uint8Array, password: string | undefined, doc: PdfiumDocument) {
+    this.#bytes = bytes;
+    this.#password = password;
+    this.#pdfium = doc;
+    this.pageCount = pdfiumAdapter.pageCount(doc);
+  }
+
+  /** Open with PDFium; throws `LIMIT_EXCEEDED` above `limits.maxPages`. */
+  static async open(bytes: Uint8Array, password: string | undefined): Promise<DocumentSession> {
+    const doc = await pdfiumAdapter.open(bytes, password === undefined ? {} : { password });
+    const session = new DocumentSession(bytes, password, doc);
+    const max = getConfig().limits.maxPages;
+    if (session.pageCount > max) {
+      session.close();
+      throw new PdfBastionError(
+        'LIMIT_EXCEEDED',
+        `Document has ${session.pageCount} pages, above limits.maxPages (${max}).`,
+        { details: { limit: 'maxPages', pages: session.pageCount, max } },
+      );
+    }
+    return session;
+  }
+
+  #lib(): Promise<PdfLibDocument> {
+    this.#pdfLib ??= import('../engines/pdf-lib/adapter.ts').then(({ pdfLibAdapter }) =>
+      pdfLibAdapter.open(
+        this.#bytes,
+        this.#password === undefined ? {} : { password: this.#password },
+      ),
+    );
+    return this.#pdfLib;
+  }
+
+  #index(page: PageNumber): number {
+    return pageIndex(page, this.pageCount);
+  }
+
+  /** Answer one request. `check` throws when the caller gave up (abort, timeout). */
+  async call(request: DocumentRequest, check: () => void): Promise<DocumentAnswer> {
+    switch (request.method) {
+      case 'page':
+        return pageInfo(this.#pdfium, this.#index(request.page));
+      case 'render': {
+        const options = renderOptions(request.options);
+        const { renderImages } = await import('./render.ts');
+        const [image] = await renderImages(
+          pdfiumAdapter,
+          this.#pdfium,
+          { ...options, pages: [this.#index(request.page) + 1] },
+          check,
+        );
+        if (!image) throw new PdfBastionError('INTERNAL', 'The page was not rendered.');
+        return image;
+      }
+      case 'text': {
+        const { extractText } = await import('./text.ts');
+        return extractText(
+          pdfiumAdapter,
+          this.#pdfium,
+          { pages: [this.#index(request.page) + 1], withPositions: request.withPositions },
+          check,
+        );
+      }
+      case 'search': {
+        if (
+          !(request.query instanceof RegExp) &&
+          (typeof request.query !== 'string' || request.query.trim() === '')
+        ) {
+          throw new PdfBastionError('INVALID_ARGUMENT', 'Search for a non-empty text or a RegExp.');
+        }
+        const { searchPage } = await import('../engines/pdfium/text.ts');
+        const hits: SearchHit[] = [];
+        const indexes = [...new Set(resolvePages(request.pages ?? 'all', this.pageCount))].sort(
+          (a, b) => a - b,
+        );
+        for (const index of indexes) {
+          check();
+          hits.push(...searchPage(this.#pdfium, index, index + 1, request.query));
+        }
+        return hits;
+      }
+      case 'findPersonalData': {
+        const [{ findOnPage }, { findPii, PII_DETECTORS }] = await Promise.all([
+          import('../engines/pdfium/text.ts'),
+          import('./pii.ts'),
+        ]);
+        // From another thread: check what arrived.
+        const given: readonly unknown[] = Array.isArray(request.detectors) ? request.detectors : [];
+        const known = (value: unknown): value is PiiDetector =>
+          PII_DETECTORS.includes(value as PiiDetector);
+        const unknown = given.find((value) => !known(value));
+        const detectors = given.filter(known);
+        if (detectors.length === 0 || unknown !== undefined) {
+          throw new PdfBastionError(
+            'INVALID_ARGUMENT',
+            `Give detectors among ${PII_DETECTORS.join(', ')}${unknown === undefined ? '' : ` (not ${JSON.stringify(unknown)})`}.`,
+          );
+        }
+        const hits: PersonalDataHit[] = [];
+        const indexes = [...new Set(resolvePages(request.pages ?? 'all', this.pageCount))].sort(
+          (a, b) => a - b,
+        );
+        for (const index of indexes) {
+          check();
+          for (const { detector, text, boxes } of findOnPage(this.#pdfium, index, (pageText) =>
+            findPii(pageText, detectors),
+          )) {
+            hits.push({ page: index + 1, detector, text, boxes });
+          }
+        }
+        return hits;
+      }
+      case 'info': {
+        const [{ pdfLibAdapter }, doc] = await Promise.all([
+          import('../engines/pdf-lib/adapter.ts'),
+          this.#lib(),
+        ]);
+        return pdfLibAdapter.info(doc, this.#bytes);
+      }
+      default:
+        return this.#read(request, await this.#lib());
+    }
+  }
+
+  async #read(
+    request: Extract<
+      DocumentRequest,
+      {
+        method:
+          'formFields' | 'formValues' | 'annotations' | 'attachments' | 'attachment' | 'bookmarks';
+      }
+    >,
+    doc: PdfLibDocument,
+  ): Promise<DocumentAnswer> {
+    const reads = await import('../engines/pdf-lib/reads.ts');
+    switch (request.method) {
+      case 'formFields':
+        return reads.formFields(doc.pdf);
+      case 'formValues':
+        return reads.formValues(doc.pdf);
+      case 'annotations': {
+        const indexes =
+          request.page === undefined
+            ? Array.from({ length: this.pageCount }, (_, i) => i)
+            : [this.#index(request.page)];
+        return reads.listAnnotations(doc.pdf, indexes);
+      }
+      case 'attachments':
+        return reads.listAttachments(doc.pdf);
+      case 'attachment':
+        return reads.getAttachment(doc.pdf, request.name);
+      case 'bookmarks':
+        return reads.bookmarkTree(doc.pdf);
+    }
+  }
+
+  /** Free PDFium's memory. pdf-lib's is garbage collected. Idempotent. */
+  close(): void {
+    void pdfiumAdapter.close(this.#pdfium);
+  }
+}

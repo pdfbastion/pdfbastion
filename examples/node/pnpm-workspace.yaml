@@ -1,0 +1,10 @@
+# A standalone project, not a member of the repository's workspace. The packages come from the
+# tarballs made by `pnpm examples:pack`; the overrides point their own dependencies on each other
+# (pdfbastion → @pdfbastion/core…) at the same tarballs.
+overrides:
+  '@pdfbastion/annotate': file:../.tarballs/pdfbastion-annotate.tgz
+  '@pdfbastion/core': file:../.tarballs/pdfbastion-core.tgz
+  '@pdfbastion/forms': file:../.tarballs/pdfbastion-forms.tgz
+  '@pdfbastion/optimize': file:../.tarballs/pdfbastion-optimize.tgz
+  '@pdfbastion/secure': file:../.tarballs/pdfbastion-secure.tgz
+minimumReleaseAge: 1440

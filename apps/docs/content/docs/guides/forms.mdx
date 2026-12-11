@@ -1,0 +1,49 @@
+---
+title: Fill forms
+description: Read the fields of a form, fill them, and flatten the result.
+---
+
+## Read the fields
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+
+await using doc = await openDocument(file);
+for (const field of await doc.form.fields()) {
+  console.log(field.name, field.type, field.value, field.options ?? '');
+}
+```
+
+Each field has a `type`: `text`, `checkbox`, `radio`, `dropdown`, `listbox`, `signature` or
+`button`, plus its current `value`, its `options` for choice fields, and whether it is `required`
+or `readOnly`.
+
+## Fill them
+
+Values are keyed by field name: a string for text, radio and dropdown fields, a boolean for a
+checkbox, an array of strings for a list box.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const filled = await pdf(file)
+  .fillForm(
+    { fullName: 'Ada Lovelace', country: 'United Kingdom', newsletter: true },
+    { flatten: true },
+  )
+  .save();
+```
+
+A name the form does not have fails with `FORM_FIELD_NOT_FOUND`, unless you pass
+`ignoreUnknownFields: true`. `flatten: true` (or a later `flattenForm()`) turns the fields into
+plain page content: the answers can no longer be changed.
+
+Filled text is drawn in Helvetica, which covers Latin text only (Windows-1252): a value with
+other characters fails with `INVALID_ARGUMENT`.
+
+Some forms also carry XFA data (Adobe's XML forms). `fillForm` removes it, with an `XFA_REMOVED`
+warning, so that viewers show the filled fields instead of stale XFA values.

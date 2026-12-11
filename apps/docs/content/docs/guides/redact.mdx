@@ -1,0 +1,63 @@
+---
+title: Redact safely
+description: Remove text, personal data and areas for good, not just cover them.
+---
+
+Drawing a black box over text hides it on screen, but the text stays in the file: anyone can copy
+it or extract it. `redact()` **removes** what it finds, then draws a box where it was.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const clean = await pdf(file)
+  .redact({
+    text: ['Jane Doe'],
+    patterns: [/Case n° \d+/g],
+    detect: ['email', 'phone', 'iban'],
+    areas: [{ page: 1, rect: { x: 72, y: 90, width: 200, height: 40 } }],
+    overlayText: '[REDACTED]',
+  })
+  .save();
+```
+
+What is removed:
+
+- **in the page content**, under each box and each match: text, images and vector drawings;
+- **form fields** whose value matches, or whose widget sits in an area, with their widgets;
+- **annotations** in an area or whose text matches, with their popups;
+- the matched text **everywhere else** in the file: document information, XMP metadata,
+  bookmarks, alternate texts, page labels.
+
+## Personal data
+
+`detect` finds personal data: each detector matches a pattern, then keeps only the candidates
+that pass its checks.
+
+| Detector        | Finds                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `email`         | email addresses                                                                             |
+| `phone`         | international numbers (`+33…`, `0033…`) and French national numbers                         |
+| `iban`          | IBANs with their country's length and a valid check key                                     |
+| `credit-card`   | card numbers with an issuer prefix and a valid Luhn checksum                                |
+| `date-of-birth` | dates right after a birth label, in English, French, Spanish, German, Portuguese and Arabic |
+| `fr-nir`        | French social security numbers, with their key                                              |
+| `fr-siret`      | French SIRET numbers, with their checksum                                                   |
+| `fr-siren`      | French SIREN numbers, with their checksum                                                   |
+
+Spaces, dots and dashes inside numbers are allowed, as people write them.
+
+To let someone review the matches before removing them, find them first with
+`openDocument(file)` then `doc.findPersonalData(['email', 'iban'])`, which returns each match with
+its page and boxes.
+
+## Limits
+
+<Callout type="warn" title="Text in images is not found">
+  A scanned page is a picture: text searches and detectors see nothing in it. Redact those parts
+  with `areas`.
+</Callout>
+
+- Check the result: open the redacted file, search for what you removed, and copy the text.
+- After redaction, run `sanitize()` too if the file carries attachments or hidden layers.

@@ -1,0 +1,270 @@
+/**
+ * What `openDocument()` reads with pdf-lib: form fields and values, annotations, attachments and
+ * bookmarks. Rectangles are in the public frame. Loaded on first use.
+ */
+import {
+  decodePDFRawStream,
+  PDFButton,
+  PDFCheckBox,
+  type PDFDocument,
+  PDFDropdown,
+  type PDFField,
+  type PDFObject,
+  PDFOptionList,
+  PDFRadioGroup,
+  PDFRawStream,
+  PDFSignature,
+  PDFTextField,
+} from '@cantoo/pdf-lib';
+
+import type { Annotation, Bookmark, FormField } from '../../api/document.ts';
+import type { FormValues } from '../../api/operations.ts';
+import type { OutputFile } from '../../api/results.ts';
+import { PdfBastionError } from '../../errors.ts';
+import { pageAnnotations } from './annotations.ts';
+import { pageFrame, toPublicRect } from './draw.ts';
+import { arrayOf, dictOf, name, nameOf, nameTreeEntries, numberOf, textOf } from './objects.ts';
+import { readOutline } from './outline.ts';
+
+const round = (value: number): number => Math.round(value * 100) / 100;
+
+function fieldType(field: PDFField): FormField['type'] | undefined {
+  if (field instanceof PDFTextField) return 'text';
+  if (field instanceof PDFCheckBox) return 'checkbox';
+  if (field instanceof PDFRadioGroup) return 'radio';
+  if (field instanceof PDFDropdown) return 'dropdown';
+  if (field instanceof PDFOptionList) return 'listbox';
+  if (field instanceof PDFSignature) return 'signature';
+  if (field instanceof PDFButton) return 'button';
+  return undefined;
+}
+
+/** A field's value as `fillForm` takes it back; `undefined` when it has none to give. */
+function fieldValue(field: PDFField): FormValues[string] | undefined {
+  if (field instanceof PDFTextField) return field.getText() ?? '';
+  if (field instanceof PDFCheckBox) return field.isChecked();
+  if (field instanceof PDFRadioGroup) return field.getSelected();
+  if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
+    const selected = field.getSelected();
+    return field.isMultiselect() ? selected : (selected[0] ?? []);
+  }
+  return undefined;
+}
+
+function fieldOptions(field: PDFField): string[] | undefined {
+  if (
+    field instanceof PDFRadioGroup ||
+    field instanceof PDFDropdown ||
+    field instanceof PDFOptionList
+  ) {
+    return field.getOptions();
+  }
+  return undefined;
+}
+
+/** Fields of an AcroForm document; empty without a form. @internal */
+export function formFields(pdf: PDFDocument): FormField[] {
+  if (!pdf.catalog.has(name('AcroForm'))) return [];
+  const pages = pdf.getPages();
+  const pageOf = new Map(pages.map((page, index) => [page.ref.toString(), index]));
+  const out: FormField[] = [];
+  for (const field of pdf.getForm().getFields()) {
+    const type = fieldType(field);
+    if (!type) continue;
+    const value = fieldValue(field);
+    const options = fieldOptions(field);
+    const widget = field.acroField.getWidgets()[0];
+    let placement: Pick<FormField, 'page' | 'rect'> = {};
+    const pageRef = widget?.P();
+    let index = pageRef ? pageOf.get(pageRef.toString()) : undefined;
+    if (widget && index === undefined) {
+      // No /P entry: find the page whose /Annots holds the widget.
+      const widgetRef = pdf.context.getObjectRef(widget.dict);
+      index = pages.findIndex((page) => {
+        const annots = page.node.Annots();
+        if (!annots) return false;
+        for (let i = 0; i < annots.size(); i++) {
+          const entry = annots.get(i);
+          if (entry === widget.dict || (widgetRef && entry === widgetRef)) return true;
+        }
+        return false;
+      });
+    }
+    const page = index === undefined || index < 0 ? undefined : pages[index];
+    if (widget && page && index !== undefined) {
+      const { x, y, width, height } = widget.getRectangle();
+      const rect = toPublicRect(pageFrame(page), {
+        left: x,
+        bottom: y,
+        right: x + width,
+        top: y + height,
+      });
+      placement = {
+        page: index + 1,
+        rect: {
+          x: round(rect.x),
+          y: round(rect.y),
+          width: round(rect.width),
+          height: round(rect.height),
+        },
+      };
+    }
+    out.push({
+      name: field.getName(),
+      type,
+      value: value === undefined ? null : value,
+      ...(options === undefined ? {} : { options }),
+      required: field.isRequired(),
+      readOnly: field.isReadOnly(),
+      ...placement,
+    });
+  }
+  return out;
+}
+
+/** The form's values, ready for `fillForm()`: buttons, signatures and unset radios left out. @internal */
+export function formValues(pdf: PDFDocument): FormValues {
+  const values: Record<string, FormValues[string]> = {};
+  if (!pdf.catalog.has(name('AcroForm'))) return values;
+  for (const field of pdf.getForm().getFields()) {
+    const value = fieldValue(field);
+    if (value !== undefined) values[field.getName()] = value;
+  }
+  return values;
+}
+
+/**
+ * Annotations of the selected pages (0-based indexes), in page then `/Annots` order. Popups are
+ * left out: they only show their parent's text.
+ *
+ * @internal
+ */
+export function listAnnotations(pdf: PDFDocument, indexes: readonly number[]): Annotation[] {
+  const context = pdf.context;
+  const out: Annotation[] = [];
+  for (const index of indexes) {
+    const page = pdf.getPage(index);
+    const frame = pageFrame(page);
+    for (const annotation of pageAnnotations(page, index + 1)) {
+      if (annotation.type === 'popup') continue;
+      const box = arrayOf(context, annotation.dict.get(name('Rect')));
+      const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = [0, 1, 2, 3].map(
+        (i) => (box ? numberOf(context, box.get(i)) : undefined) ?? 0,
+      );
+      const rect = toPublicRect(frame, {
+        left: Math.min(x1, x2),
+        bottom: Math.min(y1, y2),
+        right: Math.max(x1, x2),
+        top: Math.max(y1, y2),
+      });
+      const contents = textOf(context, annotation.dict.get(name('Contents')));
+      const author = textOf(context, annotation.dict.get(name('T')));
+      out.push({
+        id: annotation.id,
+        type: annotation.type,
+        page: index + 1,
+        rect: {
+          x: round(rect.x),
+          y: round(rect.y),
+          width: round(rect.width),
+          height: round(rect.height),
+        },
+        ...(contents === undefined ? {} : { contents }),
+        ...(author === undefined ? {} : { author }),
+      });
+    }
+  }
+  return out;
+}
+
+interface EmbeddedFile {
+  readonly name: string;
+  readonly stream: PDFRawStream | undefined;
+  readonly size: number | undefined;
+}
+
+/**
+ * Entries of the embedded-files name tree: tree key, file specification, and the file name
+ * readers show (`/UF`, `/F`, else the key). @internal
+ */
+export function attachmentEntries(
+  pdf: PDFDocument,
+): { key: string; value: PDFObject; name: string }[] {
+  const context = pdf.context;
+  const names = dictOf(context, pdf.catalog.get(name('Names')));
+  return nameTreeEntries(context, names?.get(name('EmbeddedFiles'))).map(([key, value]) => {
+    const spec = dictOf(context, value);
+    const fileName =
+      (spec && (textOf(context, spec.get(name('UF'))) ?? textOf(context, spec.get(name('F'))))) ||
+      key;
+    return { key, value, name: fileName };
+  });
+}
+
+function embeddedFiles(pdf: PDFDocument): EmbeddedFile[] {
+  const context = pdf.context;
+  return attachmentEntries(pdf).map(({ value, name: fileName }) => {
+    const spec = dictOf(context, value);
+    const files = dictOf(context, spec?.get(name('EF')));
+    const entry = files?.get(name('UF')) ?? files?.get(name('F'));
+    const stream = entry ? context.lookup(entry) : undefined;
+    const raw = stream instanceof PDFRawStream ? stream : undefined;
+    const params = dictOf(context, raw?.dict.get(name('Params')));
+    return { name: fileName, stream: raw, size: numberOf(context, params?.get(name('Size'))) };
+  });
+}
+
+function fileBytes(file: EmbeddedFile): Uint8Array<ArrayBuffer> {
+  if (!file.stream) return new Uint8Array(0);
+  try {
+    return new Uint8Array(decodePDFRawStream(file.stream).decode());
+  } catch (cause) {
+    throw new PdfBastionError('CORRUPT_FILE', `The attachment "${file.name}" cannot be read.`, {
+      details: { name: file.name },
+      cause,
+    });
+  }
+}
+
+/** Embedded files, with their sizes (decoded when the file does not give it). @internal */
+export function listAttachments(pdf: PDFDocument): { name: string; size: number }[] {
+  return embeddedFiles(pdf).map((file) => ({
+    name: file.name,
+    size: file.size ?? fileBytes(file).length,
+  }));
+}
+
+/** One embedded file. Throws `INVALID_ARGUMENT` for an unknown name. @internal */
+export function getAttachment(pdf: PDFDocument, fileName: string): OutputFile {
+  const file = embeddedFiles(pdf).find((candidate) => candidate.name === fileName);
+  if (!file) {
+    throw new PdfBastionError('INVALID_ARGUMENT', `There is no attachment named "${fileName}".`, {
+      details: { name: fileName },
+    });
+  }
+  const subtype = file.stream ? nameOf(pdf.context, file.stream.dict.get(name('Subtype'))) : '';
+  const mimeType = subtype?.includes('/') === true ? subtype : 'application/octet-stream';
+  return { name: file.name, bytes: fileBytes(file), mimeType };
+}
+
+/** The outline as a tree. @internal */
+export function bookmarkTree(pdf: PDFDocument): Bookmark[] {
+  interface Node {
+    title: string;
+    page: number | null;
+    children: Node[];
+  }
+  const root: Node[] = [];
+  const stack: Node[][] = [root];
+  for (const entry of readOutline(pdf, Number.POSITIVE_INFINITY)) {
+    const node: Node = {
+      title: entry.title,
+      page: entry.pageIndex === undefined ? null : entry.pageIndex + 1,
+      children: [],
+    };
+    stack.length = Math.min(stack.length, entry.level);
+    (stack[entry.level - 1] ?? root).push(node);
+    stack[entry.level] = node.children;
+  }
+  return root;
+}

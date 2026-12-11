@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!e2e/**",
+        "!**/*.test.ts",
+        "!content/docs/api/**",
+        "!content/docs/changelog.mdx",
+        "../../packages/*/src/**",
+        "../../packages/pdfbastion/CHANGELOG.md",
+        "../../.changeset/*.md",
+        "../../tsconfig.base.json"
+      ],
+      "outputs": [
+        "out/**",
+        ".next/**",
+        "!.next/cache/**",
+        "content/docs/api/**",
+        "content/docs/changelog.mdx"
+      ]
+    },
+    "typecheck": {
+      "inputs": ["$TURBO_DEFAULT$", "../../tsconfig.base.json"],
+      "outputs": []
+    }
+  }
+}

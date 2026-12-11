@@ -1,0 +1,33 @@
+---
+title: Limits
+description: Safety limits, timeouts, and what the library does not do.
+---
+
+Every PDF is treated as hostile input. These limits stop a malformed or oversized file before it
+exhausts memory:
+
+| Setting                | Default            |
+| ---------------------- | ------------------ |
+| `limits.maxPages`      | 5 000              |
+| `limits.maxInputBytes` | 500 MiB, per input |
+| `limits.timeoutMs`     | none               |
+
+```ts
+import { configure } from 'pdfbastion';
+
+configure({ limits: { maxInputBytes: 50 * 1024 * 1024, timeoutMs: 60_000 } });
+```
+
+Going over a limit, the timeout included, fails with `LIMIT_EXCEEDED`.
+
+## What the library does not do
+
+- **No network.** It never fetches a URL, sends telemetry or loads code from elsewhere. WebAssembly
+  files come from the installed package or the URL you configure.
+- **No embedded JavaScript is run**, and it is removed from saved files by default.
+- **No OCR yet.** Text in scanned pages is pixels: it is not found by `toText()`, search or
+  redaction by text. Redact such areas by rectangle.
+- **Standard fonts cover Latin text only** (Windows-1252). To write other scripts, pass a font
+  file: `addText({ font: { file }, … })`. Right-to-left and complex scripts are not shaped yet.
+- **Visible signatures are not digital signatures.** `signVisual` draws a signature; it does not
+  sign the file cryptographically.
