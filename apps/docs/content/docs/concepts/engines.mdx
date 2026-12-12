@@ -23,10 +23,11 @@ operations that need it.
 | ---------------------- | -------------------------------------------------------------------------- |
 | `pdfbastion`           | everything below, with the plugins registered and running in workers       |
 | `@pdfbastion/core`     | pipeline, recipes, pages, content, images, text, rendering, `openDocument` |
-| `@pdfbastion/forms`    | `fillForm`, `flattenForm`, `signVisual`                                    |
+| `@pdfbastion/forms`    | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                    |
 | `@pdfbastion/annotate` | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                 |
-| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`                                  |
+| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `verifySignatures`              |
 | `@pdfbastion/optimize` | `compress`                                                                 |
+| `@pdfbastion/compare`  | `compare`                                                                  |
 | `@pdfbastion/cli`      | the `pdfbastion` command                                                   |
 
 With separate packages, register the plugins you use:

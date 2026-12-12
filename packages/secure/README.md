@@ -1,9 +1,10 @@
 # @pdfbastion/secure
 
-PDF Bastion plugin: password protection, true redaction and sanitization of PDFs. Everything runs locally: no
+PDF Bastion plugin: password protection, true redaction, sanitization and signature
+checks of PDFs. Everything runs locally: no
 file leaves the device.
 
-> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 
@@ -132,6 +133,26 @@ Annotations and XObjects in a hidden layer are removed too. Layers shown by defa
 
 Objects left unused are dropped when the file is saved, so `sanitize()` cannot be saved
 incrementally.
+
+## verifySignatures
+
+```ts
+import { verifySignatures } from '@pdfbastion/secure'; // needs no `use()`
+
+const reports = await verifySignatures(file, { trusted: [companyRoot] });
+```
+
+One report per digital signature:
+
+- `status`: `'valid'`, `'invalid'` (proven wrong) or `'unknown'` (not confirmed), and `problems`;
+- `intact`: the signed bytes are unchanged; `coversWholeFile`: nothing was added after signing;
+- `trusted`: the signer's certificate leads to one of yours. Without `trusted` certificates, a
+  `'valid'` status says nothing about who signed;
+- `signer`, `signedAt` (claimed by the signer), `reason`, `field`, `page`.
+
+Accepted: `adbe.pkcs7.detached` and `ETSI.CAdES.detached`, RSA (PKCS#1 v1.5, PSS, 2048 bits or
+more) and ECDSA (P-256, P-384, P-521), SHA-256 to SHA-512. Nothing is downloaded, so **revoked
+certificates are not detected**. See [Verify signatures](https://docs.pdfbastion.com/docs/guides/verify).
 
 ## Documentation
 

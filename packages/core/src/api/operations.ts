@@ -1,5 +1,5 @@
 /**
- * Arguments of every pipeline operation planned up to milestone M3.
+ * Arguments of every pipeline operation planned up to milestone M4.
  *
  * Core declares all of them so the fluent API is fully typed out of the box; the plugin that
  * implements an operation validates its arguments at run time (zod) and executes it. Running an
@@ -63,6 +63,37 @@ export interface InsertBlankOptions {
   readonly count?: number;
   /** Default: same size as the neighbouring page. */
   readonly size?: PageSize;
+}
+
+/** Several pages on each sheet. @public */
+export interface NUpOptions {
+  readonly perSheet: 2 | 4 | 6 | 9 | 16;
+  /**
+   * Default: the size of the first page. That size and the named ones are turned the way that
+   * draws the first page largest (landscape for 2 portrait pages); `{ width, height }` is used as
+   * given.
+   */
+  readonly sheetSize?: PageSize;
+  /** Order of the pages in a row. Default `'ltr'`; `'rtl'` starts from the right. */
+  readonly direction?: 'ltr' | 'rtl';
+  /** Around the pages. Default 0. */
+  readonly margin?: Points;
+  /** Between the pages. Default 0. */
+  readonly gap?: Points;
+  /** Color of a thin frame around each page. Default: none. */
+  readonly border?: Color;
+}
+
+/** Two pages on each side of a sheet, ordered to be folded into a booklet. @public */
+export interface BookletOptions {
+  /** Default: two first pages side by side. Named sizes are turned to landscape. */
+  readonly sheetSize?: PageSize;
+  /** Side of the spine. Default `'left'`; `'right'` for languages read from right to left. */
+  readonly binding?: 'left' | 'right';
+  /** Around each sheet. Default 0. */
+  readonly margin?: Points;
+  /** Space on each side of the fold. Default 0. */
+  readonly gutter?: Points;
 }
 
 /** @public */
@@ -231,6 +262,27 @@ export interface PageNumbersOptions extends TextStyle {
   readonly margin?: Points;
 }
 
+/** An identifier on every page, such as `ACME-000001`, for legal documents. @public */
+export interface BatesOptions extends TextStyle {
+  /** Pages that get a number; they are numbered without gaps. Default all. */
+  readonly pages?: PageSelection;
+  /** Written before the number, e.g. `'ACME-'`. Default none. */
+  readonly prefix?: string;
+  /** Written after the number. Default none. */
+  readonly suffix?: string;
+  /** Number of the first stamped page. Default 1. */
+  readonly start?: number;
+  /**
+   * Pad the number with zeros to this many digits. Default 6. Longer numbers are written in full
+   * (`BATES_DIGITS_EXCEEDED` warning).
+   */
+  readonly digits?: number;
+  /** Default `'bottom-right'`. */
+  readonly position?: Anchor;
+  /** Distance from the page edges. Default 36 (half an inch). */
+  readonly margin?: Points;
+}
+
 /** @public */
 export interface HeaderFooterOptions extends TextStyle {
   /** Default all. */
@@ -327,6 +379,75 @@ export interface AnnotationFilter {
 }
 
 // ─── forms & sign (@pdfbastion/forms) ────────────────────────────────────────────────────────
+
+/**
+ * A form field to create. Areas are in points from the top-left corner of the displayed page.
+ * Values follow the same rules as `fillForm`.
+ *
+ * @public
+ */
+export type FormFieldInput = {
+  /**
+   * Unique name; dots make groups (`'address.city'`). A name already in the form fails with
+   * `FIELD_EXISTS`.
+   */
+  readonly name: string;
+  /** Must be filled before the form is submitted. Default `false`. */
+  readonly required?: boolean;
+  /** The reader cannot change the value. Default `false`. */
+  readonly readOnly?: boolean;
+  /** Shown on hover, and read by screen readers instead of the name. */
+  readonly tooltip?: string;
+} & (
+  | {
+      readonly type: 'text';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly value?: string;
+      /** Allow several lines. Default `false`. */
+      readonly multiline?: boolean;
+      /** Largest number of characters. */
+      readonly maxLength?: number;
+      /** Default: one line is fitted in the area, several lines are written at 12. */
+      readonly fontSize?: Points;
+    }
+  | {
+      readonly type: 'checkbox';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly checked?: boolean;
+    }
+  | {
+      readonly type: 'radio';
+      /** One button per option; at most one can be selected. */
+      readonly options: readonly {
+        readonly value: string;
+        readonly page: PageNumber;
+        readonly area: Rect;
+      }[];
+      readonly selected?: string;
+    }
+  | {
+      readonly type: 'dropdown';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly options: readonly string[];
+      readonly value?: string;
+      /** Accept a value that is not in `options`. Default `false`. */
+      readonly editable?: boolean;
+    }
+  | {
+      readonly type: 'listbox';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly options: readonly string[];
+      readonly values?: readonly string[];
+      /** Allow several selected options. Default `false`. */
+      readonly multiple?: boolean;
+    }
+  /** An empty field, to be signed in a PDF reader or a signing service. */
+  | { readonly type: 'signature'; readonly page: PageNumber; readonly area: Rect }
+);
 
 /** Value per field name: text, checkbox, radio/choice export value, or several choices. @public */
 export type FormValues = Readonly<Record<string, string | boolean | readonly string[]>>;
@@ -466,6 +587,8 @@ export interface OperationArgs {
   rotate: RotateOptions;
   duplicate: DuplicateOptions;
   insertBlank: InsertBlankOptions;
+  nUp: NUpOptions;
+  booklet: BookletOptions;
   crop: CropOptions;
   resize: ResizeOptions;
   setMetadata: MetadataPatch;
@@ -475,6 +598,7 @@ export interface OperationArgs {
   addShape: AddShapeOptions;
   watermark: WatermarkOptions;
   pageNumbers: PageNumbersOptions;
+  bates: BatesOptions;
   headerFooter: HeaderFooterOptions;
   addLink: AddLinkOptions;
   setBookmarks: { readonly bookmarks: readonly BookmarkInput[] };
@@ -483,6 +607,7 @@ export interface OperationArgs {
   addAnnotation: { readonly annotations: readonly AnnotationInput[] };
   removeAnnotations: AnnotationFilter;
   flattenAnnotations: { readonly pages?: PageSelection };
+  addFormField: { readonly fields: readonly FormFieldInput[] };
   fillForm: { readonly values: FormValues } & FillFormOptions;
   flattenForm: Record<string, never>;
   signVisual: SignVisualOptions;

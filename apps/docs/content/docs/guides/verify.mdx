@@ -1,0 +1,70 @@
+---
+title: Verify signatures
+description: Check whether a signed PDF was changed, and who signed it, without uploading it.
+---
+
+`verifySignatures` reports on each digital signature of a document. It is a function, not a
+pipeline step: it reads the file and writes nothing.
+
+```ts
+import { verifySignatures } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const companyRoot: Blob; // a certificate you trust, DER or PEM
+
+const reports = await verifySignatures(contract, { trusted: [companyRoot] });
+
+if (reports.length === 0) console.log('Not signed');
+for (const report of reports) {
+  console.log(report.signer?.subject, report.signedAt, report.status, report.problems);
+}
+```
+
+## Reading the status
+
+| Status      | Meaning                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| `'valid'`   | The file is exactly as it was signed and, if you gave `trusted`, the signer leads to one of them |
+| `'invalid'` | Proven wrong: the signed content was changed, or the signature is not the signer's               |
+| `'unknown'` | Could not be confirmed. `problems` says why                                                      |
+
+<Callout type="warn" title="Without `trusted`, 'valid' does not tell who signed">
+  Anyone can make a certificate with any name in it. Only a certificate you already trust (your
+  company's, or your provider's root) tells that the name is true.
+</Callout>
+
+`intact`, `coversWholeFile` and `trusted` give each answer on its own.
+
+## Several signatures
+
+Each new signature is added after the previous ones, so the earlier ones no longer cover the whole
+file: they are `'unknown'` with `CHANGED_AFTER_SIGNING`, and still `intact`. Look at the last one:
+when it is `'valid'`, its signer signed the file as you have it, earlier signatures included.
+
+The same problem appears when anything else was added after signing: a comment, a filled field, or
+different content. The library does not guess whether an addition is harmless.
+
+## What is checked
+
+- The signature leaves out nothing but itself.
+- The signed bytes are unchanged: SHA-256, SHA-384 or SHA-512, with RSA (PKCS#1 v1.5 or PSS, 2048
+  bits or more) or ECDSA (P-256, P-384, P-521).
+- The signer's certificate was valid at the signing date.
+- With `trusted`: each certificate of the chain was issued by the next one, which had the right to
+  issue it, and was valid at that date.
+
+## What is not checked
+
+- **Revocation.** The library never goes online, so a certificate cancelled by its issuer is not
+  detected.
+- **The signing date.** It is the one the signer's computer wrote, not a timestamp authority's.
+- **Missing certificates** are not downloaded. If a chain is incomplete, add the intermediate to
+  `trusted`.
+- **Document timestamps** and the older `adbe.pkcs7.sha1` and `adbe.x509.rsa_sha1` formats are
+  reported as `UNSUPPORTED_FORMAT`; SHA-1 and short RSA keys as `UNSUPPORTED_ALGORITHM`.
+
+This is a technical check, not a legal opinion. When the legal value of a signature matters, use
+a qualified validation service.
+
+In browsers, the page must be served over HTTPS (or from `localhost`): the cryptography of the
+browser is only available there.

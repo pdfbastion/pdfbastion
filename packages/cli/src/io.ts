@@ -29,6 +29,11 @@ export class CliError extends Error {
   }
 }
 
+/** Text from the file, without the control characters that could rewrite the terminal. @internal */
+export function plain(text: string): string {
+  return text.replace(/[\p{Cc}\p{Cf}]/gu, ' ');
+}
+
 /** @internal */
 export function absolutePath(io: CliIo, path: string): string {
   return isAbsolute(path) ? path : resolve(io.cwd, path);

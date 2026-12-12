@@ -5,7 +5,7 @@ images and shapes on pages, page rendering, text extraction, repair, PDF creatio
 and `openDocument` to read a PDF without a pipeline.
 Everything runs locally: the library never makes a network request.
 
-> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 
@@ -37,9 +37,9 @@ document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
+`duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
 `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
-`watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
+`watermark`, `pageNumbers`, `bates`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 

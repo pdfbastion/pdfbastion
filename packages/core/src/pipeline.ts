@@ -11,17 +11,21 @@ import type {
   AnnotationFilter,
   AnnotationInput,
   AttachmentInput,
+  BatesOptions,
+  BookletOptions,
   BookmarkInput,
   CompressOptions,
   CropOptions,
   DuplicateOptions,
   FillFormOptions,
+  FormFieldInput,
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
+  NUpOptions,
   OperationArgs,
   OpName,
   PageNumbersOptions,
@@ -135,6 +139,12 @@ class Pipeline implements PdfPipeline {
   insertBlank(options?: InsertBlankOptions): PdfPipeline {
     return this.#with('insertBlank', options ?? {});
   }
+  nUp(options: NUpOptions): PdfPipeline {
+    return this.#with('nUp', options);
+  }
+  booklet(options?: BookletOptions): PdfPipeline {
+    return this.#with('booklet', options ?? {});
+  }
   crop(options: CropOptions): PdfPipeline {
     return this.#with('crop', options);
   }
@@ -162,6 +172,9 @@ class Pipeline implements PdfPipeline {
   pageNumbers(options?: PageNumbersOptions): PdfPipeline {
     return this.#with('pageNumbers', options ?? {});
   }
+  bates(options?: BatesOptions): PdfPipeline {
+    return this.#with('bates', options ?? {});
+  }
   headerFooter(options: HeaderFooterOptions): PdfPipeline {
     return this.#with('headerFooter', options);
   }
@@ -185,6 +198,9 @@ class Pipeline implements PdfPipeline {
   }
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline {
     return this.#with('flattenAnnotations', options ?? {});
+  }
+  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline {
+    return this.#with('addFormField', { fields });
   }
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline {
     return this.#with('fillForm', { ...options, values });

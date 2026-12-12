@@ -15,17 +15,21 @@ import type {
   AnnotationFilter,
   AnnotationInput,
   AttachmentInput,
+  BatesOptions,
+  BookletOptions,
   BookmarkInput,
   CompressOptions,
   CropOptions,
   DuplicateOptions,
   FillFormOptions,
+  FormFieldInput,
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
+  NUpOptions,
   OperationArgs,
   OpName,
   PageNumbersOptions,
@@ -125,6 +129,18 @@ export interface PdfPipeline {
   rotate(options: RotateOptions): PdfPipeline;
   duplicate(options: DuplicateOptions): PdfPipeline;
   insertBlank(options?: InsertBlankOptions): PdfPipeline;
+  /**
+   * Put several pages on each sheet, scaled to fit. Bookmarks point to the sheet holding their
+   * page. Links, annotations and form fields are not kept (`ANNOTATIONS_NOT_KEPT` warning;
+   * flatten them first to keep their appearance), nor are accessibility tags.
+   */
+  nUp(options: NUpOptions): PdfPipeline;
+  /**
+   * Order the pages two by two for printing a booklet: print on both sides, flipped on the short
+   * edge, then fold the stack. Blank pages are added up to a multiple of 4. What is not kept is
+   * the same as for `nUp`.
+   */
+  booklet(options?: BookletOptions): PdfPipeline;
   crop(options: CropOptions): PdfPipeline;
   resize(options: ResizeOptions): PdfPipeline;
   setMetadata(patch: MetadataPatch): PdfPipeline;
@@ -135,6 +151,11 @@ export interface PdfPipeline {
   addShape(options: AddShapeOptions): PdfPipeline;
   watermark(options: WatermarkOptions): PdfPipeline;
   pageNumbers(options?: PageNumbersOptions): PdfPipeline;
+  /**
+   * Stamp consecutive Bates numbers. After `merge`, they run through all the documents; for
+   * separate files, start each one after the last number of the previous one.
+   */
+  bates(options?: BatesOptions): PdfPipeline;
   headerFooter(options: HeaderFooterOptions): PdfPipeline;
   addLink(options: AddLinkOptions): PdfPipeline;
   // structure
@@ -151,6 +172,11 @@ export interface PdfPipeline {
    */
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline;
   // forms & sign
+  /**
+   * Add form fields to existing pages. Their values can be changed with `fillForm` or in any PDF
+   * reader.
+   */
+  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline;
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
   flattenForm(): PdfPipeline;
   signVisual(options: SignVisualOptions): PdfPipeline;

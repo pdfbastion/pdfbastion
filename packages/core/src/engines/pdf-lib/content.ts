@@ -236,7 +236,7 @@ export async function watermark(ctx: Context, args: CoreArgs<'watermark'>): Prom
   );
 }
 
-// ─── pageNumbers, headerFooter ───────────────────────────────────────────────────────────
+// ─── pageNumbers, bates, headerFooter ───────────────────────────────────────────────────────────
 
 /** Replace `{page}`, `{total}`, `{date}` and `{title}`; other text is kept as written. @internal */
 export function fillTemplate(
@@ -290,6 +290,32 @@ export async function pageNumbers(ctx: Context, args: CoreArgs<'pageNumbers'>): 
   await eachPage(ctx, args.pages, (canvas, index) => {
     const text = fillTemplate(format, { page: String(index + 1 + shift), total });
     assertDrawable(loaded, text, 'pageNumbers');
+    drawAnchored(canvas, loaded.font, text, args, position, args.margin ?? DEFAULT_MARGIN);
+  });
+}
+
+/** Default width of Bates numbers: `000001`. */
+const BATES_DIGITS = 6;
+
+/** @internal */
+export async function bates(ctx: Context, args: CoreArgs<'bates'>): Promise<void> {
+  const loaded = await loadFont(ctx, args.font);
+  const start = args.start ?? 1;
+  const digits = args.digits ?? BATES_DIGITS;
+  const last = start + selectedPages(ctx, args.pages).length - 1;
+  if (String(last).length > digits) {
+    ctx.warn(
+      'BATES_DIGITS_EXCEEDED',
+      `The numbers go up to ${last}, which does not fit in ${digits} digits: the longer ones are written in full and no longer sort as text.`,
+    );
+  }
+  let number = start;
+  await eachPage(ctx, args.pages, (canvas) => {
+    const padded = String(number).padStart(digits, '0');
+    const text = `${args.prefix ?? ''}${padded}${args.suffix ?? ''}`;
+    number += 1;
+    assertDrawable(loaded, text, 'bates');
+    const position = args.position ?? 'bottom-right';
     drawAnchored(canvas, loaded.font, text, args, position, args.margin ?? DEFAULT_MARGIN);
   });
 }

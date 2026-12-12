@@ -1,6 +1,6 @@
 {
   "name": "pdfbastion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The privacy-first PDF toolkit: merge, compress, sign, redact and sanitize PDFs in the browser or Node, without uploading a file.",
   "license": "MIT",
   "keywords": [
@@ -59,6 +59,7 @@
   },
   "dependencies": {
     "@pdfbastion/annotate": "workspace:*",
+    "@pdfbastion/compare": "workspace:*",
     "@pdfbastion/core": "workspace:*",
     "@pdfbastion/forms": "workspace:*",
     "@pdfbastion/optimize": "workspace:*",

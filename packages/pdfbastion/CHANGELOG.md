@@ -1,5 +1,57 @@
 # pdfbastion
 
+## 0.2.0
+
+### Minor Changes
+
+- d01bb5d: Add `bates`: consecutive, zero-padded identifiers (`ACME-000001`) on every page or on selected
+  pages, with `prefix`, `suffix`, `start`, `digits` and the style and position options of
+  `pageNumbers`. A `BATES_DIGITS_EXCEEDED` warning tells when numbers outgrow `digits`.
+- bda0720: Add `compare(before, after)` in the new package `@pdfbastion/compare`, included in `pdfbastion`: for
+  each page, the areas that look different with a picture of the changes, and the words added or
+  removed. Added and removed pages are found from their text. New command
+  `pdfbastion compare <before> <after> [-o <dir>]`.
+- a659cb9: Add `addFormField`: create text fields, checkboxes, radio groups, dropdowns, list boxes and empty
+  signature fields, upright on rotated pages. A name already in the form fails with the new
+  `FIELD_EXISTS` error code.
+  
+  `fillForm` now keeps the automatic font size of a field: filling it again with a longer text, here
+  or in a PDF reader, fits the new text.
+- e8d947c: Add `nUp` (2, 4, 6, 9 or 16 pages on each sheet) and `booklet` (pages ordered for folding, with
+  blank pages up to a multiple of 4). Pages stay vector and text stays text; bookmarks follow their
+  page. Links, annotations and form fields are not kept (`ANNOTATIONS_NOT_KEPT` warning).
+- 94f45da: Add `verifySignatures(file, { trusted })`: for each digital signature, whether the signed content
+  was changed, whether something was added after signing, and whether the signer's certificate leads
+  to one you trust. RSA (PKCS#1 v1.5, PSS) and ECDSA, SHA-256 to SHA-512, offline: revoked
+  certificates are not detected. New command `pdfbastion verify <file> [--trust <cert>]`.
+
+### Patch Changes
+
+- d9021b7: The npm page of each package links to the documentation, docs.pdfbastion.com.
+- 7c4cc36: `toText({ withPositions: true })` gives one run per line for text drawn vertically or upside down
+  (such as page numbers on rotated pages), instead of about one run per character. Commas, quotes and
+  other small characters no longer split a line either. The boxes of `search`, `findPersonalData` and
+  matched redactions follow: one per line.
+- a103b5d: `fontSize` in `toText({ withPositions: true })` is now the size as displayed, in points. It was the
+  raw size in the PDF's font operator, which ignores the scale of the text: a size of 1 scaled 12
+  times gave 1 and now gives 12, a flipped size of -12 gave -12 and now gives 12, and a size of 24
+  scaled by half gave 24 and now gives 12. Text without such a scale keeps the same value. Lines of
+  text drawn with a size of 1 or a negative size are no longer split into several runs.
+- Updated dependencies [d01bb5d]
+- Updated dependencies [bda0720]
+- Updated dependencies [d9021b7]
+- Updated dependencies [a659cb9]
+- Updated dependencies [e8d947c]
+- Updated dependencies [7c4cc36]
+- Updated dependencies [a103b5d]
+- Updated dependencies [94f45da]
+  - @pdfbastion/core@0.2.0
+  - @pdfbastion/compare@0.2.0
+  - @pdfbastion/forms@0.2.0
+  - @pdfbastion/annotate@0.2.0
+  - @pdfbastion/secure@0.2.0
+  - @pdfbastion/optimize@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

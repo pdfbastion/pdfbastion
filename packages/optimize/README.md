@@ -2,7 +2,7 @@
 
 PDF Bastion plugin: compress PDFs. Everything runs locally: no file leaves the device.
 
-> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 

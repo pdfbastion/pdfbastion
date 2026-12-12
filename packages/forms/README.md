@@ -1,9 +1,9 @@
 # @pdfbastion/forms
 
-PDF Bastion plugin: fill and flatten PDF forms (AcroForm), add visual signatures. Everything runs
+PDF Bastion plugin: create, fill and flatten PDF forms (AcroForm), add visual signatures. Everything runs
 locally: no file leaves the device.
 
-> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 
@@ -33,6 +33,30 @@ const bytes = await pdf(file)
 ```
 
 The plugin's operations run on the calling thread, not in a worker, and load on first use.
+
+## addFormField
+
+Adds fields to existing pages: `text`, `checkbox`, `radio`, `dropdown`, `listbox` and `signature`
+(an empty field, to be signed in a PDF reader).
+
+```ts
+const form = await pdf(file)
+  .addFormField(
+    { type: 'text', name: 'fullName', page: 1, area: { x: 72, y: 120, width: 220, height: 22 } },
+    {
+      type: 'dropdown',
+      name: 'country',
+      page: 1,
+      area: { x: 72, y: 160, width: 220, height: 22 },
+      options: ['France', 'Morocco'],
+    },
+  )
+  .save();
+```
+
+- Every field takes `required`, `readOnly` and `tooltip`.
+- A name already in the form fails with `FIELD_EXISTS`. Dots make groups: `address.city`.
+- Initial values follow the rules of `fillForm` below.
 
 ## fillForm
 

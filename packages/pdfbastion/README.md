@@ -2,7 +2,7 @@
 
 The privacy-first PDF toolkit: merge, compress, sign, redact and sanitize PDFs in the browser or Node, without uploading a file.
 
-> Early release (0.1.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
 ## Install
 
@@ -11,8 +11,8 @@ npm install pdfbastion
 ```
 
 Install this one package to get everything: it re-exports `@pdfbastion/core` and the forms,
-annotate, secure and optimize plugins, and registers the plugins, so every operation works
-without `use()`.
+annotate, secure and optimize plugins and `compare()`, and registers the plugins, so every
+operation works without `use()`.
 
 ```ts
 import { pdf } from 'pdfbastion';

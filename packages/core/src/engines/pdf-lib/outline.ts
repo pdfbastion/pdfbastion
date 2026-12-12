@@ -245,6 +245,31 @@ export function pruneOutline(pdf: PDFDocument): void {
   if (!root.has(name('First'))) pdf.catalog.delete(name('Outlines'));
 }
 
+/**
+ * Point the bookmarks at the pages that replace their target (`replacements`: page reference →
+ * new page), shown whole.
+ *
+ * @internal
+ */
+export function retargetOutline(pdf: PDFDocument, replacements: ReadonlyMap<string, PDFRef>): void {
+  const context = pdf.context;
+  const root = dictOf(context, pdf.catalog.get(name('Outlines')));
+  const visited = new Set<PDFDict>();
+  const walk = (parent: PDFDict): void => {
+    for (const { dict } of children(context, parent)) {
+      if (visited.has(dict)) continue;
+      visited.add(dict);
+      const page = replacements.get(targetPage(pdf, dict)?.toString() ?? '');
+      if (page) {
+        dict.delete(name('A'));
+        dict.set(name('Dest'), context.obj([page, 'Fit']));
+      }
+      walk(dict);
+    }
+  };
+  if (root) walk(root);
+}
+
 /** Attach a copied outline root as the outline of `dst` (replacing any). @internal */
 export function setOutline(dst: PDFDocument, root: PDFDict): void {
   const ref = dst.context.register(root);

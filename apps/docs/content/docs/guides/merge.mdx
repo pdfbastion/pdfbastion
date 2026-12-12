@@ -67,3 +67,71 @@ const fixed = await pdf(scan)
 
 Each step sees the pages as the previous step left them. `extract(pages)` keeps only the selected
 pages, in order.
+
+## Number the pages
+
+`pageNumbers` writes page numbers. `bates` stamps the identifiers used in legal files: a number
+padded with zeros, with an optional prefix and suffix. After `merge`, the numbers run through all
+the documents:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const exhibits: readonly Blob[];
+
+const file = await pdf(contract)
+  .merge(exhibits)
+  .bates({ prefix: 'ACME-', digits: 6, position: 'bottom-right' }) // ACME-000001, ACME-000002…
+  .save();
+```
+
+To keep the documents separate, start each one after the last number of the previous one:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const documents: readonly Blob[];
+
+let next = 1;
+const stamped: Uint8Array[] = [];
+for (const document of documents) {
+  stamped.push(await pdf(document).bates({ prefix: 'ACME-', start: next }).save());
+  next += (await pdf(document).info()).pages.length;
+}
+```
+
+## Several pages per sheet
+
+`nUp` scales 2, 4, 6, 9 or 16 pages onto each sheet:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const slides: Blob;
+
+const handout = await pdf(slides)
+  .nUp({ perSheet: 4, sheetSize: 'A4', margin: 24, gap: 12, border: '#999999' })
+  .save();
+```
+
+Without `sheetSize`, sheets have the size of the first page. Named sizes are turned the way that
+draws the pages largest: 2 portrait pages go side by side on a landscape sheet. For documents read
+from right to left, pass `direction: 'rtl'`.
+
+`booklet` orders the pages so that the printed stack folds into a booklet:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const zine: Blob;
+
+const printable = await pdf(zine).booklet({ sheetSize: 'A4', gutter: 12 }).save();
+```
+
+Print on both sides, flipped on the short edge, then fold. Blank pages are added up to a multiple
+of 4. `binding: 'right'` puts the spine on the right.
+
+Both keep text as text, and bookmarks point to the sheet holding their page. Links, annotations
+and form fields are not kept, with an `ANNOTATIONS_NOT_KEPT` warning: run `flattenForm()` and
+`flattenAnnotations()` first to keep what they show. Accessibility tags are not kept either.

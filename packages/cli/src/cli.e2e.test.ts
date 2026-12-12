@@ -115,6 +115,46 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(existsSync(join(dir, 'x.pdf'))).toBe(false);
   });
 
+  it('verifies signatures, with an exit code for scripts', async () => {
+    const signed = (name: string): string =>
+      fileURLToPath(new URL(`../../../test-corpus/signed/${name}`, import.meta.url));
+    const valid = await cli(['verify', signed('rsa.pdf'), '--trust', signed('root.pem')]);
+    expect([valid.code, valid.stderr]).toEqual([0, '']);
+    expect(valid.stdout.toString()).toMatch(/Status:\s+valid[\s\S]+Trusted:\s+yes/);
+
+    const changed = await cli(['verify', signed('two-signatures.pdf'), '--json']);
+    expect([changed.code, changed.stderr]).toEqual([
+      1,
+      expect.stringContaining('error [SIGNATURES_NOT_VALID]: 1 of 2'),
+    ]);
+    const reports = JSON.parse(changed.stdout.toString()) as { status: string }[];
+    expect(reports.map((report) => report.status)).toEqual(['unknown', 'valid']);
+
+    const unsigned = await cli(['verify', corpus('simple.pdf')]);
+    expect([unsigned.code, unsigned.stdout.toString()]).toEqual([1, 'No digital signature.\n']);
+    expect(unsigned.stderr).toContain('error [NOT_SIGNED]');
+  });
+
+  it('compares two files, with an exit code for scripts', async () => {
+    const same = await cli(['compare', corpus('simple.pdf'), corpus('simple.pdf')]);
+    expect([same.code, same.stdout.toString()]).toEqual([
+      0,
+      'No difference (3 page(s) compared).\n',
+    ]);
+
+    const files = [corpus('simple.pdf'), corpus('form.pdf')];
+    const text = await cli(['compare', ...files, '--pages', '1', '-o', 'differences']);
+    expect(text.code).toBe(1);
+    expect(text.stdout.toString()).toMatch(/Page 1: changed\n {2}[\d.]+% of the page/);
+    expect(text.stderr).toContain('error [FILES_DIFFER]: 1 of 1 page(s) differ.');
+    expect(await readdir(join(dir, 'differences'))).toEqual(['page-1.png']);
+
+    const json = await cli(['compare', ...files, '--json']);
+    const { pages } = JSON.parse(json.stdout.toString()) as { pages: Record<string, unknown>[] };
+    expect(pages.map((page) => page['status'])).toContain('removed');
+    expect(pages.every((page) => !('image' in page))).toBe(true);
+  });
+
   it('merges files in order, strips JavaScript, and never overwrites without --force', async () => {
     const args = [
       'merge',

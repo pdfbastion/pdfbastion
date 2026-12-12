@@ -2,7 +2,14 @@
  * Text extraction, search, repair and `openDocument()` in Node, in a worker of its own and on
  * the calling thread.
  */
-import { type PDFArray, PDFDocument, PDFName, PDFString } from '@cantoo/pdf-lib';
+import {
+  degrees,
+  type PDFArray,
+  PDFDocument,
+  PDFName,
+  PDFString,
+  StandardFonts,
+} from '@cantoo/pdf-lib';
 import { corpusUrl, loadPdf, PERSONAL_DATA, samplePdf } from '@pdfbastion/test-utils';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
@@ -68,6 +75,34 @@ async function annotatedPdf(): Promise<Uint8Array> {
   return doc.save();
 }
 
+/** Two lines of 14 pt text from the middle of a 400×400 page, running at `angle` degrees. */
+async function turnedPdf(angle: number): Promise<Uint8Array> {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([400, 400]);
+  const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+  for (const [i, line] of TURNED_LINES.entries()) {
+    const down = i * 18;
+    const at = { x: 200 + sin * down, y: 200 - cos * down };
+    page.drawText(line, { ...at, size: 14, font, rotate: degrees(angle) });
+  }
+  return doc.save();
+}
+
+/** The comma and the quote sit below and above the other glyphs. */
+const TURNED_LINES = ["Ab, (cd) 'ef'", 'Second line'] as const;
+
+/** A 400×400 page with one Helvetica text, shown with the given operators before `Tj`. */
+async function operatorsPdf(operators: string, text: string): Promise<Uint8Array> {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const page = doc.addPage([400, 400]);
+  const F1 = doc.context.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica' });
+  page.node.set(PDFName.of('Resources'), doc.context.obj({ Font: { F1 } }));
+  const content = doc.context.stream(`BT ${operators} (${text}) Tj ET`);
+  page.node.set(PDFName.of('Contents'), doc.context.register(content));
+  return doc.save();
+}
+
 describe('toText', () => {
   it.each(['simple.pdf', 'rotated.pdf', 'mixed-sizes.pdf', 'form-fields.pdf'])(
     'extracts the text of %s',
@@ -101,6 +136,57 @@ describe('toText', () => {
     expect(p3?.y).toBeGreaterThan(841.89 - 85);
     expect(p4?.x).toBeLessThan(85);
     expect(runs).toMatchSnapshot();
+  });
+
+  // Counterclockwise angles, and the box of the first line from the top-left corner.
+  it.each([
+    [0, { x: 200.2, y: 189.74, width: 68.91, height: 13.15 }],
+    [90, { x: 189.74, y: 130.89, width: 13.15, height: 68.91 }],
+    [180, { x: 130.89, y: 197.12, width: 68.91, height: 13.15 }],
+    [270, { x: 197.12, y: 200.2, width: 13.15, height: 68.91 }],
+  ])('gives one run per line for text drawn at %s°', async (angle, expected) => {
+    const bytes = await turnedPdf(angle);
+    const runs = await pdf(bytes).toText({ withPositions: true });
+    expect(runs.map((run) => run.text).sort()).toEqual(TURNED_LINES);
+    const box = runs.find((run) => run.text === TURNED_LINES[0])?.box;
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(box?.[key], key).toBeCloseTo(expected[key], 1);
+    }
+
+    // A match has the same box, and one per line when it spans lines.
+    await using doc = await openDocument(bytes);
+    const [hit] = await doc.search(TURNED_LINES[0]);
+    expect(hit?.boxes).toEqual([box]);
+    const [both] = await doc.search(runs.map((run) => run.text).join(' '));
+    expect(both?.boxes).toEqual(runs.map((run) => run.box));
+  });
+
+  it.each([
+    ['unit size', '/F1 1 Tf 12 0 0 12 100 300 Tm'],
+    ['unit size at 90°', '/F1 1 Tf 0 12 -12 0 100 100 Tm'],
+    ['negative size', '/F1 -12 Tf -1 0 0 -1 100 300 Tm'],
+    ['negative size at 90°', '/F1 -12 Tf 0 -1 1 0 100 100 Tm'],
+    ['stretched', '/F1 1 Tf 18 0 0 12 100 300 Tm'],
+    ['stretched at 90°', '/F1 1 Tf 0 18 -12 0 100 100 Tm'],
+    ['slanted', '/F1 1 Tf 12 0 4 12 100 300 Tm'],
+    ['slanted at 90°', '/F1 1 Tf 0 12 -12 4 100 100 Tm'],
+    ['large size scaled down', '/F1 120 Tf 0.1 0 0 0.1 100 300 Tm'],
+  ])('gives one run with the displayed font size: %s', async (_, operators) => {
+    const bytes = await operatorsPdf(operators, 'Some, size words');
+    const runs = await pdf(bytes).toText({ withPositions: true });
+    expect(runs.map((run) => [run.text, run.fontSize])).toEqual([['Some, size words', 12]]);
+  });
+
+  it('gives one run for page numbers on rotated pages', async () => {
+    const out = await pdf(await corpus('rotated.pdf'))
+      .pageNumbers({ format: 'X000002' })
+      .save();
+    const runs = await pdf(out).toText({ withPositions: true });
+    const stamps = runs.filter((run) => run.text === 'X000002');
+    expect(stamps.map((run) => run.page)).toEqual([1, 2, 3, 4]);
+    // Upright on the displayed page.
+    for (const { box } of stamps) expect(box.width).toBeGreaterThan(box.height * 3);
+    expect(runs).toHaveLength(8);
   });
 
   it('reads the text after steps on another engine', async () => {

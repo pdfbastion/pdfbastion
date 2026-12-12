@@ -71,5 +71,17 @@
     "path": ["packages/optimize/dist/index.js", "packages/optimize/dist/compress-*.js"],
     "limit": "10 kB",
     "gzip": true
+  },
+  {
+    "name": "@pdfbastion/secure: plugin entry and its operations, loaded on first use (dependencies excluded)",
+    "path": ["packages/secure/dist/*.js"],
+    "limit": "24 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/compare: entry and comparison, loaded on first use (dependencies excluded)",
+    "path": ["packages/compare/dist/*.js"],
+    "limit": "10 kB",
+    "gzip": true
   }
 ]
