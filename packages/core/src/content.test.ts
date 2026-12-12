@@ -167,7 +167,7 @@ describe('addText', () => {
     const run = async (): Promise<Uint8Array> =>
       pdf(await square())
         .addText({ text: 'ABΩ', at: { x: 0, y: 0 }, font: { file: font } })
-        .save();
+        .save({ deterministic: true });
     const out = await run();
     const doc = await loadPdf(out);
     const fonts = doc.context
