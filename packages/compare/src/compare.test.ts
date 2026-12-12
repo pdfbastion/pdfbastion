@@ -29,7 +29,8 @@ async function doc(
 const CONTRACT = ['Contract for services', 'The price is 100 euros', 'Paid on delivery'];
 const CHANGED = ['Contract for services', 'The price is 900 euros', 'Paid on delivery'];
 
-describe('compare', () => {
+// Each call starts two workers that load PDFium: slow on CI runners.
+describe('compare', { timeout: 30_000 }, () => {
   it('finds no difference between a file and its rewritten copy', async () => {
     const a = await samplePdf({ pages: 3, fields: [{ name: 'name', page: 1 }] });
     const b = await pdf(a).setMetadata({ title: 'Other title' }).save();
