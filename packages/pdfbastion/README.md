@@ -11,8 +11,8 @@ npm install pdfbastion
 ```
 
 Install this one package to get everything: it re-exports `@pdfbastion/core` and the forms,
-annotate, secure and optimize plugins, and registers the plugins, so every operation works
-without `use()`.
+annotate, secure and optimize plugins and `compare()`, and registers the plugins, so every
+operation works without `use()`.
 
 ```ts
 import { pdf } from 'pdfbastion';

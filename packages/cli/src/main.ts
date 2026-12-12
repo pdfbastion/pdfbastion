@@ -8,6 +8,7 @@ import { optimizePlugin } from '@pdfbastion/optimize';
 import { securePlugin } from '@pdfbastion/secure';
 
 import packageJson from '../package.json' with { type: 'json' };
+import { compare } from './commands/compare.ts';
 import { info } from './commands/info.ts';
 import { merge } from './commands/merge.ts';
 import { redact } from './commands/redact.ts';
@@ -18,7 +19,7 @@ import { verify } from './commands/verify.ts';
 import type { Command, CommandContext } from './context.ts';
 import { CliError, type CliIo, UsageError } from './io.ts';
 
-const COMMANDS: readonly Command[] = [merge, split, rotate, redact, info, verify, run];
+const COMMANDS: readonly Command[] = [merge, split, rotate, redact, info, verify, compare, run];
 
 function help(): string {
   const width = Math.max(...COMMANDS.map((c) => c.name.length));
@@ -38,6 +39,7 @@ Examples:
   pdfbastion redact scan.pdf --detect email,iban,phone --overlay '[REDACTED]' -o clean.pdf
   pdfbastion info report.pdf --json
   pdfbastion verify contract.pdf --trust company-root.pem
+  pdfbastion compare v1.pdf v2.pdf -o differences/
   pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 `;
 }

@@ -77,5 +77,11 @@
     "path": ["packages/secure/dist/*.js"],
     "limit": "24 kB",
     "gzip": true
+  },
+  {
+    "name": "@pdfbastion/compare: entry and comparison, loaded on first use (dependencies excluded)",
+    "path": ["packages/compare/dist/*.js"],
+    "limit": "10 kB",
+    "gzip": true
   }
 ]

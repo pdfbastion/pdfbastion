@@ -135,6 +135,26 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(unsigned.stderr).toContain('error [NOT_SIGNED]');
   });
 
+  it('compares two files, with an exit code for scripts', async () => {
+    const same = await cli(['compare', corpus('simple.pdf'), corpus('simple.pdf')]);
+    expect([same.code, same.stdout.toString()]).toEqual([
+      0,
+      'No difference (3 page(s) compared).\n',
+    ]);
+
+    const files = [corpus('simple.pdf'), corpus('form.pdf')];
+    const text = await cli(['compare', ...files, '--pages', '1', '-o', 'differences']);
+    expect(text.code).toBe(1);
+    expect(text.stdout.toString()).toMatch(/Page 1: changed\n {2}[\d.]+% of the page/);
+    expect(text.stderr).toContain('error [FILES_DIFFER]: 1 of 1 page(s) differ.');
+    expect(await readdir(join(dir, 'differences'))).toEqual(['page-1.png']);
+
+    const json = await cli(['compare', ...files, '--json']);
+    const { pages } = JSON.parse(json.stdout.toString()) as { pages: Record<string, unknown>[] };
+    expect(pages.map((page) => page['status'])).toContain('removed');
+    expect(pages.every((page) => !('image' in page))).toBe(true);
+  });
+
   it('merges files in order, strips JavaScript, and never overwrites without --force', async () => {
     const args = [
       'merge',

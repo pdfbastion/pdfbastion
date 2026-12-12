@@ -32,6 +32,7 @@ describe('published packages', () => {
     expect(published.map(({ pkg }) => pkg.name).sort()).toEqual([
       '@pdfbastion/annotate',
       '@pdfbastion/cli',
+      '@pdfbastion/compare',
       '@pdfbastion/core',
       '@pdfbastion/forms',
       '@pdfbastion/optimize',

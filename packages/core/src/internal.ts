@@ -26,3 +26,6 @@ export type { SecureArgs, SecureArgsMap, SecureOp } from './operations/secure-sc
 export { openSignedFile, readFile } from './runtime/signed-file.ts';
 export type { SignedFile } from './runtime/signed-file.ts';
 export type { StoredSignature } from './engines/pdf-lib/reads.ts';
+export { openInput } from './runtime/open-input.ts';
+export type { OpenedInput, PageBitmap } from './runtime/open-input.ts';
+export { resolvePages } from './runtime/pages.ts';

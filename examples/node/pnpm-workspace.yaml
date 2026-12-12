@@ -3,6 +3,7 @@
 # (pdfbastion → @pdfbastion/core…) at the same tarballs.
 overrides:
   '@pdfbastion/annotate': file:../.tarballs/pdfbastion-annotate.tgz
+  '@pdfbastion/compare': file:../.tarballs/pdfbastion-compare.tgz
   '@pdfbastion/core': file:../.tarballs/pdfbastion-core.tgz
   '@pdfbastion/forms': file:../.tarballs/pdfbastion-forms.tgz
   '@pdfbastion/optimize': file:../.tarballs/pdfbastion-optimize.tgz

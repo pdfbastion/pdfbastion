@@ -1,6 +1,7 @@
 /**
  * PDF Bastion, all-in-one entry: re-exports `@pdfbastion/core` and the forms, annotate, secure
- * and optimize plugins, and registers the plugins, so every operation works without `use()`.
+ * and optimize plugins and `compare()`, and registers the plugins, so every operation works without
+ * `use()`.
  * Its own pool worker registers them too, so their operations run in workers like core's.
  *
  * @packageDocumentation
@@ -17,6 +18,7 @@ export * from '@pdfbastion/forms';
 export * from '@pdfbastion/annotate';
 export * from '@pdfbastion/secure';
 export * from '@pdfbastion/optimize';
+export * from '@pdfbastion/compare';
 
 const plugins = [formsPlugin, annotatePlugin, securePlugin, optimizePlugin];
 

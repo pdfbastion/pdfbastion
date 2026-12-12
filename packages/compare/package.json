@@ -1,0 +1,57 @@
+{
+  "name": "@pdfbastion/compare",
+  "version": "0.1.0",
+  "description": "Compare two PDFs locally: changed areas, changed words, added and removed pages.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "compare",
+    "diff"
+  ],
+  "homepage": "https://docs.pdfbastion.com",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/compare"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@pdfbastion/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@cantoo/pdf-lib": "~2.11.1",
+    "@pdfbastion/test-utils": "workspace:*"
+  }
+}

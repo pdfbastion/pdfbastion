@@ -1,0 +1,86 @@
+---
+title: Compare two PDFs
+description: Find what changed between two versions of a document, in words and in pictures, without uploading them.
+---
+
+`compare` takes two documents and reports on each page. It is a function, not a pipeline step: it
+changes neither file.
+
+```ts
+import { compare } from 'pdfbastion';
+
+declare const before: Blob;
+declare const after: Blob;
+
+const { identical, pages } = await compare(before, after);
+
+if (identical) console.log('No difference');
+for (const page of pages) {
+  if (page.status === 'added') console.log(`Page ${page.b} is new`);
+  if (page.status === 'removed') console.log(`Page ${page.a} is gone`);
+  for (const change of page.textChanges ?? []) {
+    console.log(change.type === 'insert' ? '+' : '-', change.text);
+  }
+}
+```
+
+## Show the differences
+
+Each page that looks different comes with a PNG: the new version in pale gray, what was removed in
+red, what was added in blue, and a frame around each change.
+
+```ts
+import { compare } from 'pdfbastion';
+
+declare const before: Blob;
+declare const after: Blob;
+
+const { pages } = await compare(before, after);
+for (const { image } of pages) {
+  if (!image) continue;
+  const picture = document.createElement('img');
+  picture.src = URL.createObjectURL(new Blob([image.bytes], { type: image.mimeType }));
+  document.body.append(picture);
+}
+```
+
+To draw the marks yourself, use `regions`: rectangles in points from the top-left corner of the
+page, like everywhere in the library. Pass `images: false` to skip the pictures.
+
+## Options
+
+```ts
+import { compare } from 'pdfbastion';
+
+declare const before: Blob;
+declare const after: Blob;
+
+await compare(
+  before,
+  { input: after, password: 'secret' },
+  {
+    pages: '1-10', // in both documents
+    modes: ['text'], // only the words: faster
+  },
+);
+await compare(before, after, {
+  dpi: 150, // finer details, slower (default 96)
+  threshold: 0.02, // 0 to 1: notice fainter color changes (default 0.1)
+});
+```
+
+## How pages are paired
+
+With the same number of pages, page 1 goes with page 1, and so on. Otherwise the text of the pages
+tells which ones were added or removed, so a new page in the middle does not make all the next ones
+look different.
+
+## Limits
+
+- **Scanned pages** have no text. Their changed words are not found, and with different numbers of
+  pages they are paired in order.
+- **Two scans of one paper** always differ: they are never exactly aligned. The same goes for text
+  that moved: its old and new places are both marked. Use `modes: ['text']` when only the words
+  matter.
+- **Only what is on the page counts.** Metadata, attachments, links and bookmarks are not compared,
+  and `identical` does not mean that the files have the same bytes.

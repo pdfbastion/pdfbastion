@@ -121,8 +121,9 @@ flowchart BT
   annotate["@pdfbastion/annotate"] --> core
   secure["@pdfbastion/secure"] --> core
   optimize["@pdfbastion/optimize"] --> core
-  all[pdfbastion] --> forms & annotate & secure & optimize
-  cli["@pdfbastion/cli"] --> forms & annotate & secure & optimize
+  compare["@pdfbastion/compare"] --> core
+  all[pdfbastion] --> forms & annotate & secure & optimize & compare
+  cli["@pdfbastion/cli"] --> forms & annotate & secure & optimize & compare
   docs[apps/docs] --> all
   examples[examples/*] -.->|pnpm pack tarballs| all
 ```
@@ -134,6 +135,7 @@ flowchart BT
 | `packages/annotate`   | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                       |
 | `packages/secure`     | `protect`, `unlock`, `redact` (with personal data detection), `sanitize`         |
 | `packages/optimize`   | `compress`                                                                       |
+| `packages/compare`    | `compare`, a function: it reads two documents and is not a plugin                |
 | `packages/pdfbastion` | Re-exports core and the plugins, registers them, ships a worker with all of them |
 | `packages/cli`        | The `pdfbastion` command                                                         |
 | `packages/test-utils` | Private: corpus generator and test helpers                                       |

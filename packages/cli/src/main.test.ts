@@ -34,6 +34,9 @@ describe('usage errors (exit code 2)', () => {
     [['rotate', 'a.pdf', 'b.pdf', '--degrees', '90', '-o', 'x.pdf'], 'one input file'],
     [['info'], 'one input file'],
     [['verify'], 'one input file'],
+    [['compare', 'a.pdf'], 'two input files'],
+    [['compare', 'a.pdf', 'b.pdf', '--mode', 'sound'], '--mode must be'],
+    [['compare', 'a.pdf', 'b.pdf', '--mode', 'text', '-o', 'dir'], 'needs the visual mode'],
     [['run', 'r.json', '--input', 'oops'], '--input expects name=value'],
     [['run', 'r.json', '--secret', 'a=1', '--secret', 'a=2'], 'is given twice'],
   ])('%j', async (argv, message) => {

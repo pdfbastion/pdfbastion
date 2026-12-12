@@ -76,6 +76,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                         | `@pdfbastion/forms`                        |
 | Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                      | `@pdfbastion/annotate`                     |
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures` | `@pdfbastion/secure`                       |
+| Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                       | `@pdfbastion/compare`                      |
 | Size & repair      | `compress`, `repair`                                                                                            | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
@@ -100,6 +101,7 @@ Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/ge
 | [`@pdfbastion/annotate`](packages/annotate) | Add, remove and flatten annotations                                                |
 | [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization, signature checks |
 | [`@pdfbastion/optimize`](packages/optimize) | Compression                                                                        |
+| [`@pdfbastion/compare`](packages/compare)   | Compare two PDFs                                                                   |
 | [`@pdfbastion/cli`](packages/cli)           | The `pdfbastion` command                                                           |
 
 ### Command line
