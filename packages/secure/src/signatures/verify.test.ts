@@ -4,7 +4,7 @@
  */
 import { configure, pdf, use } from '@pdfbastion/core';
 import { samplePdf } from '@pdfbastion/test-utils';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { securePlugin, type SignatureReport, verifySignatures } from '../index.ts';
 
@@ -46,11 +46,27 @@ function patch(bytes: Uint8Array, from: string, to: string): Uint8Array {
 let root: Uint8Array;
 let rsa: Uint8Array;
 
+// Each call starts a worker that loads PDFium: far too slow for this many files on CI runners.
+// One test below runs with workers.
 beforeAll(async () => {
+  configure({ workers: { enabled: false } });
   [root, rsa] = await Promise.all([file('root.pem'), file('rsa.pdf')]);
 });
 
+afterAll(() => {
+  configure({ workers: { enabled: true } });
+});
+
 describe('valid signatures', () => {
+  it('reads the file in a worker when there are some', async () => {
+    configure({ workers: { enabled: true } });
+    try {
+      expect(await verifyOne(rsa, root)).toMatchObject({ field: 'Signature1', status: 'valid' });
+    } finally {
+      configure({ workers: { enabled: false } });
+    }
+  });
+
   it('reports who signed, when, where and why', async () => {
     expect(await verifyOne(rsa, root)).toEqual({
       field: 'Signature1',
@@ -192,7 +208,6 @@ describe('altered files', () => {
   it('never throws nor accepts when the signature is damaged', async () => {
     const start = textOf(rsa).indexOf('/Contents <') + 11;
     const outcomes = new Set<string>();
-    configure({ workers: { enabled: false } }); // one worker per document is slow here
     // Every structural byte of the first part, then a sample of the rest.
     for (let i = 0; i < 4000; i += i < 200 ? 2 : 61) {
       const damaged = new Uint8Array(rsa);
@@ -202,7 +217,6 @@ describe('altered files', () => {
       // Parts that are not signed may change (e.g. a chain certificate), but then not be trusted.
       if (report.status === 'valid') expect(report.trusted).toBe(true);
     }
-    configure({ workers: { enabled: true } });
     expect(outcomes).toContain('unknown');
     expect(outcomes).toContain('invalid');
   }, 60_000);
