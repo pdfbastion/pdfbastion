@@ -1,8 +1,9 @@
 /**
  * The forms plugin through the public pipeline: fillForm, flattenForm and signVisual.
  */
-import { PDFDict, PDFName, PDFString } from '@cantoo/pdf-lib';
+import { PDFDict, type PDFHexString, PDFName, PDFString } from '@cantoo/pdf-lib';
 import {
+  type FormFieldInput,
   type FormValues,
   isPdfBastionError,
   openDocument,
@@ -35,6 +36,249 @@ async function rejection(promise: Promise<unknown>): Promise<PdfBastionError> {
   }
   throw new Error('Expected a rejection');
 }
+
+describe('addFormField', () => {
+  const at = (y: number, page = 1) => ({ page, area: { x: 60, y, width: 200, height: 24 } });
+  const everyType: readonly FormFieldInput[] = [
+    { type: 'text', name: 'person.name', ...at(100), value: 'Zoé', required: true, tooltip: 'Nom' },
+    { type: 'text', name: 'person.zip', ...at(130), maxLength: 5, fontSize: 10, readOnly: true },
+    { type: 'text', name: 'notes', ...at(160), value: 'One\nTwo', multiline: true },
+    { type: 'checkbox', name: 'agree', page: 1, area: { x: 60, y: 200, width: 14, height: 14 } },
+    {
+      type: 'checkbox',
+      name: 'news',
+      page: 1,
+      area: { x: 90, y: 200, width: 14, height: 14 },
+      checked: true,
+    },
+    {
+      type: 'radio',
+      name: 'size',
+      options: [
+        { value: 'Small', page: 1, area: { x: 60, y: 230, width: 14, height: 14 } },
+        { value: 'Très grand', page: 2, area: { x: 60, y: 230, width: 14, height: 14 } },
+      ],
+      selected: 'Très grand',
+    },
+    { type: 'dropdown', name: 'country', ...at(260), options: ['FR', 'DE'], value: 'DE' },
+    {
+      type: 'dropdown',
+      name: 'city',
+      ...at(290),
+      options: ['Paris'],
+      value: 'Lyon',
+      editable: true,
+    },
+    {
+      type: 'listbox',
+      name: 'languages',
+      page: 2,
+      area: { x: 60, y: 300, width: 200, height: 60 },
+      options: ['en', 'fr', 'de'],
+      values: ['en', 'de'],
+      multiple: true,
+    },
+    { type: 'signature', name: 'signature', ...at(400, 2) },
+  ];
+
+  it('creates every field type, read back by openDocument', async () => {
+    const out = await pdf(await samplePdf({ pages: 2 }))
+      .addFormField(...everyType)
+      .save();
+    await using doc = await openDocument(out);
+    const fields = await doc.form.fields();
+    expect(fields.map(({ name, type, value, page }) => [name, type, value, page] as const)).toEqual(
+      [
+        ['person.name', 'text', 'Zoé', 1],
+        ['person.zip', 'text', '', 1],
+        ['notes', 'text', 'One\nTwo', 1],
+        ['agree', 'checkbox', false, 1],
+        ['news', 'checkbox', true, 1],
+        ['size', 'radio', 'Très grand', 1],
+        ['country', 'dropdown', 'DE', 1],
+        ['city', 'dropdown', 'Lyon', 1],
+        ['languages', 'listbox', ['en', 'de'], 2],
+        ['signature', 'signature', null, 2],
+      ],
+    );
+    expect(fields.map(({ rect }) => rect)).toEqual(
+      everyType.map((field) => (field.type === 'radio' ? field.options[0]?.area : field.area)),
+    );
+    expect(fields.filter((field) => field.required).map((field) => field.name)).toEqual([
+      'person.name',
+    ]);
+    expect(fields.filter((field) => field.readOnly).map((field) => field.name)).toEqual([
+      'person.zip',
+    ]);
+    expect(fields.find((field) => field.name === 'size')?.options).toEqual(['Small', 'Très grand']);
+    const form = (await loadPdf(out)).getForm();
+    expect(form.getTextField('person.zip').getMaxLength()).toBe(5);
+    expect(form.getTextField('notes').isMultiline()).toBe(true);
+    const tooltip = form.getTextField('person.name').acroField.dict.lookup(PDFName.of('TU'));
+    expect((tooltip as PDFHexString).decodeText()).toBe('Nom');
+  });
+
+  it('gives fields that can be filled, then flattened', async () => {
+    const values: FormValues = {
+      'person.name': 'Ann',
+      'person.zip': '75001',
+      agree: true,
+      news: false,
+      size: 'Small',
+      country: 'FR',
+      languages: ['fr'],
+    };
+    const blank = await pdf(await samplePdf({ pages: 2 }))
+      .addFormField(...everyType)
+      .save();
+    const filled = await pdf(blank).fillForm(values).save();
+    {
+      await using doc = await openDocument(filled);
+      expect(await doc.form.values()).toMatchObject(values);
+    }
+    const flat = await pdf(filled).flattenForm().save();
+    await using doc = await openDocument(flat);
+    expect(await doc.form.fields()).toEqual([]);
+    const text = await pdf(flat).toText();
+    for (const word of ['Ann', '75001', 'One', 'Two', 'FR', 'Lyon', 'fr']) {
+      expect(text).toContain(word);
+    }
+    expect(text).not.toContain('Zoé');
+  });
+
+  it('draws fields the same on rotated pages, and once flattened', async () => {
+    const fields: FormFieldInput[] = [
+      { type: 'text', name: 'a', ...at(100), value: 'Short' },
+      {
+        type: 'text',
+        name: 'b',
+        ...at(130),
+        value: 'A much longer text that has to shrink to fit',
+      },
+      { type: 'dropdown', name: 'c', ...at(160), options: ['Maroc'], value: 'Maroc' },
+      {
+        type: 'listbox',
+        name: 'd',
+        page: 1,
+        area: { x: 60, y: 190, width: 200, height: 60 },
+        options: ['Un', 'Deux'],
+      },
+      { type: 'signature', name: 'e', ...at(260) },
+    ];
+    const sizes: number[][] = [];
+    for (const degrees of [undefined, 90, 180, 270] as const) {
+      let page = pdf(await samplePdf({ pages: 1, size: [500, 500] }));
+      if (degrees !== undefined) page = page.rotate({ degrees });
+      const form = page.addFormField(...fields);
+      const flat = form.flattenForm();
+      const [live, flattened] = [
+        await form.toImages({ dpi: 50 }),
+        await flat.toImages({ dpi: 50 }),
+      ];
+      expect(flattened[0]?.bytes).toEqual(live[0]?.bytes);
+      const runs = (await flat.toText({ withPositions: true })).filter(
+        // Inside the fields: their text does not overflow.
+        ({ box }) => box.x >= 60 && box.x + box.width <= 260 && box.y >= 100 && box.y <= 250,
+      );
+      sizes.push([...new Set(runs.map((run) => run.fontSize))].sort((x, y) => x - y));
+      const letters = runs.map((run) => run.text.replace(/\s/g, '')).join('');
+      expect([...letters].sort()).toEqual(
+        [...'ShortAmuchlongertextthathastoshrinktofitMarocUnDeux'].sort(),
+      );
+    }
+    // The long text, the list (12), and the text as high as its field.
+    expect(sizes[0]).toHaveLength(3);
+    expect(sizes[0]?.[1]).toBe(12);
+    for (const other of sizes) expect(other).toEqual(sizes[0]);
+  });
+
+  it('fits each new value in the field', async () => {
+    const size = async (value: string): Promise<number | undefined> => {
+      const form = pdf(await samplePdf({ pages: 1 })).addFormField({
+        type: 'text',
+        name: 'a',
+        ...at(200),
+        value: 'x',
+      });
+      const runs = await form.fillForm({ a: value }).flattenForm().toText({ withPositions: true });
+      return runs.find((run) => run.box.y > 190)?.fontSize;
+    };
+    expect(await size('A much longer text that has to shrink to fit')).toBeLessThan(
+      (await size('Short')) ?? 0,
+    );
+  });
+
+  it('adds to a form that already has fields, on rotated pages too', async () => {
+    const base = await pdf(await formFields())
+      .rotate({ degrees: 90 })
+      .save();
+    const area = { x: 40, y: 50, width: 150, height: 20 };
+    const out = await pdf(base)
+      .addFormField(
+        { type: 'text', name: 'extra', page: 1, area, value: 'X' },
+        { type: 'signature', name: 'sign', page: 1, area: { ...area, y: 100 } },
+      )
+      .save();
+    await using doc = await openDocument(out);
+    const fields = await doc.form.fields();
+    expect(fields.map((field) => field.name)).toContain('languages');
+    expect(fields.find((field) => field.name === 'extra')).toMatchObject({ rect: area, page: 1 });
+    expect(fields.find((field) => field.name === 'sign')?.rect).toEqual({ ...area, y: 100 });
+  });
+
+  it.each([
+    ['name', 'name'],
+    ['name.first', 'name'],
+    ['group', 'group.a'],
+  ])('refuses "%s" when the form has "%s"', async (name, existing) => {
+    const base = pdf(await formFields()).addFormField({
+      type: 'checkbox',
+      name: 'group.a',
+      ...at(10),
+    });
+    const error = await rejection(base.addFormField({ type: 'text', name, ...at(40) }).save());
+    expect(error.code).toBe('FIELD_EXISTS');
+    expect(error.details).toEqual({ field: name, existing });
+  });
+
+  it.each<[string, FormFieldInput, string]>([
+    ['an empty name', { type: 'text', name: '', ...at(10) }, 'INVALID'],
+    ['an empty part in a name', { type: 'text', name: 'a..b', ...at(10) }, 'INVALID'],
+    [
+      'a value that is not an option',
+      { type: 'dropdown', name: 'a', ...at(10), options: ['x'], value: 'y' },
+      'INVALID_ARGUMENT',
+    ],
+    [
+      'two values in a single list',
+      { type: 'listbox', name: 'a', ...at(10), options: ['x', 'y'], values: ['x', 'y'] },
+      'INVALID_ARGUMENT',
+    ],
+    [
+      'the same option twice',
+      { type: 'listbox', name: 'a', ...at(10), options: ['x', 'x'] },
+      'INVALID',
+    ],
+    [
+      'text over the maximum length',
+      { type: 'text', name: 'a', ...at(10), maxLength: 2, value: 'abc' },
+      'INVALID_ARGUMENT',
+    ],
+    [
+      'a list option the font cannot write',
+      { type: 'listbox', name: 'a', ...at(10), options: ['Ω'] },
+      'INVALID_ARGUMENT',
+    ],
+    ['a missing page', { type: 'text', name: 'a', ...at(10, 9) }, 'PAGE_OUT_OF_RANGE'],
+  ])('refuses %s', async (_, field, code) => {
+    const error = await rejection(
+      pdf(await samplePdf({ pages: 1 }))
+        .addFormField(field)
+        .save(),
+    );
+    expect(error.code.startsWith(code)).toBe(true);
+  });
+});
 
 describe('fillForm', () => {
   it('fills every field type', async () => {

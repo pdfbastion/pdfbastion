@@ -73,7 +73,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures                  | `@pdfbastion/core`                         |
 | Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                         | `@pdfbastion/core`                         |
 | Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks                 | `@pdfbastion/core`                         |
-| Forms & signatures | `fillForm`, `flattenForm`, `signVisual`                                                                       | `@pdfbastion/forms`                        |
+| Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                       | `@pdfbastion/forms`                        |
 | Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                    | `@pdfbastion/annotate`                     |
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`                   | `@pdfbastion/secure`                       |
 | Size & repair      | `compress`, `repair`                                                                                          | `@pdfbastion/optimize`, `@pdfbastion/core` |

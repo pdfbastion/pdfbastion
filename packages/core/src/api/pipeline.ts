@@ -22,6 +22,7 @@ import type {
   CropOptions,
   DuplicateOptions,
   FillFormOptions,
+  FormFieldInput,
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
@@ -171,6 +172,11 @@ export interface PdfPipeline {
    */
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline;
   // forms & sign
+  /**
+   * Add form fields to existing pages. Their values can be changed with `fillForm` or in any PDF
+   * reader.
+   */
+  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline;
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
   flattenForm(): PdfPipeline;
   signVisual(options: SignVisualOptions): PdfPipeline;
