@@ -22,14 +22,21 @@ export interface UserBox {
 /** Maps a user-space point to the public frame. @internal */
 export type ToPublic = (x: number, y: number) => readonly [number, number];
 
+/** Which way a line of text runs in user space, in quarter turns counterclockwise from +x. */
+type Direction = 0 | 1 | 2 | 3;
+
 /** One character of a page, as PDFium reads it. */
 interface PageChar {
   readonly text: string;
   /**
-   * Box in the page's user space, where text lines run along x whatever the page rotation;
-   * `undefined` for characters PDFium generates (spaces, line breaks).
+   * Box in the page's user space; `undefined` for characters PDFium generates (spaces, line
+   * breaks).
    */
   readonly box: UserBox | undefined;
+  /** Slanted text takes the nearest direction. */
+  readonly direction: Direction;
+  /** Where the baseline crosses the axis perpendicular to `direction`, in user space. */
+  readonly baseline: number;
   readonly size: number;
   /** A line break, written or generated. */
   readonly lineBreak: boolean;
@@ -37,6 +44,9 @@ interface PageChar {
 
 /** Device coordinates are integers: map at this many units per point, then divide. */
 const PRECISION = 100;
+
+/** Characters whose baselines are this close, in points, are on one line. */
+const SAME_BASELINE = 0.5;
 
 function withTextPage<T>(
   doc: PdfiumDocument,
@@ -125,6 +135,32 @@ export function publicMapping(m: WrappedPdfiumModule, page: number, memory: numb
   return (x, y) => [a * x + c * y + ox, b * x + d * y + oy];
 }
 
+/**
+ * The direction and baseline of a character, from its text matrix and origin. The matrix rather
+ * than `FPDFText_GetCharAngle`, which mirrored and slanted glyphs mislead. `memory` holds at least
+ * 24 bytes.
+ */
+function charLine(
+  m: WrappedPdfiumModule,
+  textPage: number,
+  index: number,
+  size: number,
+  memory: number,
+): Pick<PageChar, 'direction' | 'baseline'> {
+  let direction: Direction = 0;
+  if (m.FPDFText_GetMatrix(textPage, index, memory)) {
+    // Glyphs advance along the matrix's x axis, backwards when the font size is negative.
+    const sign = size < 0 ? -1 : 1;
+    const x = sign * m.pdfium.getValue(memory, 'float');
+    const y = sign * m.pdfium.getValue(memory + 4, 'float');
+    if (Math.abs(x) >= Math.abs(y)) direction = x < 0 ? 2 : 0;
+    else direction = y < 0 ? 3 : 1;
+  }
+  const located = m.FPDFText_GetCharOrigin(textPage, index, memory, memory + 8);
+  const across = direction % 2 === 0 ? memory + 8 : memory;
+  return { direction, baseline: located ? m.pdfium.getValue(across, 'double') : NaN };
+}
+
 function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toPublic: ToPublic } {
   return withTextPage(doc, index, (m, page, textPage) => {
     const count = m.FPDFText_CountChars(textPage);
@@ -148,7 +184,8 @@ function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toP
           ) as [number, number, number, number];
           if (right > left || top > bottom) box = { left, bottom, right, top };
         }
-        chars.push({ text, box, size: m.FPDFText_GetFontSize(textPage, i), lineBreak });
+        const size = m.FPDFText_GetFontSize(textPage, i);
+        chars.push({ text, box, size, lineBreak, ...charLine(m, textPage, i, size, memory) });
       }
       return { chars, toPublic };
     } finally {
@@ -190,10 +227,47 @@ function toRect(box: UserBox, toPublic: ToPublic): Rect {
   };
 }
 
-/** Whether a character box sits on another line than a run's box (user space, y up). */
-function otherLine(run: UserBox, box: UserBox): boolean {
-  const middle = (box.bottom + box.top) / 2;
+/** Characters of one line, read so far. */
+interface Line extends Pick<PageChar, 'direction' | 'baseline'> {
+  readonly box: UserBox;
+}
+
+/** A box seen along `direction`: `left` to `right` is the way the text runs. */
+function along(box: UserBox, direction: Direction): UserBox {
+  const { left, bottom, right, top } = box;
+  switch (direction) {
+    case 0:
+      return box;
+    case 1:
+      return { left: bottom, right: top, bottom: left, top: right };
+    case 2:
+      return { left: -right, right: -left, bottom, top };
+    case 3:
+      return { left: -top, right: -bottom, bottom: left, top: right };
+  }
+}
+
+/** `line` with one more character; the first one gives the direction and the baseline. */
+function extend(line: Line | undefined, char: PageChar): Line | undefined {
+  const box = union(line?.box, char.box);
+  if (!box) return undefined;
+  const { direction, baseline } = line ?? char;
+  return { box, direction, baseline };
+}
+
+/** Whether a character with the box `box` sits on another line than `line`. */
+function otherLine(line: Line, char: PageChar, box: UserBox): boolean {
+  if (char.direction !== line.direction) return true;
+  if (Math.abs(char.baseline - line.baseline) <= SAME_BASELINE) return false;
+  const run = along(line.box, line.direction);
+  const { bottom, top } = along(box, line.direction);
+  const middle = (bottom + top) / 2;
   return middle < run.bottom || middle > run.top;
+}
+
+/** The space between the end of `line` and a character with the box `box`, along the line. */
+function gapAfter(line: Line, box: UserBox): number {
+  return along(box, line.direction).left - along(line.box, line.direction).right;
 }
 
 /**
@@ -205,30 +279,31 @@ export function pageRuns(doc: PdfiumDocument, index: number, page: number): Text
   const { chars, toPublic } = readChars(doc, index);
   const runs: TextRun[] = [];
   let text = '';
-  let box: UserBox | undefined;
+  let line: Line | undefined;
   let size = 0;
   const end = (): void => {
     const trimmed = text.trim();
-    if (trimmed !== '' && box) {
-      runs.push({ page, text: trimmed, box: toRect(box, toPublic), fontSize: round(size) });
+    if (trimmed !== '' && line) {
+      runs.push({ page, text: trimmed, box: toRect(line.box, toPublic), fontSize: round(size) });
     }
     text = '';
-    box = undefined;
+    line = undefined;
   };
   for (const char of chars) {
     if (char.lineBreak) {
       end();
       continue;
     }
-    if (char.box && box) {
-      const gap = char.box.left - box.right;
-      if (Math.abs(char.size - size) > 0.5 || otherLine(box, char.box) || gap > char.size * 1.5) {
-        end();
-      }
+    // Leading spaces are not in the run's text: keep them out of its box too.
+    if (text === '' && char.text.trim() === '') continue;
+    if (char.box && line) {
+      const resized = Math.abs(char.size - size) > 0.5;
+      const gap = gapAfter(line, char.box);
+      if (resized || otherLine(line, char, char.box) || gap > char.size * 1.5) end();
     }
-    if (char.box && !box) size = char.size;
+    if (char.box && !line) size = char.size;
     text += char.text;
-    box = union(box, char.box);
+    line = extend(line, char);
   }
   end();
   return runs;
@@ -277,17 +352,17 @@ function spanLines<T extends Span>(
     const first = owner[span.index] ?? 0;
     const last = owner[span.index + span.text.length - 1] ?? first;
     const lines: UserBox[] = [];
-    let line: UserBox | undefined;
+    let line: Line | undefined;
     for (let i = first; i <= last; i++) {
       const char = chars[i];
       if (!char) continue;
-      if (char.lineBreak || (char.box && line && otherLine(line, char.box))) {
-        if (line) lines.push(line);
+      if (char.lineBreak || (char.box && line && otherLine(line, char, char.box))) {
+        if (line) lines.push(line.box);
         line = undefined;
       }
-      line = union(line, char.box);
+      line = extend(line, char);
     }
-    if (line) lines.push(line);
+    if (line) lines.push(line.box);
     out.push({ ...span, lines });
   }
   return out;
