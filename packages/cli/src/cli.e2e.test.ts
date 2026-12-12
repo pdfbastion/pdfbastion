@@ -538,4 +538,22 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     ]);
     expect([extracted.code, extracted.stderr]).toEqual([0, '']);
   });
+
+  it('exports annotations to XFDF and imports them', async () => {
+    const xml =
+      '<xfdf><annots><text page="0" rect="10,10,30,30" name="a"><contents>Café</contents></text></annots></xfdf>';
+    await writeFile(join(dir, 'in.xfdf'), xml);
+    const source = corpus('sensitive.pdf');
+    const imported = await cli(['xfdf', 'import', source, 'in.xfdf', '-o', 'commented.pdf']);
+    expect([imported.code, imported.stderr]).toEqual([0, expect.any(String)]);
+    const exported = await cli(['xfdf', 'export', 'commented.pdf', '--type', 'note']);
+    expect([exported.code, exported.stderr]).toEqual([0, '']);
+    expect(exported.stdout.toString('utf8')).toContain('<contents>Café</contents>');
+
+    const piped = await cli(
+      ['xfdf', 'import', source, '-', '-o', 'piped.pdf', '-q'],
+      new TextEncoder().encode(xml),
+    );
+    expect([piped.code, piped.stderr]).toEqual([0, '']);
+  });
 });

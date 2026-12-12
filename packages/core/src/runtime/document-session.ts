@@ -19,6 +19,7 @@ import type { PageNumber } from '../api/pages.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from '../api/results.ts';
 import { getConfig } from '../config.ts';
 import type { PdfLibDocument } from '../engines/pdf-lib/document.ts';
+import type { AnnotationData } from '../engines/pdf-lib/annotation-data.ts';
 import type { StoredSignature } from '../engines/pdf-lib/reads.ts';
 import { pageInfo, pdfiumAdapter, type PdfiumDocument } from '../engines/pdfium/adapter.ts';
 import { PdfBastionError } from '../errors.ts';
@@ -50,6 +51,7 @@ export type DocumentRequest =
   | { readonly method: 'formFields' }
   | { readonly method: 'formValues' }
   | { readonly method: 'annotations'; readonly page: PageNumber | undefined }
+  | { readonly method: 'annotationData'; readonly pages: SelectionLike | undefined }
   | { readonly method: 'attachments' }
   | { readonly method: 'attachment'; readonly name: string }
   | { readonly method: 'bookmarks' }
@@ -70,6 +72,7 @@ export interface DocumentAnswers {
   formFields: FormField[];
   formValues: FormValues;
   annotations: Annotation[];
+  annotationData: AnnotationData[];
   attachments: { name: string; size: number }[];
   attachment: OutputFile;
   bookmarks: Bookmark[];
@@ -250,6 +253,17 @@ export class DocumentSession {
           this.#lib(),
         ]);
         return pdfLibAdapter.info(doc, this.#bytes);
+      }
+      case 'annotationData': {
+        const [{ annotationData }, doc] = await Promise.all([
+          import('../engines/pdf-lib/annotation-data.ts'),
+          this.#lib(),
+        ]);
+        const indexes = new Set(resolvePages(request.pages ?? 'all', this.pageCount));
+        return annotationData(
+          doc.pdf,
+          [...indexes].sort((a, b) => a - b),
+        );
       }
       default:
         return this.#read(request, await this.#lib());

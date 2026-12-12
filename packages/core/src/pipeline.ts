@@ -22,6 +22,7 @@ import type {
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
+  ImportXfdfOptions,
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
@@ -206,6 +207,9 @@ class Pipeline implements PdfPipeline {
   }
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline {
     return this.#with('flattenAnnotations', options ?? {});
+  }
+  importXfdf(options: ImportXfdfOptions): PdfPipeline {
+    return this.#with('importXfdf', options);
   }
   addFormField(...fields: readonly FormFieldInput[]): PdfPipeline {
     return this.#with('addFormField', { fields });

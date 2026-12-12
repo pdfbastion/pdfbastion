@@ -26,6 +26,7 @@ import type {
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
+  ImportXfdfOptions,
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
@@ -184,6 +185,12 @@ export interface PdfPipeline {
    * is kept (`ANNOTATION_NOT_FLATTENED` warning).
    */
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline;
+  /**
+   * Add the annotations of an XFDF file, the XML format PDF applications exchange comments in.
+   * The library draws each one. What XFDF cannot carry between applications is left out, with an
+   * `ANNOTATION_NOT_EXCHANGED` warning.
+   */
+  importXfdf(options: ImportXfdfOptions): PdfPipeline;
   // forms & sign
   /**
    * Add form fields to existing pages. Their values can be changed with `fillForm` or in any PDF

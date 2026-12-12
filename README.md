@@ -74,7 +74,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                                      | `@pdfbastion/core`                         |
 | Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels         | `@pdfbastion/core`                         |
 | Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                                    | `@pdfbastion/forms`                        |
-| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                                 | `@pdfbastion/annotate`                     |
+| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                     | `@pdfbastion/annotate`                     |
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures`            | `@pdfbastion/secure`                       |
 | Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                  | `@pdfbastion/compare`                      |
 | Size & repair      | `compress`, `repair`                                                                                                       | `@pdfbastion/optimize`, `@pdfbastion/core` |
@@ -98,7 +98,7 @@ Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/ge
 | [`pdfbastion`](packages/pdfbastion)         | Everything in one install: core and every plugin, registered for you               |
 | [`@pdfbastion/core`](packages/core)         | Pipeline, recipes, workers, page and content operations, rendering, text           |
 | [`@pdfbastion/forms`](packages/forms)       | Fill and flatten forms, visual signatures                                          |
-| [`@pdfbastion/annotate`](packages/annotate) | Add, remove and flatten annotations                                                |
+| [`@pdfbastion/annotate`](packages/annotate) | Add, remove, flatten and exchange (XFDF) annotations                               |
 | [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization, signature checks |
 | [`@pdfbastion/optimize`](packages/optimize) | Compression                                                                        |
 | [`@pdfbastion/compare`](packages/compare)   | Compare two PDFs                                                                   |

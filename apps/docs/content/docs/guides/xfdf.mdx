@@ -1,0 +1,57 @@
+---
+title: Exchange annotations
+description: Export the annotations of a PDF to an XFDF file, and import them into another copy.
+---
+
+XFDF is the XML format PDF applications use to exchange comments. It holds the annotations without the
+document: several people can review copies of a file, then send back only their comments.
+
+## Export
+
+```ts
+import { exportXfdf } from 'pdfbastion';
+
+declare const reviewed: Blob;
+
+const xfdf = await exportXfdf(reviewed, { pages: '1-10' });
+```
+
+Leave out `pages` to export them all, or choose some `types`, such as `['highlight', 'note']`.
+
+## Import
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const original: Blob;
+declare const comments: readonly string[]; // one XFDF file per person
+
+let review = pdf(original);
+for (const xfdf of comments) review = review.importXfdf({ xfdf });
+const bytes = await review.save();
+```
+
+Each annotation has a name in the file. Importing one whose name is already in the document replaces
+it, so you can import the same file again after changes. Pass `replace: false` to keep both.
+
+## What is exchanged
+
+Highlights, underlines, strikeouts, squiggly lines, notes, free text, ink, squares, circles, lines,
+polygons and polylines, with their author, dates, text, colors, opacity and answers. The library draws
+them itself, so every reader shows them; their look may differ a little from the original.
+
+- Stamps, links, attached files and sounds are left out, with an `ANNOTATION_NOT_EXCHANGED` warning.
+- Rich text in comments becomes plain text.
+- Free text is drawn with the standard fonts, which cover Latin-1 only. In other scripts it is added
+  without a drawing (`ANNOTATION_NOT_DRAWN` warning), and some readers may not show it.
+- Form values in an XFDF file are not used (`FORM_VALUES_IGNORED` warning): set them with
+  [`fillForm`](./forms.mdx).
+
+A file with a document type declaration is refused, so no XML entity is expanded or fetched.
+
+## On the command line
+
+```bash
+pdfbastion xfdf export reviewed.pdf -o comments.xfdf
+pdfbastion xfdf import original.pdf comments.xfdf -o commented.pdf
+```

@@ -37,6 +37,13 @@ describe('usage errors (exit code 2)', () => {
     [['compare', 'a.pdf'], 'two input files'],
     [['compare', 'a.pdf', 'b.pdf', '--mode', 'sound'], '--mode must be'],
     [['compare', 'a.pdf', 'b.pdf', '--mode', 'text', '-o', 'dir'], 'needs the visual mode'],
+    [['xfdf'], 'export or import'],
+    [['xfdf', 'export'], 'one input file'],
+    [['xfdf', 'export', 'a.pdf', '--keep-both'], 'option of xfdf import'],
+    [['xfdf', 'import', 'a.pdf', '-o', 'x.pdf'], 'a PDF and an XFDF file'],
+    [['xfdf', 'import', 'a.pdf', 'b.xfdf'], 'Missing -o/--output'],
+    [['xfdf', 'import', 'a.pdf', 'b.xfdf', '--pages', '1', '-o', 'x.pdf'], 'options of xfdf'],
+    [['xfdf', 'import', '-', '-', '-o', 'x.pdf'], 'can come from stdin'],
     [['run', 'r.json', '--input', 'oops'], '--input expects name=value'],
     [['run', 'r.json', '--secret', 'a=1', '--secret', 'a=2'], 'is given twice'],
   ])('%j', async (argv, message) => {

@@ -378,6 +378,17 @@ export interface AnnotationFilter {
   readonly ids?: readonly string[];
 }
 
+/** @public */
+export interface ImportXfdfOptions {
+  /** The content of an XFDF file, from `exportXfdf()` or another application. */
+  readonly xfdf: string;
+  /**
+   * An annotation of the document with the same name as an imported one is replaced by it, so a
+   * file can be imported again after changes. `false` keeps both. Default `true`.
+   */
+  readonly replace?: boolean;
+}
+
 // ─── forms & sign (@pdfbastion/forms) ────────────────────────────────────────────────────────
 
 /**
@@ -635,6 +646,7 @@ export interface OperationArgs {
   addAnnotation: { readonly annotations: readonly AnnotationInput[] };
   removeAnnotations: AnnotationFilter;
   flattenAnnotations: { readonly pages?: PageSelection };
+  importXfdf: ImportXfdfOptions;
   addFormField: { readonly fields: readonly FormFieldInput[] };
   fillForm: { readonly values: FormValues } & FillFormOptions;
   flattenForm: Record<string, never>;

@@ -6,6 +6,8 @@
  * @packageDocumentation
  * @internal
  */
+export { readPageAnnotations } from './engines/pdf-lib/annotation-data.ts';
+export type { AnnotationData, ReadAnnotation } from './engines/pdf-lib/annotation-data.ts';
 export { annotationId, pageAnnotations, typeName } from './engines/pdf-lib/annotations.ts';
 export type { PageAnnotation } from './engines/pdf-lib/annotations.ts';
 export type { PdfLibDocument } from './engines/pdf-lib/document.ts';
