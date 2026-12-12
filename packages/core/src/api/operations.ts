@@ -556,6 +556,17 @@ export interface CompressOptions {
 
 // ─── structure (core) ────────────────────────────────────────────────────────────────────────
 
+/** Give `show`, `hide` or both. @public */
+export interface SetLayersOptions {
+  /**
+   * Names or ids (`doc.layers()`) of the layers to show. A name shared by several layers changes
+   * them all. In a group where only one layer shows at a time, the others are hidden.
+   */
+  readonly show?: readonly string[];
+  /** Names or ids of the layers to hide. */
+  readonly hide?: readonly string[];
+}
+
 /** @public */
 export interface BookmarkInput {
   readonly title: string;
@@ -602,6 +613,7 @@ export interface OperationArgs {
   headerFooter: HeaderFooterOptions;
   addLink: AddLinkOptions;
   setBookmarks: { readonly bookmarks: readonly BookmarkInput[] };
+  setLayers: SetLayersOptions;
   addAttachment: AttachmentInput;
   removeAttachments: { readonly names?: readonly string[] };
   addAnnotation: { readonly annotations: readonly AnnotationInput[] };

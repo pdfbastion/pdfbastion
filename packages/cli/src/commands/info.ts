@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 
-import { type DocumentInfo, pdf } from '@pdfbastion/core';
+import { type DocumentInfo, type Layer, openDocument } from '@pdfbastion/core';
 
 import { COMMON_OPTIONS, usage } from '../args.ts';
 import type { Command } from '../context.ts';
@@ -11,7 +11,7 @@ function size(points: number): string {
 }
 
 /** Human-readable summary. @internal */
-export function formatInfo(info: DocumentInfo): string {
+export function formatInfo(info: DocumentInfo, layers: readonly Layer[] = []): string {
   const lines: [string, string][] = [
     ['Pages', String(info.pageCount)],
     ['PDF version', info.pdfVersion],
@@ -42,6 +42,11 @@ export function formatInfo(info: DocumentInfo): string {
   lines.push(['Attachments', String(info.attachmentCount)]);
   lines.push(['JavaScript', info.hasJavaScript ? 'yes' : 'no']);
 
+  for (const layer of layers) {
+    const title = [...layer.path, layer.name].join(' / ');
+    lines.push(['Layer', `${title}${layer.visible ? '' : ' (hidden)'}`]);
+  }
+
   // Page sizes, grouped: "1-3: 595.28 × 841.89 pt", rotation noted.
   const groups: { from: number; to: number; label: string }[] = [];
   for (const page of info.pages) {
@@ -61,7 +66,7 @@ export function formatInfo(info: DocumentInfo): string {
 /** @internal */
 export const info: Command = {
   name: 'info',
-  summary: 'Show pages, metadata, encryption and forms of a PDF',
+  summary: 'Show pages, metadata, encryption, forms and layers of a PDF',
   help: `Usage: pdfbastion info <in.pdf> [--json]
 
 Options:
@@ -81,11 +86,16 @@ Options:
     );
     if (positionals.length !== 1) throw new UsageError('info takes one input file.');
     const ctx = context(values.quiet === true);
-    const result = await pdf(
+    await using doc = await openDocument(
       await input(ctx.io, positionals[0] ?? ''),
       values.password === undefined ? {} : { password: values.password },
-    ).info({ onWarning: ctx.onWarning });
-    const text = values.json === true ? `${JSON.stringify(result, null, 2)}\n` : formatInfo(result);
+    );
+    const result = await doc.info();
+    const layers = await doc.layers();
+    const text =
+      values.json === true
+        ? `${JSON.stringify({ ...result, layers }, null, 2)}\n`
+        : formatInfo(result, layers);
     await writeOutput(ctx.io, values.output ?? '-', text, values.force === true);
   },
 };

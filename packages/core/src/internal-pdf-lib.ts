@@ -37,6 +37,7 @@ export type {
   UserRect,
 } from './engines/pdf-lib/draw.ts';
 export { embedImageInput } from './engines/pdf-lib/images.ts';
+export { layerStates } from './engines/pdf-lib/layers.ts';
 export { scanJavaScript } from './engines/pdf-lib/javascript.ts';
 export {
   arrayOf,

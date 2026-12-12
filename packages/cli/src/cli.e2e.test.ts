@@ -88,6 +88,9 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const text = await cli(['info', corpus('rotated.pdf')]);
     expect(text.stdout.toString()).toMatch(/Pages:\s+4/);
     expect(text.stdout.toString()).toContain('rotated 90°');
+    const layers = await cli(['info', corpus('sensitive.pdf')]);
+    expect(layers.stdout.toString()).toMatch(/Layer:.*\(hidden\)/);
+    expect(await infoOf(corpus('sensitive.pdf'))).toHaveProperty('layers.0.visible');
   });
 
   it('fails with the library error code and exit code 1', async () => {

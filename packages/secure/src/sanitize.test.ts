@@ -10,6 +10,7 @@ import {
   PDFDocument,
   PDFName,
   PDFRawStream,
+  PDFString,
 } from '@cantoo/pdf-lib';
 import { isPdfBastionError, pdf, use } from '@pdfbastion/core';
 import { corpusUrl, HIDDEN_LAYER_TEXT, loadPdf } from '@pdfbastion/test-utils';
@@ -125,6 +126,60 @@ describe('sanitize', () => {
     const all = await everything(kept);
     expect(all).toContain('/ocproperties');
     expect(all).not.toContain('/pieceinfo');
+  });
+
+  it('removes layers hidden by setLayers, or by their own state on screen', async () => {
+    const pages = async (bytes: Uint8Array): Promise<string> => {
+      const doc = await PDFDocument.load(bytes);
+      const contents = doc.context.lookup(doc.getPage(0).node.get(PDFName.of('Contents')));
+      return contents instanceof PDFRawStream
+        ? String.fromCharCode(...decodePDFRawStream(contents).decode())
+        : '';
+    };
+    const doc = await PDFDocument.create();
+    const { context } = doc;
+    const layer = (name: string, state: string) =>
+      context.register(
+        context.obj({
+          Type: 'OCG',
+          Name: PDFString.of(name),
+          Usage: { View: { ViewState: state } },
+        }),
+      );
+    const layers = [layer('Draft', 'OFF'), layer('Plan', 'ON')];
+    const [draft, plan] = layers;
+    if (!draft || !plan) throw new Error('Expected two layers');
+    const page = doc.addPage([100, 100]);
+    page.node.set(
+      PDFName.of('Resources'),
+      context.obj({ Properties: { Draft: draft, Plan: plan } }),
+    );
+    page.node.set(
+      PDFName.of('Contents'),
+      context.register(
+        context.flateStream('/OC /Draft BDC 1 1 1 1 re f EMC /OC /Plan BDC 2 2 2 2 re f EMC'),
+      ),
+    );
+    doc.catalog.set(
+      PDFName.of('OCProperties'),
+      context.obj({
+        OCGs: layers,
+        D: { AS: [{ Event: 'View', Category: ['View'], OCGs: layers }] },
+      }),
+    );
+    const input = await doc.save();
+
+    const automatic = await pages(await pdf(input).sanitize().save());
+    expect(automatic).not.toContain('1 1 1 1 re');
+    expect(automatic).toContain('2 2 2 2 re');
+    const chosen = await pages(
+      await pdf(input)
+        .setLayers({ show: ['Draft'], hide: ['Plan'] })
+        .sanitize()
+        .save(),
+    );
+    expect(chosen).toContain('1 1 1 1 re');
+    expect(chosen).not.toContain('2 2 2 2 re');
   });
 
   it('cannot be saved incrementally', async () => {

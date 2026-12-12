@@ -16,6 +16,7 @@ export type {
   Annotation,
   Bookmark,
   FormField,
+  Layer,
   OpenDocumentFunction,
   PdfDocument,
   PdfPage,

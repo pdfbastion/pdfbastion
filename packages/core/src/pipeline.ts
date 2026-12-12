@@ -34,6 +34,7 @@ import type {
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
+  SetLayersOptions,
   SignVisualOptions,
   SplitNaming,
   SplitOptions,
@@ -183,6 +184,9 @@ class Pipeline implements PdfPipeline {
   }
   setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline {
     return this.#with('setBookmarks', { bookmarks });
+  }
+  setLayers(options: SetLayersOptions): PdfPipeline {
+    return this.#with('setLayers', options);
   }
   addAttachment(attachment: AttachmentInput): PdfPipeline {
     return this.#with('addAttachment', attachment);
