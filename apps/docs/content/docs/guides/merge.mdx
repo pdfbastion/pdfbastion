@@ -68,6 +68,39 @@ const fixed = await pdf(scan)
 Each step sees the pages as the previous step left them. `extract(pages)` keeps only the selected
 pages, in order.
 
+## Number the pages
+
+`pageNumbers` writes page numbers. `bates` stamps the identifiers used in legal files: a number
+padded with zeros, with an optional prefix and suffix. After `merge`, the numbers run through all
+the documents:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const exhibits: readonly Blob[];
+
+const file = await pdf(contract)
+  .merge(exhibits)
+  .bates({ prefix: 'ACME-', digits: 6, position: 'bottom-right' }) // ACME-000001, ACME-000002…
+  .save();
+```
+
+To keep the documents separate, start each one after the last number of the previous one:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const documents: readonly Blob[];
+
+let next = 1;
+const stamped: Uint8Array[] = [];
+for (const document of documents) {
+  stamped.push(await pdf(document).bates({ prefix: 'ACME-', start: next }).save());
+  next += (await pdf(document).info()).pages.length;
+}
+```
+
 ## Several pages per sheet
 
 `nUp` scales 2, 4, 6, 9 or 16 pages onto each sheet:

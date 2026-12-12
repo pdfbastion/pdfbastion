@@ -69,7 +69,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Area               | Operations                                                                                                    | Package                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet` | `@pdfbastion/core`                         |
-| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `headerFooter`, `setMetadata`                  | `@pdfbastion/core`                         |
+| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`         | `@pdfbastion/core`                         |
 | Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures                  | `@pdfbastion/core`                         |
 | Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                         | `@pdfbastion/core`                         |
 | Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks                 | `@pdfbastion/core`                         |

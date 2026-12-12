@@ -288,6 +288,80 @@ describe('pageNumbers', () => {
   });
 });
 
+describe('bates', () => {
+  /** The identifier stamped on each page (the last text drawn). */
+  async function stamps(bytes: Uint8Array): Promise<(string | undefined)[]> {
+    const { pages } = await pdf(bytes).info();
+    return Promise.all(
+      pages.map(async ({ number }) => shownText(await pageContent(bytes, number)).at(-1)),
+    );
+  }
+
+  it('numbers every page from 000001, at the bottom right', async () => {
+    const out = await pdf(await samplePdf({ pages: 2 }))
+      .bates()
+      .save();
+    expect(await stamps(out)).toEqual(['000001', '000002']);
+    const run = (await pdf(out).toText({ withPositions: true })).find((r) => r.text === '000002');
+    if (!run) throw new Error('No number');
+    // A4: 595 × 842, 36 points from the edges.
+    expect(run.box.x + run.box.width).toBeGreaterThan(550);
+    expect(run.box.x + run.box.width).toBeLessThan(561);
+    expect(run.box.y).toBeGreaterThan(780);
+    expect(run.box.y + run.box.height).toBeLessThan(812);
+  });
+
+  it('runs through merged documents, with prefix, suffix, start and digits', async () => {
+    const out = await pdf(await samplePdf({ pages: 2 }))
+      .merge([await samplePdf({ pages: 2 })])
+      .bates({ prefix: 'ACME-', suffix: '-C', start: 98, digits: 4 })
+      .save();
+    expect(await stamps(out)).toEqual(['ACME-0098-C', 'ACME-0099-C', 'ACME-0100-C', 'ACME-0101-C']);
+  });
+
+  it('numbers the selected pages without gaps', async () => {
+    const out = await pdf(await samplePdf({ pages: 4 }))
+      .bates({ pages: [4, 2], start: 5, digits: 2 })
+      .save();
+    expect(await stamps(out)).toEqual(['Page p1', '05', 'Page p3', '06']);
+  });
+
+  it('warns when the numbers outgrow the digits', async () => {
+    const codes: string[] = [];
+    const onWarning = ({ code }: { code: string }): number => codes.push(code);
+    const main = await samplePdf({ pages: 2 });
+    const out = await pdf(main).bates({ start: 99, digits: 2 }).save({ onWarning });
+    expect(await stamps(out)).toEqual(['99', '100']);
+    expect(codes).toEqual(['BATES_DIGITS_EXCEEDED']);
+    codes.length = 0;
+    await pdf(main).bates({ start: 98, digits: 2 }).save({ onWarning });
+    expect(codes).toEqual([]);
+  });
+
+  it('is upright in the displayed corner, whatever the page size and /Rotate', async () => {
+    for (const file of ['rotated.pdf', 'mixed-sizes.pdf']) {
+      const out = await pdf(await fs.readFile(corpusUrl(file)))
+        .bates({ prefix: 'X' })
+        .save();
+      for (const page of await render(out)) {
+        // `X000001` is 48 points wide, and ends 36 points from the right and bottom edges.
+        const { width, height } = page;
+        expect(anyInk(page, width - 84, height - 48, width - 76, height - 36)).toBe(true);
+        expect(anyInk(page, width - 46, height - 48, width - 37, height - 36)).toBe(true);
+        expect(anyInk(page, width - 35, 0, width - 1, height - 1)).toBe(false);
+        expect(anyInk(page, 0, height - 35, width - 1, height - 1)).toBe(false);
+      }
+    }
+  });
+
+  it('rejects line breaks, negative numbers and characters the font lacks', async () => {
+    const main = await samplePdf({ pages: 1 });
+    for (const options of [{ prefix: 'A\nB' }, { start: -1 }, { digits: 0 }, { prefix: '→' }]) {
+      expect((await rejection(pdf(main).bates(options).save())).code).toMatch(/^INVALID_/);
+    }
+  });
+});
+
 describe('headerFooter', () => {
   it('fills the placeholders', async () => {
     const out = await pdf(await samplePdf({ pages: 2, title: 'Report' }))

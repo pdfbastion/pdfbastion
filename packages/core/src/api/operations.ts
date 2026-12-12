@@ -262,6 +262,27 @@ export interface PageNumbersOptions extends TextStyle {
   readonly margin?: Points;
 }
 
+/** An identifier on every page, such as `ACME-000001`, for legal documents. @public */
+export interface BatesOptions extends TextStyle {
+  /** Pages that get a number; they are numbered without gaps. Default all. */
+  readonly pages?: PageSelection;
+  /** Written before the number, e.g. `'ACME-'`. Default none. */
+  readonly prefix?: string;
+  /** Written after the number. Default none. */
+  readonly suffix?: string;
+  /** Number of the first stamped page. Default 1. */
+  readonly start?: number;
+  /**
+   * Pad the number with zeros to this many digits. Default 6. Longer numbers are written in full
+   * (`BATES_DIGITS_EXCEEDED` warning).
+   */
+  readonly digits?: number;
+  /** Default `'bottom-right'`. */
+  readonly position?: Anchor;
+  /** Distance from the page edges. Default 36 (half an inch). */
+  readonly margin?: Points;
+}
+
 /** @public */
 export interface HeaderFooterOptions extends TextStyle {
   /** Default all. */
@@ -508,6 +529,7 @@ export interface OperationArgs {
   addShape: AddShapeOptions;
   watermark: WatermarkOptions;
   pageNumbers: PageNumbersOptions;
+  bates: BatesOptions;
   headerFooter: HeaderFooterOptions;
   addLink: AddLinkOptions;
   setBookmarks: { readonly bookmarks: readonly BookmarkInput[] };

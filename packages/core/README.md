@@ -39,7 +39,7 @@ Operations available in this package: `merge` (form fields and bookmarks include
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
 `duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
 `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
-`watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
+`watermark`, `pageNumbers`, `bates`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 

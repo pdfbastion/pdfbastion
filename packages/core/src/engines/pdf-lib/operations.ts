@@ -26,7 +26,15 @@ import type { PdfLibDocument } from './document.ts';
 import { normalizedRotation } from './info.ts';
 import { arrayOf, dictOf, name, nameOf } from './objects.ts';
 import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } from './outline.ts';
-import { addImage, addShape, addText, headerFooter, pageNumbers, watermark } from './content.ts';
+import {
+  addImage,
+  addShape,
+  addText,
+  bates,
+  headerFooter,
+  pageNumbers,
+  watermark,
+} from './content.ts';
 import { fromImages } from './from-images.ts';
 import { booklet, nUp } from './imposition.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
@@ -431,6 +439,7 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   addShape: implementation<'addShape'>(addShape),
   watermark: implementation<'watermark'>(watermark),
   pageNumbers: implementation<'pageNumbers'>(pageNumbers),
+  bates: implementation<'bates'>(bates),
   headerFooter: implementation<'headerFooter'>(headerFooter),
   setBookmarks: implementation<'setBookmarks'>((ctx, args) => {
     setBookmarks(ctx.doc.pdf, args.bookmarks);
