@@ -62,6 +62,20 @@ export interface CoreArgsMap {
   rotate: { pages?: Opt<JsonPageSelection>; degrees: 90 | 180 | 270 | -90 | -180 | -270 };
   duplicate: { pages: JsonPageSelection; copies?: Opt<number> };
   insertBlank: { after?: Opt<number>; count?: Opt<number>; size?: Opt<JsonPageSize> };
+  nUp: {
+    perSheet: 2 | 4 | 6 | 9 | 16;
+    sheetSize?: Opt<JsonPageSize>;
+    direction?: Opt<'ltr' | 'rtl'>;
+    margin?: Opt<number>;
+    gap?: Opt<number>;
+    border?: Opt<`#${string}`>;
+  };
+  booklet: {
+    sheetSize?: Opt<JsonPageSize>;
+    binding?: Opt<'left' | 'right'>;
+    margin?: Opt<number>;
+    gutter?: Opt<number>;
+  };
   setMetadata: {
     title?: NullableText;
     author?: NullableText;
@@ -210,6 +224,20 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     after: z.optional(z.int()),
     count: z.optional(z.int().check(z.minimum(1), z.maximum(1000))),
     size: z.optional(pageSizeSchema),
+  }),
+  nUp: z.strictObject({
+    perSheet: z.literal([2, 4, 6, 9, 16]),
+    sheetSize: z.optional(pageSizeSchema),
+    direction: z.optional(z.enum(['ltr', 'rtl'])),
+    margin: z.optional(marginSchema),
+    gap: z.optional(marginSchema),
+    border: z.optional(colorSchema),
+  }),
+  booklet: z.strictObject({
+    sheetSize: z.optional(pageSizeSchema),
+    binding: z.optional(z.enum(['left', 'right'])),
+    margin: z.optional(marginSchema),
+    gutter: z.optional(marginSchema),
   }),
   setMetadata: z.strictObject({
     title: nullableText,

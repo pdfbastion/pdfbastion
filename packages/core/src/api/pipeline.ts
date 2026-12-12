@@ -15,6 +15,7 @@ import type {
   AnnotationFilter,
   AnnotationInput,
   AttachmentInput,
+  BookletOptions,
   BookmarkInput,
   CompressOptions,
   CropOptions,
@@ -26,6 +27,7 @@ import type {
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
+  NUpOptions,
   OperationArgs,
   OpName,
   PageNumbersOptions,
@@ -125,6 +127,18 @@ export interface PdfPipeline {
   rotate(options: RotateOptions): PdfPipeline;
   duplicate(options: DuplicateOptions): PdfPipeline;
   insertBlank(options?: InsertBlankOptions): PdfPipeline;
+  /**
+   * Put several pages on each sheet, scaled to fit. Bookmarks point to the sheet holding their
+   * page. Links, annotations and form fields are not kept (`ANNOTATIONS_NOT_KEPT` warning;
+   * flatten them first to keep their appearance), nor are accessibility tags.
+   */
+  nUp(options: NUpOptions): PdfPipeline;
+  /**
+   * Order the pages two by two for printing a booklet: print on both sides, flipped on the short
+   * edge, then fold the stack. Blank pages are added up to a multiple of 4. What is not kept is
+   * the same as for `nUp`.
+   */
+  booklet(options?: BookletOptions): PdfPipeline;
   crop(options: CropOptions): PdfPipeline;
   resize(options: ResizeOptions): PdfPipeline;
   setMetadata(patch: MetadataPatch): PdfPipeline;
