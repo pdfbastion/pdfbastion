@@ -18,6 +18,7 @@ const PACKAGES = [
   { dir: 'annotate', name: '@pdfbastion/annotate', text: 'Add, remove and flatten annotations.' },
   { dir: 'secure', name: '@pdfbastion/secure', text: 'Protect, unlock, redact, sanitize.' },
   { dir: 'optimize', name: '@pdfbastion/optimize', text: 'Compress.' },
+  { dir: 'compare', name: '@pdfbastion/compare', text: 'Compare two PDFs.' },
   { dir: 'cli', name: '@pdfbastion/cli', text: 'The `pdfbastion` command, as a module.' },
 ] as const;
 

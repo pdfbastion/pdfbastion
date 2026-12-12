@@ -4,7 +4,7 @@ import { type SignatureProblem, type SignatureReport, verifySignatures } from '@
 
 import { COMMON_OPTIONS, usage } from '../args.ts';
 import type { Command } from '../context.ts';
-import { CliError, input, UsageError, writeOutput } from '../io.ts';
+import { CliError, input, plain, UsageError, writeOutput } from '../io.ts';
 
 const EXPLANATIONS: Readonly<Record<SignatureProblem, string>> = {
   INVALID_BYTE_RANGE: 'the signature does not say properly what it covers',
@@ -19,11 +19,6 @@ const EXPLANATIONS: Readonly<Record<SignatureProblem, string>> = {
   NO_SIGNER_CERTIFICATE: "the signer's certificate is not in the file",
   UNREADABLE_SIGNATURE: 'the signature is damaged',
 };
-
-/** Text from the file, without the control characters that could rewrite the terminal. */
-function plain(text: string): string {
-  return text.replace(/[\p{Cc}\p{Cf}]/gu, ' ');
-}
 
 /** Human-readable reports. @internal */
 export function formatReports(reports: readonly SignatureReport[]): string {

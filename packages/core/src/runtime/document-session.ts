@@ -21,6 +21,7 @@ import type { StoredSignature } from '../engines/pdf-lib/reads.ts';
 import { pageInfo, pdfiumAdapter, type PdfiumDocument } from '../engines/pdfium/adapter.ts';
 import { PdfBastionError } from '../errors.ts';
 import { imagesOutputOptions } from './execute.ts';
+import type { PageBitmap } from './open-input.ts';
 import { pageIndex, resolvePages, type SelectionLike } from './pages.ts';
 import type { ImagesOptions } from './render.ts';
 
@@ -50,7 +51,9 @@ export type DocumentRequest =
   | { readonly method: 'attachments' }
   | { readonly method: 'attachment'; readonly name: string }
   | { readonly method: 'bookmarks' }
-  | { readonly method: 'signatures' };
+  | { readonly method: 'signatures' }
+  | { readonly method: 'bitmap'; readonly page: PageNumber; readonly dpi: number }
+  | { readonly method: 'png'; readonly image: PageBitmap };
 
 /** The answer to each request. @internal */
 export interface DocumentAnswers {
@@ -67,6 +70,8 @@ export interface DocumentAnswers {
   attachment: OutputFile;
   bookmarks: Bookmark[];
   signatures: StoredSignature[];
+  bitmap: PageBitmap;
+  png: { readonly bytes: Uint8Array<ArrayBuffer> };
 }
 
 /** @internal */
@@ -152,6 +157,28 @@ export class DocumentSession {
         );
         if (!image) throw new PdfBastionError('INTERNAL', 'The page was not rendered.');
         return image;
+      }
+      case 'bitmap': {
+        const [{ composite }, { MAX_PIXELS }] = await Promise.all([
+          import('./render.ts'),
+          import('../engines/image/limits.ts'),
+        ]);
+        const bitmap = pdfiumAdapter.renderPage(
+          this.#pdfium,
+          this.#index(request.page),
+          request.dpi / 72,
+          MAX_PIXELS,
+        );
+        composite(bitmap, '#ffffff');
+        const { data, width, height } = bitmap;
+        // `bytes` travels to the calling thread without a copy (see `answerBytes`).
+        return { bytes: new Uint8Array(data.buffer as ArrayBuffer), width, height };
+      }
+      case 'png': {
+        const { encodeImage } = await import('../engines/image/codecs.ts');
+        const { bytes, width, height } = request.image;
+        const data = new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        return { bytes: await encodeImage({ data, width, height }, 'png', 100) };
       }
       case 'text': {
         const { extractText } = await import('./text.ts');

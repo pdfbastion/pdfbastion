@@ -59,6 +59,7 @@
   },
   "dependencies": {
     "@pdfbastion/annotate": "workspace:*",
+    "@pdfbastion/compare": "workspace:*",
     "@pdfbastion/core": "workspace:*",
     "@pdfbastion/forms": "workspace:*",
     "@pdfbastion/optimize": "workspace:*",
