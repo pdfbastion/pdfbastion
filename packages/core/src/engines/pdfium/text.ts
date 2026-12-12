@@ -37,6 +37,7 @@ interface PageChar {
   readonly direction: Direction;
   /** Where the baseline crosses the axis perpendicular to `direction`, in user space. */
   readonly baseline: number;
+  /** Font size as displayed, in points: the `Tf` size scaled by the text matrix. */
   readonly size: number;
   /** A line break, written or generated. */
   readonly lineBreak: boolean;
@@ -136,29 +137,35 @@ export function publicMapping(m: WrappedPdfiumModule, page: number, memory: numb
 }
 
 /**
- * The direction and baseline of a character, from its text matrix and origin. The matrix rather
- * than `FPDFText_GetCharAngle`, which mirrored and slanted glyphs mislead. `memory` holds at least
- * 24 bytes.
+ * The direction, baseline and displayed size of a character, from its text matrix and origin. The
+ * matrix rather than `FPDFText_GetCharAngle`, which mirrored and slanted glyphs mislead. `memory`
+ * holds at least 24 bytes.
  */
 function charLine(
   m: WrappedPdfiumModule,
   textPage: number,
   index: number,
-  size: number,
   memory: number,
-): Pick<PageChar, 'direction' | 'baseline'> {
+): Pick<PageChar, 'direction' | 'baseline' | 'size'> {
+  const fontSize = m.FPDFText_GetFontSize(textPage, index);
+  let size = Math.abs(fontSize);
   let direction: Direction = 0;
   if (m.FPDFText_GetMatrix(textPage, index, memory)) {
     // Glyphs advance along the matrix's x axis, backwards when the font size is negative.
-    const sign = size < 0 ? -1 : 1;
+    const sign = fontSize < 0 ? -1 : 1;
     const x = sign * m.pdfium.getValue(memory, 'float');
     const y = sign * m.pdfium.getValue(memory + 4, 'float');
     if (Math.abs(x) >= Math.abs(y)) direction = x < 0 ? 2 : 0;
     else direction = y < 0 ? 3 : 1;
+    // The glyph height, perpendicular to the baseline: stretched or slanted glyphs keep their size.
+    const upX = m.pdfium.getValue(memory + 8, 'float');
+    const upY = m.pdfium.getValue(memory + 12, 'float');
+    const scale = Math.abs(x * upY - y * upX) / Math.hypot(x, y);
+    if (scale > 0) size *= scale;
   }
   const located = m.FPDFText_GetCharOrigin(textPage, index, memory, memory + 8);
   const across = direction % 2 === 0 ? memory + 8 : memory;
-  return { direction, baseline: located ? m.pdfium.getValue(across, 'double') : NaN };
+  return { direction, baseline: located ? m.pdfium.getValue(across, 'double') : NaN, size };
 }
 
 function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toPublic: ToPublic } {
@@ -184,8 +191,7 @@ function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toP
           ) as [number, number, number, number];
           if (right > left || top > bottom) box = { left, bottom, right, top };
         }
-        const size = m.FPDFText_GetFontSize(textPage, i);
-        chars.push({ text, box, size, lineBreak, ...charLine(m, textPage, i, size, memory) });
+        chars.push({ text, box, lineBreak, ...charLine(m, textPage, i, memory) });
       }
       return { chars, toPublic };
     } finally {

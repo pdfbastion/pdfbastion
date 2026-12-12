@@ -92,6 +92,17 @@ async function turnedPdf(angle: number): Promise<Uint8Array> {
 /** The comma and the quote sit below and above the other glyphs. */
 const TURNED_LINES = ["Ab, (cd) 'ef'", 'Second line'] as const;
 
+/** A 400×400 page with one Helvetica text, shown with the given operators before `Tj`. */
+async function operatorsPdf(operators: string, text: string): Promise<Uint8Array> {
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const page = doc.addPage([400, 400]);
+  const F1 = doc.context.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica' });
+  page.node.set(PDFName.of('Resources'), doc.context.obj({ Font: { F1 } }));
+  const content = doc.context.stream(`BT ${operators} (${text}) Tj ET`);
+  page.node.set(PDFName.of('Contents'), doc.context.register(content));
+  return doc.save();
+}
+
 describe('toText', () => {
   it.each(['simple.pdf', 'rotated.pdf', 'mixed-sizes.pdf', 'form-fields.pdf'])(
     'extracts the text of %s',
@@ -148,6 +159,22 @@ describe('toText', () => {
     expect(hit?.boxes).toEqual([box]);
     const [both] = await doc.search(runs.map((run) => run.text).join(' '));
     expect(both?.boxes).toEqual(runs.map((run) => run.box));
+  });
+
+  it.each([
+    ['unit size', '/F1 1 Tf 12 0 0 12 100 300 Tm'],
+    ['unit size at 90°', '/F1 1 Tf 0 12 -12 0 100 100 Tm'],
+    ['negative size', '/F1 -12 Tf -1 0 0 -1 100 300 Tm'],
+    ['negative size at 90°', '/F1 -12 Tf 0 -1 1 0 100 100 Tm'],
+    ['stretched', '/F1 1 Tf 18 0 0 12 100 300 Tm'],
+    ['stretched at 90°', '/F1 1 Tf 0 18 -12 0 100 100 Tm'],
+    ['slanted', '/F1 1 Tf 12 0 4 12 100 300 Tm'],
+    ['slanted at 90°', '/F1 1 Tf 0 12 -12 4 100 100 Tm'],
+    ['large size scaled down', '/F1 120 Tf 0.1 0 0 0.1 100 300 Tm'],
+  ])('gives one run with the displayed font size: %s', async (_, operators) => {
+    const bytes = await operatorsPdf(operators, 'Some, size words');
+    const runs = await pdf(bytes).toText({ withPositions: true });
+    expect(runs.map((run) => [run.text, run.fontSize])).toEqual([['Some, size words', 12]]);
   });
 
   it('gives one run for page numbers on rotated pages', async () => {
