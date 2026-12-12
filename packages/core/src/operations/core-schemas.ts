@@ -126,6 +126,15 @@ export interface CoreArgsMap {
       startAt?: Opt<number>;
       margin?: Opt<number>;
     };
+  bates: JsonTextStyle &
+    Pages & {
+      prefix?: Opt<string>;
+      suffix?: Opt<string>;
+      start?: Opt<number>;
+      digits?: Opt<number>;
+      position?: Opt<Anchor>;
+      margin?: Opt<number>;
+    };
   headerFooter: JsonTextStyle &
     Pages & {
       header?: Opt<Slots>;
@@ -169,6 +178,13 @@ const watermarkShape = {
   rotate: z.optional(angleSchema),
   behind: z.optional(z.boolean()),
 };
+
+/** Text around a Bates number: one line. */
+const batesAffix = z.optional(
+  z
+    .string()
+    .check(z.maxLength(100), z.regex(/^[^\r\n]*$/, { message: 'Expected a text on one line' })),
+);
 
 const slotsSchema = z.strictObject({
   left: z.optional(z.string()),
@@ -296,6 +312,16 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     format: z.optional(textSchema),
     position: z.optional(anchorSchema),
     startAt: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
+    margin: z.optional(marginSchema),
+    ...textStyleShape,
+  }),
+  bates: z.strictObject({
+    pages: z.optional(pageSelectionSchema),
+    prefix: batesAffix,
+    suffix: batesAffix,
+    start: z.optional(z.int().check(z.gte(0), z.lte(999_999_999_999))),
+    digits: z.optional(z.int().check(z.gte(1), z.lte(15))),
+    position: z.optional(anchorSchema),
     margin: z.optional(marginSchema),
     ...textStyleShape,
   }),

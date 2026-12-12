@@ -11,6 +11,7 @@ import type {
   AnnotationFilter,
   AnnotationInput,
   AttachmentInput,
+  BatesOptions,
   BookletOptions,
   BookmarkInput,
   CompressOptions,
@@ -169,6 +170,9 @@ class Pipeline implements PdfPipeline {
   }
   pageNumbers(options?: PageNumbersOptions): PdfPipeline {
     return this.#with('pageNumbers', options ?? {});
+  }
+  bates(options?: BatesOptions): PdfPipeline {
+    return this.#with('bates', options ?? {});
   }
   headerFooter(options: HeaderFooterOptions): PdfPipeline {
     return this.#with('headerFooter', options);

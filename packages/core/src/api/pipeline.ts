@@ -15,6 +15,7 @@ import type {
   AnnotationFilter,
   AnnotationInput,
   AttachmentInput,
+  BatesOptions,
   BookletOptions,
   BookmarkInput,
   CompressOptions,
@@ -149,6 +150,11 @@ export interface PdfPipeline {
   addShape(options: AddShapeOptions): PdfPipeline;
   watermark(options: WatermarkOptions): PdfPipeline;
   pageNumbers(options?: PageNumbersOptions): PdfPipeline;
+  /**
+   * Stamp consecutive Bates numbers. After `merge`, they run through all the documents; for
+   * separate files, start each one after the last number of the previous one.
+   */
+  bates(options?: BatesOptions): PdfPipeline;
   headerFooter(options: HeaderFooterOptions): PdfPipeline;
   addLink(options: AddLinkOptions): PdfPipeline;
   // structure
