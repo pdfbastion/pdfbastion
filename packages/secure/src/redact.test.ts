@@ -3,7 +3,15 @@
  * extracted text, the decoded streams, annotations, form values, metadata, XMP and bookmarks;
  * text outside the boxes stays.
  */
-import { decodePDFRawStream, PDFDict, PDFDocument, PDFName, PDFRawStream } from '@cantoo/pdf-lib';
+import {
+  decodePDFRawStream,
+  degrees,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFRawStream,
+  StandardFonts,
+} from '@cantoo/pdf-lib';
 import {
   isPdfBastionError,
   openDocument,
@@ -185,6 +193,26 @@ describe('redact', () => {
     expect(first).toContain(REDACTION.keep);
     expect(text).not.toContain('Rotated');
     expect(text).toContain('page');
+  });
+
+  it.each([0, 90, 180, 270])('removes matched text drawn at %s°', async (angle) => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    doc.addPage([400, 400]).drawText('Keep, SECRET-42, (this)', {
+      x: 200,
+      y: 200,
+      size: 12,
+      font,
+      rotate: degrees(angle),
+    });
+    const out = await pdf(await doc.save())
+      .redact({ text: ['SECRET-42'] })
+      .save();
+    expectGone(await everything(out), 'SECRET-42');
+    const text = await pdf(out).toText();
+    expect(text).not.toMatch(/[SECRT\d-]/);
+    expect(text).toContain('Keep,');
+    expect(text).toContain('(this)');
   });
 
   it('draws the overlay text', async () => {
