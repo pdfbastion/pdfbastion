@@ -68,6 +68,16 @@ const fixed = await pdf(scan)
 Each step sees the pages as the previous step left them. `extract(pages)` keeps only the selected
 pages, in order.
 
+## Layers and page labels
+
+Hidden layers stay hidden in the parts of a split and in the files merged in. Hidden is not removed:
+the content is still in the file, and a reader can show it. To take it out, run
+[`sanitize`](/docs/guides/redact).
+
+Page labels, the numbers a reader shows for each page (i, ii, 1, 2…), follow their page when pages are
+moved, removed or copied. In a merge where only some files have labels, the pages of the others are
+numbered from 1. A blank page has an empty label.
+
 ## Number the pages
 
 `pageNumbers` writes page numbers. `bates` stamps the identifiers used in legal files: a number

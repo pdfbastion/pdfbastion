@@ -37,6 +37,13 @@ import {
 } from './content.ts';
 import { fromImages } from './from-images.ts';
 import { booklet, nUp } from './imposition.ts';
+import {
+  defaultLabels,
+  EMPTY_LABEL,
+  type PageLabel,
+  readPageLabels,
+  writePageLabels,
+} from './page-labels.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
 import { addAttachment, removeAttachments, setBookmarks } from './structure.ts';
 
@@ -61,7 +68,15 @@ function materializeInherited(leaf: PDFPageLeaf): void {
 }
 
 function removeIndexes(pdf: PDFDocument, indexes: readonly number[]): void {
+  const labels = readPageLabels(pdf);
   for (const index of [...indexes].sort((a, b) => b - a)) pdf.removePage(index);
+  if (labels) {
+    const removed = new Set(indexes);
+    writePageLabels(
+      pdf,
+      labels.filter((_, index) => !removed.has(index)),
+    );
+  }
   dropRemovedPageReferences(pdf);
 }
 
@@ -88,6 +103,7 @@ const merge = implementation<'merge'>(async (ctx, args) => {
       : args.at === 'start'
         ? 0
         : afterIndex(args.at.after, count);
+  let labels = readPageLabels(dst);
   for (const [i, ref] of args.inputs.entries()) {
     const src = await ctx.openInput(ref);
     if (src.encryption) {
@@ -97,6 +113,12 @@ const merge = implementation<'merge'>(async (ctx, args) => {
       );
     }
     const indexes = Array.from({ length: src.pdf.getPageCount() }, (_, n) => n);
+    const added = readPageLabels(src.pdf);
+    if (labels || added) {
+      // A file without labels keeps the numbers readers show for it: 1, 2, 3…
+      labels ??= defaultLabels(dst.getPageCount());
+      labels.splice(at, 0, ...(added ?? defaultLabels(indexes.length)));
+    }
     const { pages, copier } = await importPages(dst, src.pdf, indexes, ctx.warn);
     pages.forEach((page, n) => dst.insertPage(at + n, page));
     const first = pages[0];
@@ -107,9 +129,15 @@ const merge = implementation<'merge'>(async (ctx, args) => {
     }
     at += pages.length;
   }
+  if (labels) writePageLabels(dst, labels);
 });
 
 // ─── split ─────────────────────────────────────────────────────────────────────────────────
+
+/** The labels of the pages at `indexes`, in that order. */
+function pick(labels: readonly PageLabel[], indexes: readonly number[]): PageLabel[] {
+  return indexes.map((index) => labels[index] ?? EMPTY_LABEL);
+}
 
 interface Part {
   readonly indexes: readonly number[];
@@ -123,6 +151,8 @@ async function buildPart(
   const pdf = await PDFDocument.create({ updateMetadata: false });
   const { pages, copier } = await importPages(pdf, source.pdf, indexes, warn);
   for (const page of pages) pdf.addPage(page);
+  const labels = readPageLabels(source.pdf);
+  if (labels) writePageLabels(pdf, pick(labels, indexes));
   const info = source.pdf.context.trailerInfo.Info;
   if (info) pdf.context.trailerInfo.Info = copier.copy(info);
   const lang = source.pdf.catalog.get(name('Lang'));
@@ -287,6 +317,8 @@ const reorder = implementation<'reorder'>((ctx, args) => {
       { details: { pageCount: count, orderLength: order.length } },
     );
   }
+  const labels = readPageLabels(pdf);
+  if (labels) writePageLabels(pdf, pick(labels, order));
   const pages = pdf.getPages();
   for (const page of pages) materializeInherited(page.node);
   // Rebuild the page tree as one flat node in the new order (intermediate nodes become
@@ -319,6 +351,7 @@ const duplicate = implementation<'duplicate'>((ctx, args) => {
   const context = pdf.context;
   const pages = pdf.getPages();
   const copies = args.copies ?? 1;
+  const labels = readPageLabels(pdf);
   let skippedWidgets = false;
   for (const index of resolvePages(args.pages, pages.length).reverse()) {
     const original = pages[index];
@@ -348,8 +381,10 @@ const duplicate = implementation<'duplicate'>((ctx, args) => {
         leaf.set(name('Annots'), context.obj(copied));
       }
       pdf.insertPage(index + 1, PDFPage.of(leaf, ref, pdf));
+      labels?.splice(index + 1, 0, labels[index] ?? EMPTY_LABEL);
     }
   }
+  if (labels) writePageLabels(pdf, labels);
   if (skippedWidgets) {
     ctx.warn(
       'FORM_FIELDS_NOT_DUPLICATED',
@@ -370,7 +405,12 @@ const insertBlank = implementation<'insertBlank'>((ctx, args) => {
   } else {
     size = pageSizePoints(args.size);
   }
-  for (let i = 0; i < (args.count ?? 1); i += 1) pdf.insertPage(at + i, size);
+  const labels = readPageLabels(pdf);
+  for (let i = 0; i < (args.count ?? 1); i += 1) {
+    pdf.insertPage(at + i, size);
+    labels?.splice(at + i, 0, EMPTY_LABEL);
+  }
+  if (labels) writePageLabels(pdf, labels);
   return Promise.resolve();
 });
 
