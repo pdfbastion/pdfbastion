@@ -1,6 +1,6 @@
 # @pdfbastion/annotate
 
-PDF Bastion plugin: add, remove and flatten PDF annotations. Everything runs locally: no file
+PDF Bastion plugin: add, remove and flatten PDF annotations, and exchange them with other applications (XFDF). Everything runs locally: no file
 leaves the device.
 
 > Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
@@ -93,6 +93,27 @@ Draws each annotation's appearance into its page, then removes the annotation, o
 - Hidden annotations are removed without being drawn.
 - An annotation without an appearance cannot be drawn: it is kept, with the
   `ANNOTATION_NOT_FLATTENED` warning.
+
+## exportXfdf and importXfdf
+
+```ts
+import { exportXfdf } from '@pdfbastion/annotate';
+
+const xfdf = await exportXfdf(reviewed); // a string; needs no use()
+const merged = await pdf(original).importXfdf({ xfdf }).save();
+```
+
+XFDF is the XML format PDF applications exchange comments in.
+
+- Exchanged: `highlight`, `underline`, `strikeout`, `squiggly`, `note`, `freeText`, `ink`, `square`,
+  `circle`, `line`, `polygon` and `polyLine`, with author, dates, text, colors, opacity and answers.
+  Others are left out, with the `ANNOTATION_NOT_EXCHANGED` warning.
+- `exportXfdf` takes `pages` and `types`.
+- An imported annotation replaces the one of the same name; `replace: false` keeps both.
+- The library draws each annotation. Free text uses the standard fonts (Latin-1): in other scripts it
+  is added without a drawing, with the `ANNOTATION_NOT_DRAWN` warning.
+- Form values in the file are not used (`FORM_VALUES_IGNORED`): use `fillForm`.
+- XML with a document type declaration is refused: no entity is expanded or fetched.
 
 ## Documentation
 

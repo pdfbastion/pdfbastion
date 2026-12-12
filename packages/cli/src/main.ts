@@ -16,10 +16,21 @@ import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
 import { split } from './commands/split.ts';
 import { verify } from './commands/verify.ts';
+import { xfdf } from './commands/xfdf.ts';
 import type { Command, CommandContext } from './context.ts';
 import { CliError, type CliIo, UsageError } from './io.ts';
 
-const COMMANDS: readonly Command[] = [merge, split, rotate, redact, info, verify, compare, run];
+const COMMANDS: readonly Command[] = [
+  merge,
+  split,
+  rotate,
+  redact,
+  info,
+  verify,
+  compare,
+  xfdf,
+  run,
+];
 
 function help(): string {
   const width = Math.max(...COMMANDS.map((c) => c.name.length));
@@ -40,6 +51,7 @@ Examples:
   pdfbastion info report.pdf --json
   pdfbastion verify contract.pdf --trust company-root.pem
   pdfbastion compare v1.pdf v2.pdf -o differences/
+  pdfbastion xfdf export reviewed.pdf -o comments.xfdf
   pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 `;
 }

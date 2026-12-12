@@ -2,9 +2,10 @@
  * An open document for functions that read one without being methods of `PdfDocument`, such as
  * `compare()`: its pages as raw pixels and text. It lives in its own worker until `close()`.
  */
-import type { PageNumber } from '../api/pages.ts';
+import type { PageNumber, PageSelection } from '../api/pages.ts';
 import type { PdfSource } from '../api/inputs.ts';
 import { getConfig } from '../config.ts';
+import type { AnnotationData } from '../engines/pdf-lib/annotation-data.ts';
 import type { DocumentAnswers, DocumentRequest } from './document-session.ts';
 import { isBinaryInput, readInput } from './read-input.ts';
 
@@ -23,6 +24,25 @@ export interface OpenedInput {
   /** Encode pixels as PNG, off the calling thread when there are workers. */
   png(image: PageBitmap): Promise<Uint8Array<ArrayBuffer>>;
   close(): void;
+}
+
+/** The annotations of a document as plain data, read in its own worker. @internal */
+export async function openAnnotationData(
+  source: PdfSource,
+  pages: PageSelection | undefined,
+  signal: AbortSignal | undefined,
+): Promise<AnnotationData[]> {
+  const { input, password } = isBinaryInput(source)
+    ? { input: source, password: undefined }
+    : source;
+  const { bytes } = await readInput(input, getConfig().limits.maxInputBytes);
+  const { openBackend } = await import('./open-document.ts');
+  const backend = await openBackend(bytes, password);
+  try {
+    return (await backend.call({ method: 'annotationData', pages }, signal)) as AnnotationData[];
+  } finally {
+    backend.close();
+  }
 }
 
 /** @internal */

@@ -52,14 +52,16 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 /** Annotation flag `Print`: printed like the page. */
 const PRINT = 1 << 2;
-const DEFAULT_COLORS = {
+/** @internal */
+export const DEFAULT_COLORS = {
   highlight: '#ffff00',
   underline: '#ff0000',
   strikeout: '#ff0000',
   ink: '#000000',
 } as const;
 const NOTE_SIZE = 20;
-const NOTE_COLOR = '#ffd54f';
+/** @internal */
+export const NOTE_COLOR = '#ffd54f';
 const INK_WIDTH = 2;
 const FREE_TEXT_SIZE = 12;
 const FREE_TEXT_PADDING = 2;
@@ -71,10 +73,11 @@ const corners = (r: Rect): { x: number; y: number }[] => [
   { x: r.x + r.width, y: r.y + r.height },
 ];
 
-const rectArray = (r: UserRect): number[] => [r.left, r.bottom, r.right, r.top];
+/** @internal */
+export const rectArray = (r: UserRect): number[] => [r.left, r.bottom, r.right, r.top];
 
-/** Text of `/Contents`: UTF-16 hex, any script. */
-const text = (value: string): PDFHexString => PDFHexString.fromText(value);
+/** Text of `/Contents`: UTF-16 hex, any script. @internal */
+export const text = (value: string): PDFHexString => PDFHexString.fromText(value);
 
 /** Register the annotation and add it to the page. */
 function attach(
@@ -145,27 +148,38 @@ function textMarkup(pdf: PDFDocument, page: PDFPage, a: TextMarkup): void {
   );
 }
 
-function note(pdf: PDFDocument, page: PDFPage, a: Of<'note'>): void {
-  const canvas = new AppearanceCanvas(pdf, page);
-  const area = { x: a.at.x, y: a.at.y, width: NOTE_SIZE, height: NOTE_SIZE };
-  const { color } = pdfColor(NOTE_COLOR);
+/** A sheet of paper with three lines of text, in `area`. @internal */
+export function drawNoteIcon(canvas: AppearanceCanvas, area: Rect, background: string): void {
+  const { color } = pdfColor(background as `#${string}`);
   const bottom = canvas.up(area.y + area.height);
-  // A sheet of paper with three lines of text.
+  const outline = rectangle(
+    area.x + 0.5,
+    bottom + 0.5,
+    Math.max(0, area.width - 1),
+    Math.max(0, area.height - 1),
+  );
   canvas.push(
     pushGraphicsState(),
     setLineWidth(1),
     setFillingRgbColor(color.red, color.green, color.blue),
     setStrokingRgbColor(0.3, 0.3, 0.3),
-    rectangle(area.x + 0.5, bottom + 0.5, area.width - 1, area.height - 1),
+    outline,
     fill(),
-    rectangle(area.x + 0.5, bottom + 0.5, area.width - 1, area.height - 1),
+    outline,
     stroke(),
   );
+  const margin = area.width / 5;
   for (const line of [0.3, 0.5, 0.7]) {
     const y = bottom + area.height * (1 - line);
-    canvas.push(moveTo(area.x + 4, y), lineTo(area.x + area.width - 4, y), stroke());
+    canvas.push(moveTo(area.x + margin, y), lineTo(area.x + area.width - margin, y), stroke());
   }
   canvas.push(popGraphicsState());
+}
+
+function note(pdf: PDFDocument, page: PDFPage, a: Of<'note'>): void {
+  const canvas = new AppearanceCanvas(pdf, page);
+  const area = { x: a.at.x, y: a.at.y, width: NOTE_SIZE, height: NOTE_SIZE };
+  drawNoteIcon(canvas, area, NOTE_COLOR);
   const rect = userBounds(canvas.frame, corners(area));
   attach(
     pdf,

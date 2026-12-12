@@ -1,5 +1,16 @@
 {
   "title": "Guides",
-  "pages": ["merge", "layers", "compress", "redact", "forms", "sign", "verify", "compare", "cli"],
+  "pages": [
+    "merge",
+    "layers",
+    "xfdf",
+    "compress",
+    "redact",
+    "forms",
+    "sign",
+    "verify",
+    "compare",
+    "cli"
+  ],
   "defaultOpen": true
 }

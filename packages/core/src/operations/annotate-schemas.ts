@@ -48,6 +48,7 @@ export interface AnnotateArgsMap {
     ids?: Opt<string[]>;
   };
   flattenAnnotations: { pages?: Opt<JsonPageSelection> };
+  importXfdf: { xfdf: string; replace?: Opt<boolean> };
 }
 
 /** @internal */
@@ -112,4 +113,8 @@ export const annotateSchemas: { readonly [K in AnnotateOp]: z.core.$ZodType<Anno
       ids: z.optional(nameList),
     }),
     flattenAnnotations: z.strictObject({ pages: z.optional(pageSelectionSchema) }),
+    importXfdf: z.strictObject({
+      xfdf: z.string().check(z.minLength(1), z.maxLength(50_000_000)),
+      replace: z.optional(z.boolean()),
+    }),
   };
