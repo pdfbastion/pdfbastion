@@ -15,6 +15,8 @@ export default defineConfig({
           include: ['packages/*/src/**/*.test.ts', 'tooling/**/*.test.ts'],
           exclude: ['**/*.browser.test.ts'],
           environment: 'node',
+          // Real PDF engines: a test that takes 100 ms locally can take 5 s on a busy CI runner.
+          testTimeout: 30_000,
         },
       },
       {

@@ -1,5 +1,17 @@
 # pdfbastion
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [20e8318]
+  - @pdfbastion/core@0.2.1
+  - @pdfbastion/annotate@0.2.1
+  - @pdfbastion/compare@0.2.1
+  - @pdfbastion/forms@0.2.1
+  - @pdfbastion/optimize@0.2.1
+  - @pdfbastion/secure@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
