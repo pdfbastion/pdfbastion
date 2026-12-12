@@ -32,6 +32,7 @@ import type {
   NUpOptions,
   OperationArgs,
   OpName,
+  PageLabelRange,
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
@@ -166,6 +167,12 @@ export interface PdfPipeline {
    * the content stays in the file and any reader can show it. `sanitize()` removes it.
    */
   setLayers(options: SetLayersOptions): PdfPipeline;
+  /**
+   * Set the page numbers readers show next to the pages (i, ii, 1, 2, A-1), replacing the ones of
+   * the document. Pages before the first range are numbered from 1; an empty list removes the
+   * labels. Nothing is drawn on the pages: `pageNumbers` does that.
+   */
+  setPageLabels(ranges: readonly PageLabelRange[]): PdfPipeline;
   addAttachment(attachment: AttachmentInput): PdfPipeline;
   removeAttachments(names?: readonly string[]): PdfPipeline;
   // annotate

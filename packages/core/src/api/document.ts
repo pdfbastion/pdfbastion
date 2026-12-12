@@ -102,6 +102,11 @@ export interface PdfDocument extends AsyncDisposable {
   bookmarks(): Promise<Bookmark[]>;
   /** The layers, in the order readers list them; layers left out of that list come last. */
   layers(): Promise<Layer[]>;
+  /**
+   * The label of each page, as readers show it next to the page: `'i'`, `'ii'`, `'1'`, `'A-1'`.
+   * Without labels in the document: `'1'`, `'2'`, `'3'`…
+   */
+  pageLabels(): Promise<string[]>;
   /** Frees engine memory. Idempotent. */
   close(): Promise<void>;
 }

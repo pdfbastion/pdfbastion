@@ -10,8 +10,15 @@ function size(points: number): string {
   return `${Math.round(points * 100) / 100}`;
 }
 
+/** Page labels listed in the summary; `--json` has them all. */
+const MAX_LABELS = 20;
+
 /** Human-readable summary. @internal */
-export function formatInfo(info: DocumentInfo, layers: readonly Layer[] = []): string {
+export function formatInfo(
+  info: DocumentInfo,
+  layers: readonly Layer[] = [],
+  pageLabels: readonly string[] = [],
+): string {
   const lines: [string, string][] = [
     ['Pages', String(info.pageCount)],
     ['PDF version', info.pdfVersion],
@@ -42,6 +49,17 @@ export function formatInfo(info: DocumentInfo, layers: readonly Layer[] = []): s
   lines.push(['Attachments', String(info.attachmentCount)]);
   lines.push(['JavaScript', info.hasJavaScript ? 'yes' : 'no']);
 
+  // Only when they say more than the page numbers.
+  if (pageLabels.some((label, index) => label !== String(index + 1))) {
+    const more = pageLabels.length > MAX_LABELS ? ', …' : '';
+    lines.push([
+      'Page labels',
+      `${pageLabels
+        .slice(0, MAX_LABELS)
+        .map((label) => (label === '' ? '(empty)' : label))
+        .join(', ')}${more}`,
+    ]);
+  }
   for (const layer of layers) {
     const title = [...layer.path, layer.name].join(' / ');
     lines.push(['Layer', `${title}${layer.visible ? '' : ' (hidden)'}`]);
@@ -92,10 +110,11 @@ Options:
     );
     const result = await doc.info();
     const layers = await doc.layers();
+    const pageLabels = await doc.pageLabels();
     const text =
       values.json === true
-        ? `${JSON.stringify({ ...result, layers }, null, 2)}\n`
-        : formatInfo(result, layers);
+        ? `${JSON.stringify({ ...result, layers, pageLabels }, null, 2)}\n`
+        : formatInfo(result, layers, pageLabels);
     await writeOutput(ctx.io, values.output ?? '-', text, values.force === true);
   },
 };
