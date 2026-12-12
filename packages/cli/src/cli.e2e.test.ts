@@ -115,6 +115,26 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(existsSync(join(dir, 'x.pdf'))).toBe(false);
   });
 
+  it('verifies signatures, with an exit code for scripts', async () => {
+    const signed = (name: string): string =>
+      fileURLToPath(new URL(`../../../test-corpus/signed/${name}`, import.meta.url));
+    const valid = await cli(['verify', signed('rsa.pdf'), '--trust', signed('root.pem')]);
+    expect([valid.code, valid.stderr]).toEqual([0, '']);
+    expect(valid.stdout.toString()).toMatch(/Status:\s+valid[\s\S]+Trusted:\s+yes/);
+
+    const changed = await cli(['verify', signed('two-signatures.pdf'), '--json']);
+    expect([changed.code, changed.stderr]).toEqual([
+      1,
+      expect.stringContaining('error [SIGNATURES_NOT_VALID]: 1 of 2'),
+    ]);
+    const reports = JSON.parse(changed.stdout.toString()) as { status: string }[];
+    expect(reports.map((report) => report.status)).toEqual(['unknown', 'valid']);
+
+    const unsigned = await cli(['verify', corpus('simple.pdf')]);
+    expect([unsigned.code, unsigned.stdout.toString()]).toEqual([1, 'No digital signature.\n']);
+    expect(unsigned.stderr).toContain('error [NOT_SIGNED]');
+  });
+
   it('merges files in order, strips JavaScript, and never overwrites without --force', async () => {
     const args = [
       'merge',

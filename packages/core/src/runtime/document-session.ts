@@ -17,6 +17,7 @@ import type { PageNumber } from '../api/pages.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from '../api/results.ts';
 import { getConfig } from '../config.ts';
 import type { PdfLibDocument } from '../engines/pdf-lib/document.ts';
+import type { StoredSignature } from '../engines/pdf-lib/reads.ts';
 import { pageInfo, pdfiumAdapter, type PdfiumDocument } from '../engines/pdfium/adapter.ts';
 import { PdfBastionError } from '../errors.ts';
 import { imagesOutputOptions } from './execute.ts';
@@ -48,7 +49,8 @@ export type DocumentRequest =
   | { readonly method: 'annotations'; readonly page: PageNumber | undefined }
   | { readonly method: 'attachments' }
   | { readonly method: 'attachment'; readonly name: string }
-  | { readonly method: 'bookmarks' };
+  | { readonly method: 'bookmarks' }
+  | { readonly method: 'signatures' };
 
 /** The answer to each request. @internal */
 export interface DocumentAnswers {
@@ -64,6 +66,7 @@ export interface DocumentAnswers {
   attachments: { name: string; size: number }[];
   attachment: OutputFile;
   bookmarks: Bookmark[];
+  signatures: StoredSignature[];
 }
 
 /** @internal */
@@ -225,7 +228,13 @@ export class DocumentSession {
       DocumentRequest,
       {
         method:
-          'formFields' | 'formValues' | 'annotations' | 'attachments' | 'attachment' | 'bookmarks';
+          | 'formFields'
+          | 'formValues'
+          | 'annotations'
+          | 'attachments'
+          | 'attachment'
+          | 'bookmarks'
+          | 'signatures';
       }
     >,
     doc: PdfLibDocument,
@@ -249,6 +258,8 @@ export class DocumentSession {
         return reads.getAttachment(doc.pdf, request.name);
       case 'bookmarks':
         return reads.bookmarkTree(doc.pdf);
+      case 'signatures':
+        return reads.storedSignatures(doc.pdf);
     }
   }
 

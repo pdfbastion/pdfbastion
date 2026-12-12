@@ -23,3 +23,6 @@ export { findPii, piiMatcher } from './runtime/pii.ts';
 export { cutMatches, hasMatch, queryMatcher } from './runtime/text-pattern.ts';
 export type { JsonPattern, TextMatcher } from './runtime/text-pattern.ts';
 export type { SecureArgs, SecureArgsMap, SecureOp } from './operations/secure-schemas.ts';
+export { openSignedFile, readFile } from './runtime/signed-file.ts';
+export type { SignedFile } from './runtime/signed-file.ts';
+export type { StoredSignature } from './engines/pdf-lib/reads.ts';

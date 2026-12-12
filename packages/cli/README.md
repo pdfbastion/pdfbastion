@@ -19,6 +19,7 @@ pdfbastion merge a.pdf b.pdf -o merged.pdf
 pdfbastion split big.pdf --every 10 -o parts/
 pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 pdfbastion info report.pdf --json
+pdfbastion verify contract.pdf --trust company-root.pem
 pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 ```
 
@@ -33,6 +34,7 @@ Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's op
 | `rotate` | `--degrees 90` (or 180, 270, -90…) on `--pages` (`"1-3, 8"`, `odd`, `even`, `last`…; default all).                                                                                                                                                                                 |
 | `redact` | True redaction: `--detect email,iban,phone…`, `--text` and `--pattern /regex/flags` (repeatable), `--area page:x,y,width,height` in points from the top-left, `--fill`, `--overlay '[REDACTED]'`. Fields, annotations, metadata and bookmarks are cleaned too.                     |
 | `info`   | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript. `--json` for scripts.                                                                                                                                                                     |
+| `verify` | Checks each digital signature: changes since signing, signer, date. `--trust <cert>` (repeatable) to check who signed, `--json` for scripts. Exits with 0 only when every signature is valid.                                                                                      |
 | `run`    | Runs a recipe saved with `toRecipe()` (forms, annotate and optimize operations included): one `--input id=file` per recipe input, `--secret name=value` for its `$secret` references. Writes a PDF, a directory of PDFs or images, or prints text / JSON, depending on the recipe. |
 
 Common options: `-o, --output` (file or directory; `-` for stdout), `-f, --force` to replace
@@ -51,11 +53,11 @@ list, shell history).
 
 ## Exit codes
 
-| Code | Meaning                                                                                                                                                                       |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | Success                                                                                                                                                                       |
-| 1    | Failure: `error [CODE]: message` on stderr, with the library's error codes (`PASSWORD_REQUIRED`, `PAGE_OUT_OF_RANGE`…) or `INPUT_NOT_FOUND`, `OUTPUT_EXISTS`, `OUTPUT_FAILED` |
-| 2    | Invalid command line                                                                                                                                                          |
+| Code | Meaning                                                                                                                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Success                                                                                                                                                                                                             |
+| 1    | Failure: `error [CODE]: message` on stderr, with the library's error codes (`PASSWORD_REQUIRED`, `PAGE_OUT_OF_RANGE`…) or `INPUT_NOT_FOUND`, `OUTPUT_EXISTS`, `OUTPUT_FAILED`, `NOT_SIGNED`, `SIGNATURES_NOT_VALID` |
+| 2    | Invalid command line                                                                                                                                                                                                |
 
 ## From code
 

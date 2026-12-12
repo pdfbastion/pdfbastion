@@ -14,10 +14,11 @@ import { redact } from './commands/redact.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
 import { split } from './commands/split.ts';
+import { verify } from './commands/verify.ts';
 import type { Command, CommandContext } from './context.ts';
 import { CliError, type CliIo, UsageError } from './io.ts';
 
-const COMMANDS: readonly Command[] = [merge, split, rotate, redact, info, run];
+const COMMANDS: readonly Command[] = [merge, split, rotate, redact, info, verify, run];
 
 function help(): string {
   const width = Math.max(...COMMANDS.map((c) => c.name.length));
@@ -36,6 +37,7 @@ Examples:
   pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
   pdfbastion redact scan.pdf --detect email,iban,phone --overlay '[REDACTED]' -o clean.pdf
   pdfbastion info report.pdf --json
+  pdfbastion verify contract.pdf --trust company-root.pem
   pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 `;
 }

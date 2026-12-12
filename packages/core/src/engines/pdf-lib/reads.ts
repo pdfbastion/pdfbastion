@@ -6,14 +6,17 @@ import {
   decodePDFRawStream,
   PDFButton,
   PDFCheckBox,
+  type PDFDict,
   type PDFDocument,
   PDFDropdown,
   type PDFField,
+  PDFHexString,
   type PDFObject,
   PDFOptionList,
   PDFRadioGroup,
   PDFRawStream,
   PDFSignature,
+  PDFString,
   PDFTextField,
 } from '@cantoo/pdf-lib';
 
@@ -23,7 +26,17 @@ import type { OutputFile } from '../../api/results.ts';
 import { PdfBastionError } from '../../errors.ts';
 import { pageAnnotations } from './annotations.ts';
 import { pageFrame, toPublicRect } from './draw.ts';
-import { arrayOf, dictOf, name, nameOf, nameTreeEntries, numberOf, textOf } from './objects.ts';
+import {
+  arrayOf,
+  dictOf,
+  name,
+  nameOf,
+  nameTreeEntries,
+  numberOf,
+  resolve,
+  textOf,
+  walkFields,
+} from './objects.ts';
 import { readOutline } from './outline.ts';
 
 const round = (value: number): number => Math.round(value * 100) / 100;
@@ -62,11 +75,29 @@ function fieldOptions(field: PDFField): string[] | undefined {
   return undefined;
 }
 
+/** Index of the page showing a form widget, from its /P entry or the pages' /Annots. */
+function pageIndexOf(pdf: PDFDocument, widget: PDFDict): number | undefined {
+  const pages = pdf.getPages();
+  const pageRef = widget.get(name('P'));
+  let index = pageRef ? pages.findIndex((page) => page.ref === pageRef) : -1;
+  if (index < 0) {
+    const widgetRef = pdf.context.getObjectRef(widget);
+    index = pages.findIndex((page) => {
+      const annots = page.node.Annots();
+      for (let i = 0; annots && i < annots.size(); i++) {
+        const entry = annots.get(i);
+        if (entry === widget || (widgetRef && entry === widgetRef)) return true;
+      }
+      return false;
+    });
+  }
+  return index < 0 ? undefined : index;
+}
+
 /** Fields of an AcroForm document; empty without a form. @internal */
 export function formFields(pdf: PDFDocument): FormField[] {
   if (!pdf.catalog.has(name('AcroForm'))) return [];
   const pages = pdf.getPages();
-  const pageOf = new Map(pages.map((page, index) => [page.ref.toString(), index]));
   const out: FormField[] = [];
   for (const field of pdf.getForm().getFields()) {
     const type = fieldType(field);
@@ -75,22 +106,8 @@ export function formFields(pdf: PDFDocument): FormField[] {
     const options = fieldOptions(field);
     const widget = field.acroField.getWidgets()[0];
     let placement: Pick<FormField, 'page' | 'rect'> = {};
-    const pageRef = widget?.P();
-    let index = pageRef ? pageOf.get(pageRef.toString()) : undefined;
-    if (widget && index === undefined) {
-      // No /P entry: find the page whose /Annots holds the widget.
-      const widgetRef = pdf.context.getObjectRef(widget.dict);
-      index = pages.findIndex((page) => {
-        const annots = page.node.Annots();
-        if (!annots) return false;
-        for (let i = 0; i < annots.size(); i++) {
-          const entry = annots.get(i);
-          if (entry === widget.dict || (widgetRef && entry === widgetRef)) return true;
-        }
-        return false;
-      });
-    }
-    const page = index === undefined || index < 0 ? undefined : pages[index];
+    const index = widget && pageIndexOf(pdf, widget.dict);
+    const page = index === undefined ? undefined : pages[index];
     if (widget && page && index !== undefined) {
       const { x, y, width, height } = widget.getRectangle();
       const rect = toPublicRect(pageFrame(page), {
@@ -267,4 +284,56 @@ export function bookmarkTree(pdf: PDFDocument): Bookmark[] {
     stack[entry.level] = node.children;
   }
   return root;
+}
+
+/** A signature as the file states it; nothing is checked. @internal */
+export interface StoredSignature {
+  readonly field: string | undefined;
+  readonly page: number | undefined;
+  readonly subFilter: string;
+  readonly byteRange: readonly number[];
+  readonly reason: string | undefined;
+  readonly date: Date | undefined;
+}
+
+/** The signed signature fields of a document. @internal */
+export function storedSignatures(pdf: PDFDocument): StoredSignature[] {
+  const { context } = pdf;
+  const out: StoredSignature[] = [];
+  const acroForm = dictOf(context, pdf.catalog.get(name('AcroForm')));
+  walkFields(context, arrayOf(context, acroForm?.get(name('Fields'))), (node, _ref, terminal) => {
+    if (!terminal) return;
+    const names: string[] = [];
+    let type: string | undefined;
+    let current: PDFDict | undefined = node;
+    for (let depth = 0; current && depth < 64; depth += 1) {
+      const part = textOf(context, current.get(name('T')));
+      if (part !== undefined) names.unshift(part);
+      type ??= nameOf(context, current.get(name('FT')));
+      current = dictOf(context, current.get(name('Parent')));
+    }
+    const value = type === 'Sig' ? dictOf(context, node.get(name('V'))) : undefined;
+    if (!value) return;
+    const range = arrayOf(context, value.get(name('ByteRange')));
+    const widget = dictOf(context, arrayOf(context, node.get(name('Kids')))?.get(0)) ?? node;
+    const index = pageIndexOf(pdf, widget);
+    const date = resolve(context, value.get(name('M')));
+    let signedAt: Date | undefined;
+    try {
+      if (date instanceof PDFString || date instanceof PDFHexString) signedAt = date.decodeDate();
+    } catch {
+      signedAt = undefined; // not a PDF date: reported as absent
+    }
+    out.push({
+      field: names.length === 0 ? undefined : names.join('.'),
+      page: index === undefined ? undefined : index + 1,
+      subFilter: nameOf(context, value.get(name('SubFilter'))) ?? '',
+      byteRange: range
+        ? Array.from({ length: range.size() }, (_, i) => numberOf(context, range.get(i)) ?? -1)
+        : [],
+      reason: textOf(context, value.get(name('Reason'))),
+      date: signedAt,
+    });
+  });
+  return out;
 }

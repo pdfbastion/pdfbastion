@@ -66,17 +66,17 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 
 ### Features
 
-| Area               | Operations                                                                                                    | Package                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet` | `@pdfbastion/core`                         |
-| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`         | `@pdfbastion/core`                         |
-| Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures                  | `@pdfbastion/core`                         |
-| Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                         | `@pdfbastion/core`                         |
-| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks                 | `@pdfbastion/core`                         |
-| Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                       | `@pdfbastion/forms`                        |
-| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                    | `@pdfbastion/annotate`                     |
-| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`                   | `@pdfbastion/secure`                       |
-| Size & repair      | `compress`, `repair`                                                                                          | `@pdfbastion/optimize`, `@pdfbastion/core` |
+| Area               | Operations                                                                                                      | Package                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet`   | `@pdfbastion/core`                         |
+| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`           | `@pdfbastion/core`                         |
+| Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures                    | `@pdfbastion/core`                         |
+| Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                           | `@pdfbastion/core`                         |
+| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks                   | `@pdfbastion/core`                         |
+| Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                         | `@pdfbastion/forms`                        |
+| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                      | `@pdfbastion/annotate`                     |
+| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures` | `@pdfbastion/secure`                       |
+| Size & repair      | `compress`, `repair`                                                                                            | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
 error code.
@@ -92,15 +92,15 @@ Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/ge
 
 ### Packages
 
-| Package                                     | What it is                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------ |
-| [`pdfbastion`](packages/pdfbastion)         | Everything in one install: core and every plugin, registered for you     |
-| [`@pdfbastion/core`](packages/core)         | Pipeline, recipes, workers, page and content operations, rendering, text |
-| [`@pdfbastion/forms`](packages/forms)       | Fill and flatten forms, visual signatures                                |
-| [`@pdfbastion/annotate`](packages/annotate) | Add, remove and flatten annotations                                      |
-| [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization         |
-| [`@pdfbastion/optimize`](packages/optimize) | Compression                                                              |
-| [`@pdfbastion/cli`](packages/cli)           | The `pdfbastion` command                                                 |
+| Package                                     | What it is                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`pdfbastion`](packages/pdfbastion)         | Everything in one install: core and every plugin, registered for you               |
+| [`@pdfbastion/core`](packages/core)         | Pipeline, recipes, workers, page and content operations, rendering, text           |
+| [`@pdfbastion/forms`](packages/forms)       | Fill and flatten forms, visual signatures                                          |
+| [`@pdfbastion/annotate`](packages/annotate) | Add, remove and flatten annotations                                                |
+| [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization, signature checks |
+| [`@pdfbastion/optimize`](packages/optimize) | Compression                                                                        |
+| [`@pdfbastion/cli`](packages/cli)           | The `pdfbastion` command                                                           |
 
 ### Command line
 

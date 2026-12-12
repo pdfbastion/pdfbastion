@@ -30,6 +30,9 @@ pdfbastion redact contract.pdf --detect email,iban,phone --text 'Jane Doe' \
 
 # Inspect: pages, metadata, encryption, forms.
 pdfbastion info report.pdf --json
+
+# Check digital signatures. Exits with 1 unless every signature is valid.
+pdfbastion verify contract.pdf --trust company-root.pem
 ```
 
 Encrypted inputs take `--password`.

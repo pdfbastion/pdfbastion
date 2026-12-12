@@ -1,13 +1,22 @@
 /**
- * PDF Bastion plugin: password protection, true redaction and sanitization of PDFs. Register it with
+ * PDF Bastion plugin: password protection, true redaction and sanitization of PDFs, and
+ * `verifySignatures()`, which checks digital signatures. Register the plugin with
  * `use(securePlugin)`; the all-in-one `pdfbastion` package does it for you.
  *
  * @packageDocumentation
  */
-import type { PdfBastionPlugin } from '@pdfbastion/core';
+import type { PdfBastionPlugin, PdfInput } from '@pdfbastion/core';
 import { argsParser, secureSchemas } from '@pdfbastion/core/internal';
 
 import packageJson from '../package.json' with { type: 'json' };
+import type { SignatureReport, VerifyOptions } from './signatures/report.ts';
+
+export type {
+  CertificateInfo,
+  SignatureProblem,
+  SignatureReport,
+  VerifyOptions,
+} from './signatures/report.ts';
 
 /**
  * Implements `protect` and `sanitize` on the pdf-lib engine, `redact` on PDFium then pdf-lib,
@@ -58,3 +67,28 @@ export const securePlugin: PdfBastionPlugin = {
     },
   ],
 };
+
+/**
+ * Check the digital signatures of a PDF: one report per signed field, in form order; empty when
+ * the document has none. Needs no `use()`.
+ *
+ * It checks that the signed bytes are unchanged (RSA and ECDSA, SHA-256 to SHA-512), whether
+ * something was added after signing, and, when you pass `trusted`, that the signer's certificate
+ * leads to one you trust. It works offline: it does **not** check whether a certificate was
+ * revoked, and takes the signing date from the signer.
+ *
+ * @example
+ * ```ts
+ * const [report] = await verifySignatures(contract, { trusted: [companyRoot] });
+ * if (report?.status !== 'valid') console.log(report?.problems);
+ * ```
+ *
+ * @public
+ */
+export async function verifySignatures(
+  input: PdfInput,
+  options: VerifyOptions = {},
+): Promise<SignatureReport[]> {
+  const { verify } = await import('./signatures/verify.ts');
+  return verify(input, options);
+}
