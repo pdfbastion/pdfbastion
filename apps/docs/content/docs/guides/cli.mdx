@@ -43,7 +43,8 @@ pdfbastion xfdf export reviewed.pdf -o comments.xfdf
 pdfbastion xfdf import original.pdf comments.xfdf -o commented.pdf
 ```
 
-Encrypted inputs take `--password`.
+Encrypted inputs take `--password`. `merge`, `rotate`, `redact` and `xfdf import` take `--linearize`,
+for a [fast web view](../concepts/pipeline.mdx#fast-web-view).
 
 ## Recipes
 

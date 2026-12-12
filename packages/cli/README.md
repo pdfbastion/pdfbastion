@@ -49,6 +49,9 @@ stdin:
 cat scan.pdf | pdfbastion rotate - --degrees 90 -o - > upright.pdf
 ```
 
+`merge`, `rotate`, `redact` and `xfdf import` take `--linearize`, which lets a reader show the first
+page before the rest is downloaded. In a recipe, it is the output option `"linearize": true`.
+
 Output files are written whole or not at all, and never replace an existing file without
 `--force`. JavaScript in the inputs is removed from the outputs.
 

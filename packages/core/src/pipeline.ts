@@ -255,7 +255,7 @@ class Pipeline implements PdfPipeline {
   async save(options?: SaveOptions): Promise<Uint8Array<ArrayBuffer>> {
     const output = withOptions(
       'pdf',
-      outputOptions(options, ['incremental', 'deterministic', 'keepJavaScript']),
+      outputOptions(options, ['incremental', 'deterministic', 'linearize', 'keepJavaScript']),
     );
     const result = await this.#run(output, options);
     if (result.kind !== 'pdf') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');

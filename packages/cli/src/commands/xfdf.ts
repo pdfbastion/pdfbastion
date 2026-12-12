@@ -13,7 +13,7 @@ export const xfdf: Command = {
   name: 'xfdf',
   summary: 'Export annotations to an XFDF file, or import them',
   help: `Usage: pdfbastion xfdf export <in.pdf> [--pages <selection>] [--type <type>]... [-o <out.xfdf>]
-       pdfbastion xfdf import <in.pdf> <comments.xfdf> [--keep-both] -o <out.pdf>
+       pdfbastion xfdf import <in.pdf> <comments.xfdf> [--keep-both] [--linearize] -o <out.pdf>
 
 XFDF is the XML format PDF applications exchange comments in. An imported annotation replaces the
 one of the same name, so a file can be imported again after changes.
@@ -22,6 +22,7 @@ Options:
       --pages <pages>   export: pages to read: "1-3, 8", "odd", "last"… (default: all)
       --type <type>     export: only this type, such as highlight or note (repeatable)
       --keep-both       import: keep the annotations that have the same name
+      --linearize       import: let the first page show before the rest is downloaded
   -o, --output <file>   Output file, or - for stdout (the default of export)
       --password <pw>   Password of the PDF
   -f, --force           Replace the output file if it exists
@@ -36,6 +37,7 @@ Options:
           pages: { type: 'string' },
           type: { type: 'string', multiple: true },
           'keep-both': { type: 'boolean' },
+          linearize: { type: 'boolean' },
           password: { type: 'string' },
         },
         allowPositionals: true,
@@ -50,7 +52,9 @@ Options:
       if (file === undefined || positionals.length !== 2) {
         throw new UsageError('xfdf export takes one input file.');
       }
-      if (values['keep-both']) throw new UsageError('--keep-both is an option of xfdf import.');
+      if (values['keep-both'] || values.linearize) {
+        throw new UsageError('--keep-both and --linearize are options of xfdf import.');
+      }
       const ctx = context(values.quiet === true);
       const xml = await exportXfdf(
         { input: await input(ctx.io, file), ...password },
@@ -85,7 +89,7 @@ Options:
               : new TextDecoder().decode(source),
           replace: values['keep-both'] !== true,
         })
-        .save({ onWarning: ctx.onWarning });
+        .save({ onWarning: ctx.onWarning, linearize: values.linearize === true });
       const written = await writeOutput(ctx.io, output, bytes, force);
       if (written !== '-') ctx.report(`Wrote ${written}`);
       return;

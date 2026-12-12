@@ -62,6 +62,23 @@ keeps existing digital signatures valid. `save({ deterministic: true })` gives b
 output for identical input. Document JavaScript is removed on save unless you pass
 `keepJavaScript: true`.
 
+### Fast web view
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const bytes = await pdf(report).save({ linearize: true });
+```
+
+A linearized file starts with its first page, so a reader can show it before the rest is downloaded.
+This helps with large files opened from a website, if the server accepts range requests.
+
+The file is a little larger, because its structure is not compressed: about 2 % for 20 scanned
+pages, 10 % for a long text, and up to 45 % for files of a few kilobytes. `linearize` works with
+`protect()`, but not with `incremental`. A later change to the file undoes it.
+
 ## Encrypted files
 
 Open them with their password: `pdf(file, { password })`. Reading (`info()`, `toText()`,

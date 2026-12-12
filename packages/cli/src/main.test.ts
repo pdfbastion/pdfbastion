@@ -39,7 +39,7 @@ describe('usage errors (exit code 2)', () => {
     [['compare', 'a.pdf', 'b.pdf', '--mode', 'text', '-o', 'dir'], 'needs the visual mode'],
     [['xfdf'], 'export or import'],
     [['xfdf', 'export'], 'one input file'],
-    [['xfdf', 'export', 'a.pdf', '--keep-both'], 'option of xfdf import'],
+    [['xfdf', 'export', 'a.pdf', '--keep-both'], 'options of xfdf import'],
     [['xfdf', 'import', 'a.pdf', '-o', 'x.pdf'], 'a PDF and an XFDF file'],
     [['xfdf', 'import', 'a.pdf', 'b.xfdf'], 'Missing -o/--output'],
     [['xfdf', 'import', 'a.pdf', 'b.xfdf', '--pages', '1', '-o', 'x.pdf'], 'options of xfdf'],

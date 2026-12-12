@@ -56,6 +56,7 @@ Options:
       --fill <color>      Box color, e.g. #000000 (default black)
       --overlay <text>    Text written in each box, e.g. [REDACTED]
   -o, --output <file>     Output file, or - for stdout
+      --linearize         Let the first page show before the rest is downloaded
       --password <pw>     Password of the input
   -f, --force             Replace the output file if it exists
   -q, --quiet             Print nothing on success
@@ -72,6 +73,7 @@ Options:
           area: { type: 'string', multiple: true },
           fill: { type: 'string' },
           overlay: { type: 'string' },
+          linearize: { type: 'boolean' },
           password: { type: 'string' },
         },
         allowPositionals: true,
@@ -105,7 +107,7 @@ Options:
       values.password === undefined ? {} : { password: values.password },
     )
       .redact(options)
-      .save({ onWarning: ctx.onWarning });
+      .save({ onWarning: ctx.onWarning, linearize: values.linearize === true });
     const written = await writeOutput(ctx.io, output, bytes, values.force === true);
     if (written !== '-') ctx.report(`Wrote ${written}`);
   },

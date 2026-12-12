@@ -556,4 +556,21 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     );
     expect([piped.code, piped.stderr]).toEqual([0, '']);
   });
+
+  it('writes linearized files', async () => {
+    const source = corpus('simple.pdf');
+    const runs = [
+      ['merge', source, source],
+      ['rotate', source, '--degrees', '90'],
+      ['redact', source, '--text', 'page'],
+    ];
+    for (const args of runs) {
+      const name = `linear-${args[0] ?? ''}.pdf`;
+      const result = await cli([...args, '--linearize', '-q', '-o', name]);
+      expect([args[0], result.code]).toEqual([args[0], 0]);
+      const bytes = await readFile(join(dir, name));
+      expect(bytes.subarray(0, 200).toString('latin1')).toContain('/Linearized 1');
+      expect((await loadPdf(bytes)).getPageCount()).toBeGreaterThan(0);
+    }
+  });
 });

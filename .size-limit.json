@@ -28,6 +28,12 @@
     "gzip": true
   },
   {
+    "name": "@pdfbastion/core linearization, loaded by save({ linearize: true }) (dependencies excluded)",
+    "path": ["packages/core/dist/linearize-*.js"],
+    "limit": "6 kB",
+    "gzip": true
+  },
+  {
     "name": "@pdfbastion/core drawing kit (text, fonts, images), loaded with the content operations (dependencies excluded)",
     "path": ["packages/core/dist/draw-*.js"],
     "limit": "10 kB",

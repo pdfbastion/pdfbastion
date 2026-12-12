@@ -85,6 +85,11 @@ export interface SaveOptions extends RunOptions {
   readonly incremental?: boolean;
   /** Fixed document ID and no generated dates, for byte-identical outputs. Default `false`. */
   readonly deterministic?: boolean;
+  /**
+   * Order the file so that a reader can show its first page before the rest is downloaded ("fast
+   * web view"). The file is a little larger. Not possible with `incremental`. Default `false`.
+   */
+  readonly linearize?: boolean;
   /** Keep document JavaScript. Default `false`: it is stripped (spec §4.10). */
   readonly keepJavaScript?: boolean;
 }
