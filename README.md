@@ -19,9 +19,9 @@
   <a href="https://bundlephobia.com/package/@pdfbastion/core"><img alt="Bundle size" src="https://img.shields.io/bundlephobia/minzip/@pdfbastion/core"></a>
 </p>
 
-> Early release: the packages are on npm at 0.1.x, and the API may still change before 1.0 (see
-> the changelogs). The docs are on [docs.pdfbastion.com](https://docs.pdfbastion.com); the website
-> goes live next.
+> Early release: the packages are on npm at 0.x, and the API may still change before 1.0 (see
+> the changelogs). The docs are on [docs.pdfbastion.com](https://docs.pdfbastion.com) and the tools
+> on [pdfbastion.com](https://pdfbastion.com).
 
 ## For users
 

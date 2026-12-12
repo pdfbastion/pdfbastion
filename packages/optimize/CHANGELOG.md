@@ -1,5 +1,20 @@
 # @pdfbastion/optimize
 
+## 0.2.0
+
+### Patch Changes
+
+- d9021b7: The npm page of each package links to the documentation, docs.pdfbastion.com.
+- Updated dependencies [d01bb5d]
+- Updated dependencies [bda0720]
+- Updated dependencies [d9021b7]
+- Updated dependencies [a659cb9]
+- Updated dependencies [e8d947c]
+- Updated dependencies [7c4cc36]
+- Updated dependencies [a103b5d]
+- Updated dependencies [94f45da]
+  - @pdfbastion/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
