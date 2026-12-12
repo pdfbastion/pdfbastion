@@ -47,6 +47,8 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
 - JavaScript is removed unless `save({ keepJavaScript: true })`.
 - `save({ deterministic: true })` gives byte-identical output for identical input and steps.
+- `save({ linearize: true })` orders the file so that a reader can show the first page before the
+  rest is downloaded ("fast web view"). Not possible with `incremental`.
 - `save({ incremental: true })` appends the changes to the original bytes, which keeps existing
   digital signatures valid. `protect()` and `sanitize()` cannot be saved this way: encryption
   covers every object, and removed data would stay in the original bytes.

@@ -26,6 +26,8 @@ export interface EngineSaveOptions {
   readonly keepJavaScript: boolean;
   /** Append an incremental update (the document was opened with `incremental`). */
   readonly incremental: boolean;
+  /** First page first, with hint tables. Only asked of the pdf-lib engine, never with `incremental`. */
+  readonly linearize?: boolean;
 }
 
 /**

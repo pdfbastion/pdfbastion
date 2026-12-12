@@ -98,6 +98,11 @@ async function save(doc: PdfLibDocument, options: EngineSaveOptions): Promise<Ui
   const incremental = options.incremental && doc.incremental;
   if (!incremental) {
     await pdf.flush();
+    if (options.linearize) {
+      const { linearize } = await import('./linearize.ts');
+      if (pdf.getPageCount() === 0) pdf.addPage();
+      return linearize(pdf);
+    }
     collectGarbage(pdf);
   }
   return pdf.save({

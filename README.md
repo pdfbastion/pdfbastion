@@ -66,18 +66,18 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 
 ### Features
 
-| Area               | Operations                                                                                                                 | Package                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet`              | `@pdfbastion/core`                         |
-| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`                      | `@pdfbastion/core`                         |
-| Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures | `@pdfbastion/core`                         |
-| Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                                      | `@pdfbastion/core`                         |
-| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels         | `@pdfbastion/core`                         |
-| Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                                    | `@pdfbastion/forms`                        |
-| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                     | `@pdfbastion/annotate`                     |
-| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures`            | `@pdfbastion/secure`                       |
-| Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                  | `@pdfbastion/compare`                      |
-| Size & repair      | `compress`, `repair`                                                                                                       | `@pdfbastion/optimize`, `@pdfbastion/core` |
+| Area               | Operations                                                                                                                                   | Package                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet`                                | `@pdfbastion/core`                         |
+| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`                                        | `@pdfbastion/core`                         |
+| Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, linearized files, incremental save that keeps signatures | `@pdfbastion/core`                         |
+| Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                                                        | `@pdfbastion/core`                         |
+| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels                           | `@pdfbastion/core`                         |
+| Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                                                      | `@pdfbastion/forms`                        |
+| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                       | `@pdfbastion/annotate`                     |
+| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures`                              | `@pdfbastion/secure`                       |
+| Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                    | `@pdfbastion/compare`                      |
+| Size & repair      | `compress`, `repair`                                                                                                                         | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
 error code.
