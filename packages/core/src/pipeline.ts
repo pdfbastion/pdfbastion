@@ -28,6 +28,7 @@ import type {
   NUpOptions,
   OperationArgs,
   OpName,
+  PageLabelRange,
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
@@ -187,6 +188,9 @@ class Pipeline implements PdfPipeline {
   }
   setLayers(options: SetLayersOptions): PdfPipeline {
     return this.#with('setLayers', options);
+  }
+  setPageLabels(ranges: readonly PageLabelRange[]): PdfPipeline {
+    return this.#with('setPageLabels', { ranges });
   }
   addAttachment(attachment: AttachmentInput): PdfPipeline {
     return this.#with('addAttachment', attachment);

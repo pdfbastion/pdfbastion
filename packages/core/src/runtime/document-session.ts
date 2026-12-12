@@ -1,7 +1,8 @@
 /**
  * An open document (`openDocument()`), where it lives: in its own worker, or on the calling
  * thread when workers are off. PDFium renders pages and reads text; pdf-lib, opened on first
- * need, reads the info, form, annotations, attachments, bookmarks and layers.
+ * need, reads the info, form, annotations, attachments, bookmarks, layers and page
+ * labels.
  */
 import * as z from 'zod/mini';
 
@@ -53,6 +54,7 @@ export type DocumentRequest =
   | { readonly method: 'attachment'; readonly name: string }
   | { readonly method: 'bookmarks' }
   | { readonly method: 'layers' }
+  | { readonly method: 'pageLabels' }
   | { readonly method: 'signatures' }
   | { readonly method: 'bitmap'; readonly page: PageNumber; readonly dpi: number }
   | { readonly method: 'png'; readonly image: PageBitmap };
@@ -72,6 +74,7 @@ export interface DocumentAnswers {
   attachment: OutputFile;
   bookmarks: Bookmark[];
   layers: Layer[];
+  pageLabels: string[];
   signatures: StoredSignature[];
   bitmap: PageBitmap;
   png: { readonly bytes: Uint8Array<ArrayBuffer> };
@@ -265,6 +268,7 @@ export class DocumentSession {
           | 'attachment'
           | 'bookmarks'
           | 'layers'
+          | 'pageLabels'
           | 'signatures';
       }
     >,
@@ -291,6 +295,8 @@ export class DocumentSession {
         return reads.bookmarkTree(doc.pdf);
       case 'layers':
         return reads.listLayers(doc.pdf);
+      case 'pageLabels':
+        return reads.pageLabelTexts(doc.pdf);
       case 'signatures':
         return reads.storedSignatures(doc.pdf);
     }

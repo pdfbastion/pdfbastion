@@ -91,6 +91,21 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const layers = await cli(['info', corpus('sensitive.pdf')]);
     expect(layers.stdout.toString()).toMatch(/Layer:.*\(hidden\)/);
     expect(await infoOf(corpus('sensitive.pdf'))).toHaveProperty('layers.0.visible');
+    // Page labels are shown only when they are not 1, 2, 3…
+    expect(layers.stdout.toString()).not.toContain('Page labels');
+    const recipe: Recipe = {
+      version: 1,
+      inputs: [{ id: 'main', kind: 'pdf' }],
+      steps: [{ op: 'setPageLabels', args: { ranges: [{ from: 1, style: 'lowerRoman' }] } }],
+      output: { kind: 'pdf' },
+    };
+    await writeFile(join(dir, 'labels.json'), JSON.stringify(recipe));
+    const main = `main=${corpus('rotated.pdf')}`;
+    const run = await cli(['run', 'labels.json', '--input', main, '-o', 'labels.pdf']);
+    expect(run.code, run.stderr).toBe(0);
+    const labels = await cli(['info', 'labels.pdf']);
+    expect(labels.stdout.toString()).toMatch(/Page labels:\s+i, ii, iii, iv\n/);
+    expect(await infoOf('labels.pdf')).toHaveProperty('pageLabels', ['i', 'ii', 'iii', 'iv']);
   });
 
   it('fails with the library error code and exit code 1', async () => {

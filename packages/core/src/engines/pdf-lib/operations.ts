@@ -43,6 +43,7 @@ import {
   EMPTY_LABEL,
   type PageLabel,
   readPageLabels,
+  setPageLabels,
   writePageLabels,
 } from './page-labels.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
@@ -488,6 +489,10 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   }),
   setLayers: implementation<'setLayers'>((ctx, args) => {
     setLayers(ctx.doc.pdf, args, ctx.warn);
+    return Promise.resolve();
+  }),
+  setPageLabels: implementation<'setPageLabels'>((ctx, args) => {
+    setPageLabels(ctx.doc.pdf, args.ranges);
     return Promise.resolve();
   }),
   addAttachment: implementation<'addAttachment'>(async (ctx, args) => {

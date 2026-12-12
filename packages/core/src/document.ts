@@ -138,6 +138,10 @@ class Document implements PdfDocument {
     return this.#ask({ method: 'layers' });
   }
 
+  pageLabels(): Promise<string[]> {
+    return this.#ask({ method: 'pageLabels' });
+  }
+
   close(): Promise<void> {
     if (!this.#closed) {
       this.#closed = true;
@@ -153,7 +157,7 @@ class Document implements PdfDocument {
 
 /**
  * Open a PDF to read it: pages, text, search, form, annotations, attachments, bookmarks,
- * layers. Close it when done (`await using doc = await openDocument(file)`, or `close()`): it
+ * layers, page labels. Close it when done (`await using doc = await openDocument(file)`, or `close()`): it
  * holds a worker and engine memory until then.
  *
  * @public

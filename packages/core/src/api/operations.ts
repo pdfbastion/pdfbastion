@@ -556,6 +556,21 @@ export interface CompressOptions {
 
 // ─── structure (core) ────────────────────────────────────────────────────────────────────────
 
+/** Pages numbered together, from `from` to the next range. @public */
+export interface PageLabelRange {
+  readonly from: PageNumber;
+  /**
+   * Default `'decimal'`. Letters go A to Z, then AA to ZZ, then AAA… `'none'` shows the prefix
+   * alone.
+   */
+  readonly style?:
+    'decimal' | 'lowerRoman' | 'upperRoman' | 'lowerLetters' | 'upperLetters' | 'none';
+  /** Text before the number, e.g. `'A-'`. */
+  readonly prefix?: string;
+  /** Number of the first page of the range. Default 1. */
+  readonly start?: number;
+}
+
 /** Give `show`, `hide` or both. @public */
 export interface SetLayersOptions {
   /**
@@ -614,6 +629,7 @@ export interface OperationArgs {
   addLink: AddLinkOptions;
   setBookmarks: { readonly bookmarks: readonly BookmarkInput[] };
   setLayers: SetLayersOptions;
+  setPageLabels: { readonly ranges: readonly PageLabelRange[] };
   addAttachment: AttachmentInput;
   removeAttachments: { readonly names?: readonly string[] };
   addAnnotation: { readonly annotations: readonly AnnotationInput[] };

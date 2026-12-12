@@ -3,9 +3,17 @@
  * A document stores them as ranges of page positions, so they have to be written again when
  * pages move.
  */
-import type { PDFDict } from '@cantoo/pdf-lib';
-import { type PDFDocument, PDFHexString, PDFNumber, type PDFObject } from '@cantoo/pdf-lib';
+import {
+  type PDFDict,
+  type PDFDocument,
+  PDFHexString,
+  PDFNumber,
+  type PDFObject,
+} from '@cantoo/pdf-lib';
 
+import { PdfBastionError } from '../../errors.ts';
+import type { JsonPageLabelRange } from '../../operations/core-schemas.ts';
+import { pageIndex } from '../../runtime/pages.ts';
 import { arrayOf, dictOf, name, nameOf, numberOf, textOf } from './objects.ts';
 
 /** The label of one page. @internal */
@@ -83,4 +91,100 @@ export function writePageLabels(pdf: PDFDocument, labels: readonly PageLabel[]):
   const root = context.obj({});
   root.set(name('Nums'), context.obj(nums));
   catalog.set(name('PageLabels'), root);
+}
+
+const STYLES = {
+  decimal: 'D',
+  lowerRoman: 'r',
+  upperRoman: 'R',
+  lowerLetters: 'a',
+  upperLetters: 'A',
+  none: undefined,
+} as const;
+
+/**
+ * Replaces the labels of the document; an empty list removes them.
+ *
+ * @internal
+ */
+export function setPageLabels(pdf: PDFDocument, ranges: readonly JsonPageLabelRange[]): void {
+  if (ranges.length === 0) {
+    pdf.catalog.delete(name('PageLabels'));
+    return;
+  }
+  const count = pdf.getPageCount();
+  const starts = new Map<number, JsonPageLabelRange>();
+  for (const range of ranges) {
+    const index = pageIndex(range.from, count);
+    if (starts.has(index)) {
+      throw new PdfBastionError(
+        'INVALID_ARGUMENT',
+        `setPageLabels() has two ranges starting at page ${index + 1}.`,
+        { details: { page: index + 1 } },
+      );
+    }
+    starts.set(index, range);
+  }
+  let current: PageLabel = { style: 'D', prefix: '', number: 0 };
+  const labels = Array.from({ length: count }, (_, index) => {
+    const range = starts.get(index);
+    current = range
+      ? {
+          style: STYLES[range.style ?? 'decimal'],
+          prefix: range.prefix ?? '',
+          number: range.start ?? 1,
+        }
+      : { ...current, number: current.number + 1 };
+    return current;
+  });
+  writePageLabels(pdf, labels);
+}
+
+const ROMAN = [
+  [1000, 'm'],
+  [900, 'cm'],
+  [500, 'd'],
+  [400, 'cd'],
+  [100, 'c'],
+  [90, 'xc'],
+  [50, 'l'],
+  [40, 'xl'],
+  [10, 'x'],
+  [9, 'ix'],
+  [5, 'v'],
+  [4, 'iv'],
+  [1, 'i'],
+] as const;
+
+/** Above, Roman numerals and letters get too long to be of use: digits instead. */
+const MAX_SPELLED = 10_000;
+
+function numberText(value: number, style: string): string {
+  if (style === 'D' || !Number.isInteger(value) || value < 1 || value > MAX_SPELLED) {
+    return String(value);
+  }
+  let text = '';
+  if (style === 'r' || style === 'R') {
+    let rest = value;
+    for (const [size, digits] of ROMAN) {
+      text += digits.repeat(Math.floor(rest / size));
+      rest %= size;
+    }
+  } else if (style === 'a' || style === 'A') {
+    // a to z, then aa to zz, then aaa to zzz…
+    const letter = String.fromCharCode(97 + ((value - 1) % 26));
+    text = letter.repeat(Math.ceil(value / 26));
+  } else {
+    return String(value);
+  }
+  return style === 'R' || style === 'A' ? text.toUpperCase() : text;
+}
+
+/** The label of each page as readers show it. @internal */
+export function pageLabelTexts(pdf: PDFDocument): string[] {
+  const labels = readPageLabels(pdf) ?? defaultLabels(pdf.getPageCount());
+  return labels.map(
+    ({ style, prefix, number }) =>
+      `${prefix}${style === undefined ? '' : numberText(number, style)}`,
+  );
 }
