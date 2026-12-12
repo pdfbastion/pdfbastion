@@ -3,6 +3,7 @@
  * its own pool worker, which bundlers start from `new URL('./worker.js', import.meta.url)`.
  */
 import { describe, expect, it } from 'vitest';
+import { commands } from 'vitest/browser';
 
 import type * as InternalPdfLib from '@pdfbastion/core/internal/pdf-lib';
 import type * as InternalWorker from '@pdfbastion/core/internal/worker';
@@ -33,5 +34,14 @@ describe('pdfbastion in the browser', () => {
     const text = await all.pdf(out).toText();
     expect(text).toContain('Mail');
     expect(text).not.toContain('jane@example.com');
+  });
+
+  // Each browser has its own WebCrypto: run every algorithm in it.
+  it.each(['rsa', 'pss', 'ecdsa-p256', 'ecdsa-p384'])('checks a signature: %s', async (name) => {
+    const all = (await import(/* @vite-ignore */ dist('../dist/index.js'))) as typeof All;
+    // From the root of the repository.
+    const base64 = await commands.readFile(`test-corpus/signed/${name}.pdf`, 'base64');
+    const signed = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    expect(await all.verifySignatures(signed)).toMatchObject([{ status: 'valid', intact: true }]);
   });
 });

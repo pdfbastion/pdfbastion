@@ -33,6 +33,7 @@ describe('usage errors (exit code 2)', () => {
     [['rotate', 'a.pdf', '-o', 'x.pdf'], '--degrees must be'],
     [['rotate', 'a.pdf', 'b.pdf', '--degrees', '90', '-o', 'x.pdf'], 'one input file'],
     [['info'], 'one input file'],
+    [['verify'], 'one input file'],
     [['run', 'r.json', '--input', 'oops'], '--input expects name=value'],
     [['run', 'r.json', '--secret', 'a=1', '--secret', 'a=2'], 'is given twice'],
   ])('%j', async (argv, message) => {
