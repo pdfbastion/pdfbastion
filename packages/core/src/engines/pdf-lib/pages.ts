@@ -16,6 +16,7 @@ import {
   type PDFObject,
 } from '@cantoo/pdf-lib';
 
+import { importLayers } from './layers.ts';
 import { arrayOf, dictOf, name, nameOf, textOf, walkFields } from './objects.ts';
 import { hasInternalTarget, pruneOutline, targetPage } from './outline.ts';
 
@@ -89,8 +90,9 @@ function mergeResources(context: PDFContext, into: PDFDict, from: PDFDict): void
 }
 
 /**
- * Copy pages `indices` of `src` into `dst` (not inserted yet), together with the form fields
- * whose widgets are on those pages. Clashing top-level field names are renamed (`name_2`…).
+ * Copy pages `indices` of `src` into `dst` (not inserted yet), together with their layers and
+ * the form fields whose widgets are on those pages. Clashing top-level field names are renamed
+ * (`name_2`…).
  *
  * @internal
  */
@@ -114,10 +116,23 @@ export async function importPages(
     if (!(leaf instanceof PDFPageLeaf)) throw new TypeError('Copied page is not a page');
     return PDFPage.of(leaf, ref, dst);
   });
+  importFields(dst, src, copier, selected, pages, warn);
+  importLayers(dst, src, copier);
+  return { pages, copier };
+}
 
+/** Copy the form fields that have a widget on the copied pages. */
+function importFields(
+  dst: PDFDocument,
+  src: PDFDocument,
+  copier: PDFObjectCopier,
+  selected: readonly PDFPage[],
+  pages: readonly PDFPage[],
+  warn: Warn,
+): void {
   const srcForm = dictOf(src.context, src.catalog.get(name('AcroForm')));
   const srcFields = arrayOf(src.context, srcForm?.get(name('Fields')));
-  if (!srcForm || !srcFields || srcFields.size() === 0) return { pages, copier };
+  if (!srcForm || !srcFields || srcFields.size() === 0) return;
 
   const srcWidgets = annotationRefs(src.context, selected);
   const dstWidgets = annotationRefs(dst.context, pages);
@@ -134,7 +149,7 @@ export async function importPages(
     });
     if (used) wanted.push(fieldRef);
   }
-  if (wanted.length === 0) return { pages, copier };
+  if (wanted.length === 0) return;
 
   const dstForm = dst.catalog.getOrCreateAcroForm();
   const names = topLevelNames(dst.context, dstForm.Fields());
@@ -173,7 +188,6 @@ export async function importPages(
   if (srcForm.get(name('NeedAppearances')) === PDFBool.True) {
     dstFormDict.set(name('NeedAppearances'), PDFBool.True);
   }
-  return { pages, copier };
 }
 
 /** Remove the named destinations (catalog `/Dests` and name tree) pointing to missing pages. */
