@@ -67,3 +67,38 @@ const fixed = await pdf(scan)
 
 Each step sees the pages as the previous step left them. `extract(pages)` keeps only the selected
 pages, in order.
+
+## Several pages per sheet
+
+`nUp` scales 2, 4, 6, 9 or 16 pages onto each sheet:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const slides: Blob;
+
+const handout = await pdf(slides)
+  .nUp({ perSheet: 4, sheetSize: 'A4', margin: 24, gap: 12, border: '#999999' })
+  .save();
+```
+
+Without `sheetSize`, sheets have the size of the first page. Named sizes are turned the way that
+draws the pages largest: 2 portrait pages go side by side on a landscape sheet. For documents read
+from right to left, pass `direction: 'rtl'`.
+
+`booklet` orders the pages so that the printed stack folds into a booklet:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const zine: Blob;
+
+const printable = await pdf(zine).booklet({ sheetSize: 'A4', gutter: 12 }).save();
+```
+
+Print on both sides, flipped on the short edge, then fold. Blank pages are added up to a multiple
+of 4. `binding: 'right'` puts the spine on the right.
+
+Both keep text as text, and bookmarks point to the sheet holding their page. Links, annotations
+and form fields are not kept, with an `ANNOTATIONS_NOT_KEPT` warning: run `flattenForm()` and
+`flattenAnnotations()` first to keep what they show. Accessibility tags are not kept either.

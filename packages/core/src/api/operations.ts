@@ -1,5 +1,5 @@
 /**
- * Arguments of every pipeline operation planned up to milestone M3.
+ * Arguments of every pipeline operation planned up to milestone M4.
  *
  * Core declares all of them so the fluent API is fully typed out of the box; the plugin that
  * implements an operation validates its arguments at run time (zod) and executes it. Running an
@@ -63,6 +63,37 @@ export interface InsertBlankOptions {
   readonly count?: number;
   /** Default: same size as the neighbouring page. */
   readonly size?: PageSize;
+}
+
+/** Several pages on each sheet. @public */
+export interface NUpOptions {
+  readonly perSheet: 2 | 4 | 6 | 9 | 16;
+  /**
+   * Default: the size of the first page. That size and the named ones are turned the way that
+   * draws the first page largest (landscape for 2 portrait pages); `{ width, height }` is used as
+   * given.
+   */
+  readonly sheetSize?: PageSize;
+  /** Order of the pages in a row. Default `'ltr'`; `'rtl'` starts from the right. */
+  readonly direction?: 'ltr' | 'rtl';
+  /** Around the pages. Default 0. */
+  readonly margin?: Points;
+  /** Between the pages. Default 0. */
+  readonly gap?: Points;
+  /** Color of a thin frame around each page. Default: none. */
+  readonly border?: Color;
+}
+
+/** Two pages on each side of a sheet, ordered to be folded into a booklet. @public */
+export interface BookletOptions {
+  /** Default: two first pages side by side. Named sizes are turned to landscape. */
+  readonly sheetSize?: PageSize;
+  /** Side of the spine. Default `'left'`; `'right'` for languages read from right to left. */
+  readonly binding?: 'left' | 'right';
+  /** Around each sheet. Default 0. */
+  readonly margin?: Points;
+  /** Space on each side of the fold. Default 0. */
+  readonly gutter?: Points;
 }
 
 /** @public */
@@ -466,6 +497,8 @@ export interface OperationArgs {
   rotate: RotateOptions;
   duplicate: DuplicateOptions;
   insertBlank: InsertBlankOptions;
+  nUp: NUpOptions;
+  booklet: BookletOptions;
   crop: CropOptions;
   resize: ResizeOptions;
   setMetadata: MetadataPatch;

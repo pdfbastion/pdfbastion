@@ -37,7 +37,7 @@ document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
+`duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
 `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
 `watermark`, `pageNumbers`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin

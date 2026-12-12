@@ -11,6 +11,7 @@ import type {
   AnnotationFilter,
   AnnotationInput,
   AttachmentInput,
+  BookletOptions,
   BookmarkInput,
   CompressOptions,
   CropOptions,
@@ -22,6 +23,7 @@ import type {
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
+  NUpOptions,
   OperationArgs,
   OpName,
   PageNumbersOptions,
@@ -134,6 +136,12 @@ class Pipeline implements PdfPipeline {
   }
   insertBlank(options?: InsertBlankOptions): PdfPipeline {
     return this.#with('insertBlank', options ?? {});
+  }
+  nUp(options: NUpOptions): PdfPipeline {
+    return this.#with('nUp', options);
+  }
+  booklet(options?: BookletOptions): PdfPipeline {
+    return this.#with('booklet', options ?? {});
   }
   crop(options: CropOptions): PdfPipeline {
     return this.#with('crop', options);

@@ -28,6 +28,7 @@ import { arrayOf, dictOf, name, nameOf } from './objects.ts';
 import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } from './outline.ts';
 import { addImage, addShape, addText, headerFooter, pageNumbers, watermark } from './content.ts';
 import { fromImages } from './from-images.ts';
+import { booklet, nUp } from './imposition.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
 import { addAttachment, removeAttachments, setBookmarks } from './structure.ts';
 
@@ -422,6 +423,8 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   rotate,
   duplicate,
   insertBlank,
+  nUp: implementation<'nUp'>(nUp),
+  booklet: implementation<'booklet'>(booklet),
   setMetadata,
   addText: implementation<'addText'>(addText),
   addImage: implementation<'addImage'>(addImage),

@@ -66,17 +66,17 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 
 ### Features
 
-| Area               | Operations                                                                                    | Package                                    |
-| ------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`   | `@pdfbastion/core`                         |
-| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `headerFooter`, `setMetadata`  | `@pdfbastion/core`                         |
-| Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures  | `@pdfbastion/core`                         |
-| Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                         | `@pdfbastion/core`                         |
-| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks | `@pdfbastion/core`                         |
-| Forms & signatures | `fillForm`, `flattenForm`, `signVisual`                                                       | `@pdfbastion/forms`                        |
-| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                    | `@pdfbastion/annotate`                     |
-| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`   | `@pdfbastion/secure`                       |
-| Size & repair      | `compress`, `repair`                                                                          | `@pdfbastion/optimize`, `@pdfbastion/core` |
+| Area               | Operations                                                                                                    | Package                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet` | `@pdfbastion/core`                         |
+| Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `headerFooter`, `setMetadata`                  | `@pdfbastion/core`                         |
+| Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures                  | `@pdfbastion/core`                         |
+| Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                         | `@pdfbastion/core`                         |
+| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks                 | `@pdfbastion/core`                         |
+| Forms & signatures | `fillForm`, `flattenForm`, `signVisual`                                                                       | `@pdfbastion/forms`                        |
+| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                    | `@pdfbastion/annotate`                     |
+| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`                   | `@pdfbastion/secure`                       |
+| Size & repair      | `compress`, `repair`                                                                                          | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
 error code.
