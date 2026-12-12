@@ -1,5 +1,5 @@
 /**
- * PDF Bastion plugin: fill and flatten PDF forms, add visual signatures. Register it with
+ * PDF Bastion plugin: create, fill and flatten PDF forms, add visual signatures. Register it with
  * `use(formsPlugin)`; the all-in-one `pdfbastion` package does it for you.
  *
  * @packageDocumentation
@@ -14,7 +14,7 @@ function operation(op: FormsOp, load: OperationDefinition['load']): OperationDef
 }
 
 /**
- * Implements `fillForm`, `flattenForm` and `signVisual` on the pdf-lib engine. The
+ * Implements `addFormField`, `fillForm`, `flattenForm` and `signVisual` on the pdf-lib engine. The
  * implementations load on first use.
  *
  * @public
@@ -23,6 +23,7 @@ export const formsPlugin: PdfBastionPlugin = {
   name: packageJson.name,
   version: packageJson.version,
   operations: [
+    operation('addFormField', async () => (await import('./create.ts')).addFormField),
     operation('fillForm', async () => (await import('./fill.ts')).fillForm),
     operation('flattenForm', async () => (await import('./fill.ts')).flattenForm),
     operation('signVisual', async () => (await import('./sign.ts')).signVisual),

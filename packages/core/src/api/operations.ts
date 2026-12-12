@@ -380,6 +380,75 @@ export interface AnnotationFilter {
 
 // ─── forms & sign (@pdfbastion/forms) ────────────────────────────────────────────────────────
 
+/**
+ * A form field to create. Areas are in points from the top-left corner of the displayed page.
+ * Values follow the same rules as `fillForm`.
+ *
+ * @public
+ */
+export type FormFieldInput = {
+  /**
+   * Unique name; dots make groups (`'address.city'`). A name already in the form fails with
+   * `FIELD_EXISTS`.
+   */
+  readonly name: string;
+  /** Must be filled before the form is submitted. Default `false`. */
+  readonly required?: boolean;
+  /** The reader cannot change the value. Default `false`. */
+  readonly readOnly?: boolean;
+  /** Shown on hover, and read by screen readers instead of the name. */
+  readonly tooltip?: string;
+} & (
+  | {
+      readonly type: 'text';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly value?: string;
+      /** Allow several lines. Default `false`. */
+      readonly multiline?: boolean;
+      /** Largest number of characters. */
+      readonly maxLength?: number;
+      /** Default: one line is fitted in the area, several lines are written at 12. */
+      readonly fontSize?: Points;
+    }
+  | {
+      readonly type: 'checkbox';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly checked?: boolean;
+    }
+  | {
+      readonly type: 'radio';
+      /** One button per option; at most one can be selected. */
+      readonly options: readonly {
+        readonly value: string;
+        readonly page: PageNumber;
+        readonly area: Rect;
+      }[];
+      readonly selected?: string;
+    }
+  | {
+      readonly type: 'dropdown';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly options: readonly string[];
+      readonly value?: string;
+      /** Accept a value that is not in `options`. Default `false`. */
+      readonly editable?: boolean;
+    }
+  | {
+      readonly type: 'listbox';
+      readonly page: PageNumber;
+      readonly area: Rect;
+      readonly options: readonly string[];
+      readonly values?: readonly string[];
+      /** Allow several selected options. Default `false`. */
+      readonly multiple?: boolean;
+    }
+  /** An empty field, to be signed in a PDF reader or a signing service. */
+  | { readonly type: 'signature'; readonly page: PageNumber; readonly area: Rect }
+);
+
 /** Value per field name: text, checkbox, radio/choice export value, or several choices. @public */
 export type FormValues = Readonly<Record<string, string | boolean | readonly string[]>>;
 
@@ -538,6 +607,7 @@ export interface OperationArgs {
   addAnnotation: { readonly annotations: readonly AnnotationInput[] };
   removeAnnotations: AnnotationFilter;
   flattenAnnotations: { readonly pages?: PageSelection };
+  addFormField: { readonly fields: readonly FormFieldInput[] };
   fillForm: { readonly values: FormValues } & FillFormOptions;
   flattenForm: Record<string, never>;
   signVisual: SignVisualOptions;

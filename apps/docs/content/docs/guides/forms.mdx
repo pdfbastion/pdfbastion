@@ -1,6 +1,6 @@
 ---
-title: Fill forms
-description: Read the fields of a form, fill them, and flatten the result.
+title: Create and fill forms
+description: Read the fields of a form, fill them, flatten the result, and add fields to any PDF.
 ---
 
 ## Read the fields
@@ -47,3 +47,62 @@ other characters fails with `INVALID_ARGUMENT`.
 
 Some forms also carry XFA data (Adobe's XML forms). `fillForm` removes it, with an `XFA_REMOVED`
 warning, so that viewers show the filled fields instead of stale XFA values.
+
+## Create fields
+
+`addFormField` turns any PDF into a form. Areas are in points from the top-left corner of the page
+as displayed:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+
+const form = await pdf(contract)
+  .addFormField(
+    {
+      type: 'text',
+      name: 'fullName',
+      page: 1,
+      area: { x: 72, y: 120, width: 220, height: 22 },
+      required: true,
+      tooltip: 'First and last name',
+    },
+    {
+      type: 'checkbox',
+      name: 'terms',
+      page: 1,
+      area: { x: 72, y: 160, width: 14, height: 14 },
+    },
+    {
+      type: 'radio',
+      name: 'plan',
+      options: [
+        { value: 'Monthly', page: 1, area: { x: 72, y: 190, width: 14, height: 14 } },
+        { value: 'Yearly', page: 1, area: { x: 152, y: 190, width: 14, height: 14 } },
+      ],
+      selected: 'Yearly',
+    },
+    {
+      type: 'dropdown',
+      name: 'country',
+      page: 1,
+      area: { x: 72, y: 220, width: 220, height: 22 },
+      options: ['France', 'Morocco', 'Spain'],
+    },
+    {
+      type: 'signature',
+      name: 'signature',
+      page: 1,
+      area: { x: 72, y: 300, width: 220, height: 60 },
+    },
+  )
+  .save();
+```
+
+There is also `listbox`, for choosing one or several options in a visible list. The fields have no
+label of their own: write it next to them with `addText`, and give a `tooltip`, which screen
+readers read instead of the name.
+
+A `signature` field is empty: it marks where to sign in a PDF reader or a signing service. A name
+that the form already has fails with `FIELD_EXISTS`.

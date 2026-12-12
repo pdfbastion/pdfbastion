@@ -30,7 +30,7 @@ type Value = FormsArgs<'fillForm'>['values'][string];
  * first, with a warning: pdf-lib cannot update it, and viewers would show the stale XFA values
  * instead of the filled fields.
  */
-function acroForm(ctx: Context): PDFForm {
+export function acroForm(ctx: Context): PDFForm {
   const pdf = ctx.doc.pdf;
   const dict = pdf.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
   if (dict?.has(PDFName.of('XFA'))) {
@@ -62,7 +62,7 @@ function checkOptions(name: string, chosen: readonly string[], options: readonly
 }
 
 /** Set one field, after checking the value suits its type and options. */
-function setValue(field: PDFField, name: string, value: Value): void {
+export function setValue(field: PDFField, name: string, value: Value): void {
   if (field instanceof PDFTextField) {
     if (typeof value !== 'string') throw invalid(name, 'a text field takes a string.');
     const max = field.getMaxLength();
@@ -94,15 +94,28 @@ function setValue(field: PDFField, name: string, value: Value): void {
   }
 }
 
-/** Redraw a filled field; text that the form font cannot draw fails with INVALID_ARGUMENT. */
-function updateAppearance(field: PDFField, name: string, font: PDFFont): void {
+/** Redraw a field; text that the form font cannot draw fails with INVALID_ARGUMENT. */
+export function updateAppearance(field: PDFField, name: string, formFont: () => PDFFont): void {
+  if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) {
+    field.defaultUpdateAppearances();
+    return;
+  }
+  if (!(
+    field instanceof PDFTextField ||
+    field instanceof PDFDropdown ||
+    field instanceof PDFOptionList
+  )) {
+    return;
+  }
+  const font = formFont();
   const characters = new Set(font.getCharacterSet());
+  // A list shows all its options, a dropdown the selected one.
   const texts =
     field instanceof PDFTextField
       ? [field.getText() ?? '']
-      : field instanceof PDFDropdown || field instanceof PDFOptionList
-        ? field.getSelected()
-        : [];
+      : field instanceof PDFOptionList
+        ? field.getOptions()
+        : field.getSelected();
   for (const text of texts) {
     for (const char of text) {
       if (char === '\n' || char === '\r' || characters.has(char.codePointAt(0) ?? 0)) continue;
@@ -112,15 +125,11 @@ function updateAppearance(field: PDFField, name: string, font: PDFFont): void {
       );
     }
   }
-  if (
-    field instanceof PDFTextField ||
-    field instanceof PDFDropdown ||
-    field instanceof PDFOptionList
-  ) {
-    field.defaultUpdateAppearances(font);
-  } else if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) {
-    field.defaultUpdateAppearances();
-  }
+  // Size 0 means "fit the field". Drawing replaces it by the size it found: put 0 back, so the
+  // next value is fitted too, here and in viewers.
+  const automatic = /(?:^|\s)0(?:\.0*)?\s+Tf\b/.test(field.acroField.getDefaultAppearance() ?? '');
+  field.defaultUpdateAppearances(font);
+  if (automatic) field.acroField.setFontSize(0);
 }
 
 /**
@@ -137,14 +146,14 @@ function flatten(ctx: Context, form: PDFForm, font: () => PDFFont): void {
   }
   for (const field of fields) {
     if (!(field instanceof PDFSignature) && field.needsAppearancesUpdate()) {
-      updateAppearance(field, field.getName(), font());
+      updateAppearance(field, field.getName(), font);
     }
   }
   form.flatten({ updateFieldAppearances: false });
 }
 
 /** The form's default font (Helvetica), embedded only when a text appearance is drawn. */
-function lazyFont(form: PDFForm): () => PDFFont {
+export function lazyFont(form: PDFForm): () => PDFFont {
   let font: PDFFont | undefined;
   return () => (font ??= form.getDefaultFont());
 }
@@ -168,7 +177,7 @@ export const fillForm: OperationImplementation = {
       setValue(field, name, value);
       filled.push([field, name]);
     }
-    for (const [field, name] of filled) updateAppearance(field, name, font());
+    for (const [field, name] of filled) updateAppearance(field, name, font);
     if (args.flatten === true) flatten(context, form, font);
     return Promise.resolve();
   },

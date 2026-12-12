@@ -18,6 +18,7 @@ import type {
   CropOptions,
   DuplicateOptions,
   FillFormOptions,
+  FormFieldInput,
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
@@ -197,6 +198,9 @@ class Pipeline implements PdfPipeline {
   }
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline {
     return this.#with('flattenAnnotations', options ?? {});
+  }
+  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline {
+    return this.#with('addFormField', { fields });
   }
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline {
     return this.#with('fillForm', { ...options, values });
