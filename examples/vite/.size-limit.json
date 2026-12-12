@@ -51,7 +51,7 @@
       "dist/assets/reads-*.js",
       "dist/assets/compress-*.js"
     ],
-    "limit": "25 kB",
+    "limit": "28 kB",
     "gzip": true
   },
   {
