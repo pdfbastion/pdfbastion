@@ -1,5 +1,13 @@
 # @pdfbastion/forms
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [ba055c3]
+- Updated dependencies [ba055c3]
+  - @pdfbastion/core@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes
