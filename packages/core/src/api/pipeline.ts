@@ -38,6 +38,7 @@ import type {
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
+  SetLayersOptions,
   SignVisualOptions,
   SplitNaming,
   SplitOptions,
@@ -160,6 +161,11 @@ export interface PdfPipeline {
   addLink(options: AddLinkOptions): PdfPipeline;
   // structure
   setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline;
+  /**
+   * Choose the layers shown when the file is opened, rendered or printed. Hidden is not removed:
+   * the content stays in the file and any reader can show it. `sanitize()` removes it.
+   */
+  setLayers(options: SetLayersOptions): PdfPipeline;
   addAttachment(attachment: AttachmentInput): PdfPipeline;
   removeAttachments(names?: readonly string[]): PdfPipeline;
   // annotate

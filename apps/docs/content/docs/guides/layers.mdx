@@ -1,0 +1,66 @@
+---
+title: Layers
+description: List the layers of a PDF, choose the ones shown, and remove hidden content.
+---
+
+Plans, maps and translated documents often keep parts of a page in layers that a reader can show or
+hide.
+
+## List the layers
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const plan: Blob;
+
+await using doc = await openDocument(plan);
+for (const layer of await doc.layers()) {
+  console.log([...layer.path, layer.name].join(' / '), layer.visible);
+}
+```
+
+`visible` tells whether the layer shows when the file is opened. `path` gives the groups and layers
+that hold it. On the command line, `pdfbastion info plan.pdf` lists them too.
+
+## Show and hide
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const plan: Blob;
+
+const english = await pdf(plan)
+  .setLayers({ show: ['English'], hide: ['French', 'Draft'] })
+  .save();
+```
+
+Give names, or the `id` of a layer when several share a name. The choice also applies to
+`toImages()`. Some layers show one at a time, such as languages: showing one hides the others. An
+unknown name gives a `LAYER_NOT_FOUND` warning.
+
+## Remove hidden content
+
+<Callout type="warn" title="Hidden is not removed">
+  The content of a hidden layer stays in the file, and any reader can show it.
+</Callout>
+
+`sanitize` cuts the content of hidden layers out of the file. It also removes metadata, scripts and
+attachments, unless you turn those parts off:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const plan: Blob;
+
+const shareable = await pdf(plan)
+  .setLayers({ hide: ['Draft'] })
+  .sanitize()
+  .save();
+```
+
+The layers that were visible become ordinary page content.
+
+## Merge and split
+
+`merge` and `split` keep the layers of the pages they copy, shown or hidden as they were. Two files
+with a layer of the same name keep two layers.

@@ -142,6 +142,7 @@ export interface CoreArgsMap {
       margin?: Opt<number>;
     };
   setBookmarks: { bookmarks: JsonBookmark[] };
+  setLayers: { show?: Opt<string[]>; hide?: Opt<string[]> };
   addAttachment: {
     file: { $input: string };
     name: string;
@@ -166,6 +167,7 @@ const bookmarkSchema: z.core.$ZodType<JsonBookmark> = z.strictObject({
   },
 });
 
+const layerKeys = z.array(z.string()).check(z.minLength(1), z.maxLength(10_000));
 const fileName = { fileName: z.optional(z.string().check(z.minLength(1), z.maxLength(200))) };
 const isoDate = z
   .string()
@@ -339,6 +341,11 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
       }),
     ),
   setBookmarks: z.strictObject({ bookmarks: z.array(bookmarkSchema).check(z.maxLength(10_000)) }),
+  setLayers: z.strictObject({ show: z.optional(layerKeys), hide: z.optional(layerKeys) }).check(
+    z.refine((args) => args.show !== undefined || args.hide !== undefined, {
+      message: 'Give the layers to show or to hide',
+    }),
+  ),
   addAttachment: z.strictObject({
     file: inputRefSchema,
     name: z.string().check(z.minLength(1), z.maxLength(255)),

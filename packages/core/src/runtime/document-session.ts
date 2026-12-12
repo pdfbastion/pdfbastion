@@ -1,7 +1,7 @@
 /**
  * An open document (`openDocument()`), where it lives: in its own worker, or on the calling
  * thread when workers are off. PDFium renders pages and reads text; pdf-lib, opened on first
- * need, reads the info, form, annotations, attachments and bookmarks.
+ * need, reads the info, form, annotations, attachments, bookmarks and layers.
  */
 import * as z from 'zod/mini';
 
@@ -9,6 +9,7 @@ import type {
   Annotation,
   Bookmark,
   FormField,
+  Layer,
   PersonalDataHit,
   SearchHit,
 } from '../api/document.ts';
@@ -51,6 +52,7 @@ export type DocumentRequest =
   | { readonly method: 'attachments' }
   | { readonly method: 'attachment'; readonly name: string }
   | { readonly method: 'bookmarks' }
+  | { readonly method: 'layers' }
   | { readonly method: 'signatures' }
   | { readonly method: 'bitmap'; readonly page: PageNumber; readonly dpi: number }
   | { readonly method: 'png'; readonly image: PageBitmap };
@@ -69,6 +71,7 @@ export interface DocumentAnswers {
   attachments: { name: string; size: number }[];
   attachment: OutputFile;
   bookmarks: Bookmark[];
+  layers: Layer[];
   signatures: StoredSignature[];
   bitmap: PageBitmap;
   png: { readonly bytes: Uint8Array<ArrayBuffer> };
@@ -261,6 +264,7 @@ export class DocumentSession {
           | 'attachments'
           | 'attachment'
           | 'bookmarks'
+          | 'layers'
           | 'signatures';
       }
     >,
@@ -285,6 +289,8 @@ export class DocumentSession {
         return reads.getAttachment(doc.pdf, request.name);
       case 'bookmarks':
         return reads.bookmarkTree(doc.pdf);
+      case 'layers':
+        return reads.listLayers(doc.pdf);
       case 'signatures':
         return reads.storedSignatures(doc.pdf);
     }

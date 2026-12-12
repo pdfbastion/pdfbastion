@@ -6,6 +6,7 @@ import type {
   Annotation,
   Bookmark,
   FormField,
+  Layer,
   PdfDocument,
   PdfPage,
   PersonalDataHit,
@@ -133,6 +134,10 @@ class Document implements PdfDocument {
     return this.#ask({ method: 'bookmarks' });
   }
 
+  layers(): Promise<Layer[]> {
+    return this.#ask({ method: 'layers' });
+  }
+
   close(): Promise<void> {
     if (!this.#closed) {
       this.#closed = true;
@@ -147,9 +152,9 @@ class Document implements PdfDocument {
 }
 
 /**
- * Open a PDF to read it: pages, text, search, form, annotations, attachments, bookmarks. Close
- * it when done (`await using doc = await openDocument(file)`, or `close()`): it holds a worker
- * and engine memory until then.
+ * Open a PDF to read it: pages, text, search, form, annotations, attachments, bookmarks,
+ * layers. Close it when done (`await using doc = await openDocument(file)`, or `close()`): it
+ * holds a worker and engine memory until then.
  *
  * @public
  */

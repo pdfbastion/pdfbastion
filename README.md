@@ -70,9 +70,9 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | ------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Pages              | `merge`, `split`, `extract`, `removePages`, `reorder`, `rotate`, `duplicate`, `insertBlank`, `nUp`, `booklet`   | `@pdfbastion/core`                         |
 | Content            | `addText`, `addImage`, `addShape`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`           | `@pdfbastion/core`                         |
-| Structure          | `setBookmarks`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures                    | `@pdfbastion/core`                         |
+| Structure          | `setBookmarks`, `setLayers`, `addAttachment`, `removeAttachments`, incremental save that keeps signatures       | `@pdfbastion/core`                         |
 | Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                           | `@pdfbastion/core`                         |
-| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks                   | `@pdfbastion/core`                         |
+| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers           | `@pdfbastion/core`                         |
 | Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                         | `@pdfbastion/forms`                        |
 | Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                                      | `@pdfbastion/annotate`                     |
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures` | `@pdfbastion/secure`                       |
