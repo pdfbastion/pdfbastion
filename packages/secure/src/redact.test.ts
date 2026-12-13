@@ -10,6 +10,7 @@ import {
   PDFDocument,
   PDFName,
   PDFRawStream,
+  PDFString,
   StandardFonts,
 } from '@cantoo/pdf-lib';
 import {
@@ -19,7 +20,7 @@ import {
   type PdfBastionWarning,
   use,
 } from '@pdfbastion/core';
-import { corpusUrl, PERSONAL_DATA, REDACTION } from '@pdfbastion/test-utils';
+import { corpusUrl, PERSONAL_DATA, REDACTION, testFont } from '@pdfbastion/test-utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { decodePng } from '../../core/src/golden/golden.ts';
@@ -265,5 +266,148 @@ describe('redact', () => {
       .save()
       .catch((e: unknown) => e);
     expect(isPdfBastionError(detector, 'INVALID_ARGUMENT')).toBe(true);
+  });
+});
+
+/**
+ * A page as OCR software writes it: the picture of a page, and invisible text over it in a font
+ * whose glyphs are empty. The baseline is that of the picture's text, so `g` goes below it.
+ */
+async function scanReadByOcr(options: {
+  readonly font: 'embedded' | 'missing';
+  readonly mode: 0 | 3;
+  readonly angle: 0 | 90 | 180 | 270;
+}): Promise<Uint8Array> {
+  const drawn = await PDFDocument.create({ updateMetadata: false });
+  const sheet = drawn.addPage([300, 120]);
+  const helvetica = await drawn.embedFont(StandardFonts.Helvetica);
+  sheet.drawText('Public', { x: 20, y: 84, size: 24, font: helvetica });
+  sheet.drawText('Dr Hgjpqy', { x: 20, y: 50, size: 24, font: helvetica });
+  sheet.drawText('Visible', { x: 20, y: 14, size: 24, font: helvetica });
+  const [picture] = await pdf(await drawn.save()).toImages({ dpi: 144 });
+
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const { context } = doc;
+  const page = doc.addPage([300, 120]);
+  page.setRotation(degrees(options.angle));
+  page.drawImage(await doc.embedPng(picture?.bytes ?? new Uint8Array()), {
+    x: 0,
+    y: 0,
+    width: 300,
+    height: 120,
+  });
+  const descriptor = context.register(
+    context.obj({
+      Type: 'FontDescriptor',
+      FontName: 'GlyphLessFont',
+      Flags: 5,
+      FontBBox: [0, 0, 500, 1000],
+      ItalicAngle: 0,
+      Ascent: 1000,
+      Descent: -1,
+      CapHeight: 1000,
+      StemV: 80,
+      ...(options.font === 'embedded'
+        ? { FontFile2: context.register(context.flateStream(testFont(' '))) }
+        : {}),
+    }),
+  );
+  const descendant = context.register(
+    context.obj({
+      Type: 'Font',
+      Subtype: 'CIDFontType2',
+      BaseFont: 'GlyphLessFont',
+      // Every character is glyph 1, the empty one.
+      CIDToGIDMap: context.register(
+        context.flateStream(new Uint8Array(131_072).map((_, i) => i % 2)),
+      ),
+      DW: 500,
+      CIDSystemInfo: {
+        Registry: PDFString.of('Adobe'),
+        Ordering: PDFString.of('Identity'),
+        Supplement: 0,
+      },
+      FontDescriptor: descriptor,
+    }),
+  );
+  const toUnicode = context.register(
+    context.flateStream(
+      '/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange 1 beginbfrange <0000> <FFFF> <0000> endbfrange endcmap end end',
+    ),
+  );
+  page.node.setFontDictionary(
+    PDFName.of('Ocr'),
+    context.register(
+      context.obj({
+        Type: 'Font',
+        Subtype: 'Type0',
+        BaseFont: 'GlyphLessFont',
+        Encoding: 'Identity-H',
+        DescendantFonts: [descendant],
+        ToUnicode: toUnicode,
+      }),
+    ),
+  );
+  const word = (text: string, y: number): string => {
+    const stretch = (helvetica.widthOfTextAtSize(text, 24) / (text.length * 12)) * 100;
+    const hex = [...text].map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+    return `${stretch} Tz 1 0 0 1 20 ${y} Tm <${hex}> Tj`;
+  };
+  page.node.addContentStream(
+    context.register(
+      context.flateStream(
+        `BT /Ocr 24 Tf ${options.mode} Tr ${word('Public', 84)} ${word('Dr Hgjpqy', 50)} ${word('Visible', 14)} ET`,
+      ),
+    ),
+  );
+  return doc.save();
+}
+
+describe('redact on a scan read by OCR', () => {
+  it.each([
+    { font: 'embedded', mode: 3, angle: 0 },
+    { font: 'embedded', mode: 3, angle: 90 },
+    { font: 'embedded', mode: 3, angle: 180 },
+    { font: 'embedded', mode: 3, angle: 270 },
+    { font: 'missing', mode: 3, angle: 0 },
+    // Some software leaves the text "visible", since its glyphs draw nothing.
+    { font: 'embedded', mode: 0, angle: 0 },
+  ] as const)(
+    'covers the word in the picture: $font font, mode $mode, page turned $angle°',
+    async (options) => {
+      const input = await scanReadByOcr(options);
+      const out = await pdf(input)
+        .redact({ text: ['Dr Hgjpqy'] })
+        .save();
+      expect((await pdf(out).toText()).split('\n').sort()).toEqual(['Public', 'Visible']);
+
+      // In the picture itself, without what the page draws over it.
+      const [image] = await pdf(out).extractImages();
+      const { data, width, height } = await decodePng(image?.bytes ?? new Uint8Array());
+      const inRow = (y: number): number[] => {
+        const row = Math.round(((120 - y) / 120) * height);
+        return Array.from({ length: width }, (_, x) => data[(row * width + x) * 4] ?? 0);
+      };
+      const right = 20 + 105; // the word is 106 points wide
+      const word = (y: number): number[] =>
+        inRow(y).slice(Math.round((21 / 300) * width), Math.round(((right - 1) / 300) * width));
+      // From the top of the capitals to the bottom of g, j, p, q and y: one color, nothing to read.
+      for (const y of [67, 62, 56, 52, 48, 46]) {
+        expect(new Set(word(y)).size, `row at ${y}`).toBe(1);
+      }
+      // The lines around it are still there.
+      expect(new Set(inRow(92)).size).toBeGreaterThan(1);
+      expect(new Set(inRow(22)).size).toBeGreaterThan(1);
+    },
+  );
+
+  it('gives search() boxes as high as the line', async () => {
+    await using doc = await openDocument(
+      await scanReadByOcr({ font: 'embedded', mode: 3, angle: 0 }),
+    );
+    const [hit] = await doc.search('Hgjpqy');
+    const box = hit?.boxes[0];
+    expect(box?.height).toBeCloseTo(28.8, 0);
+    expect(box?.y).toBeCloseTo(120 - 50 - 22.8, 0);
   });
 });
