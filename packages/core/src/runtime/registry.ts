@@ -25,11 +25,11 @@ const plugins = new Map<string, PdfBastionPlugin>();
 
 /** Package that implements each official operation, for `UNSUPPORTED_OPERATION` messages. */
 const PACKAGE_HINTS: Readonly<Record<string, string>> = {
-  addAnnotation: '@pdfbastion/annotate',
+  addAnnotations: '@pdfbastion/annotate',
   removeAnnotations: '@pdfbastion/annotate',
   flattenAnnotations: '@pdfbastion/annotate',
   importXfdf: '@pdfbastion/annotate',
-  addFormField: '@pdfbastion/forms',
+  addFormFields: '@pdfbastion/forms',
   fillForm: '@pdfbastion/forms',
   flattenForm: '@pdfbastion/forms',
   signVisual: '@pdfbastion/forms',

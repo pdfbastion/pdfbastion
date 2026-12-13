@@ -28,7 +28,7 @@ describe('text and documents in the browser', () => {
     expect(await core.pdf(input).toText()).toBe('Page p1\fPage p2');
     const runs = await core.pdf(input).toText({ pages: [2], withPositions: true });
     expect(runs.map((run) => [run.page, run.text])).toEqual([[2, 'Page p2']]);
-    expect(runs[0]?.box.width).toBeGreaterThan(0);
+    expect(runs[0]?.area.width).toBeGreaterThan(0);
   });
 
   it('repairs a file whose cross-reference offset is wrong', async () => {
@@ -59,9 +59,9 @@ describe('text and documents in the browser', () => {
     expect(image.mimeType).toBe('image/png');
     expect((await doc.search('page p3')).map((hit) => hit.page)).toEqual([3]);
     expect(await doc.bookmarks()).toEqual([{ title: 'Two', page: 2, children: [] }]);
-    expect(await doc.form.values()).toEqual({ name: '' });
-    expect(await doc.annotations.list(1)).toHaveLength(1);
-    expect(await doc.attachments.list()).toEqual([]);
+    expect(await doc.formValues()).toEqual({ name: '' });
+    expect(await doc.annotations({ pages: [1] })).toHaveLength(1);
+    expect(await doc.attachments()).toEqual([]);
     expect((await doc.info()).pageCount).toBe(3);
     await doc.close();
     await expect(doc.info()).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });

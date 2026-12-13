@@ -108,7 +108,7 @@ export function formFields(pdf: PDFDocument): FormField[] {
     const value = fieldValue(field);
     const options = fieldOptions(field);
     const widget = field.acroField.getWidgets()[0];
-    let placement: Pick<FormField, 'page' | 'rect'> = {};
+    let placement: Pick<FormField, 'page' | 'area'> = {};
     const index = widget && pageIndexOf(pdf, widget.dict);
     const page = index === undefined ? undefined : pages[index];
     if (widget && page && index !== undefined) {
@@ -121,7 +121,7 @@ export function formFields(pdf: PDFDocument): FormField[] {
       });
       placement = {
         page: index + 1,
-        rect: {
+        area: {
           x: round(rect.x),
           y: round(rect.y),
           width: round(rect.width),
@@ -183,7 +183,7 @@ export function listAnnotations(pdf: PDFDocument, indexes: readonly number[]): A
         id: annotation.id,
         type: annotation.type,
         page: index + 1,
-        rect: {
+        area: {
           x: round(rect.x),
           y: round(rect.y),
           width: round(rect.width),

@@ -132,8 +132,8 @@ flowchart BT
 | Folder                | Contents                                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `packages/core`       | Pipeline, recipes, registry, executor, workers, engines, core operations                         |
-| `packages/forms`      | `fillForm`, `flattenForm`, `signVisual`                                                          |
-| `packages/annotate`   | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                       |
+| `packages/forms`      | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                         |
+| `packages/annotate`   | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`                                      |
 | `packages/secure`     | `protect`, `unlock`, `redact` (with personal data detection), `sanitize`                         |
 | `packages/optimize`   | `compress`                                                                                       |
 | `packages/compare`    | `compare`, a function: it reads two documents and is not a plugin                                |

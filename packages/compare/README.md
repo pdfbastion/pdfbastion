@@ -25,7 +25,7 @@ for (const page of pages) {
 Each page is `'same'`, `'changed'`, `'added'` or `'removed'`. For a changed page:
 
 - `textChanges`: the words deleted and inserted, in reading order;
-- `regions`: the areas that look different, in points from the top-left corner;
+- `areas`: the areas that look different, in points from the top-left corner;
 - `visualDiff`: the share of pixels that differ, 0 to 1;
 - `image`: a PNG of the page with what was removed in red and what was added in blue.
 

@@ -140,7 +140,7 @@ describe('redact', () => {
     const bytes = await input();
     const before = await pdf(bytes).extractImages();
     const out = await pdf(bytes)
-      .redact({ areas: [{ page: 1, rect: REDACTION.area }], fill: '#ff0000' })
+      .redact({ areas: [{ page: 1, area: REDACTION.area }], fill: '#ff0000' })
       .save();
     expect(await curves(bytes)).toBeGreaterThan(0);
     expect(await curves(out)).toBe(0);
@@ -252,7 +252,7 @@ describe('redact', () => {
       .catch((e: unknown) => e);
     expect(isPdfBastionError(empty, 'INVALID_ARGUMENT')).toBe(true);
     const page = await pdf(bytes)
-      .redact({ areas: [{ page: 9, rect: { x: 0, y: 0, width: 10, height: 10 } }] })
+      .redact({ areas: [{ page: 9, area: { x: 0, y: 0, width: 10, height: 10 } }] })
       .save()
       .catch((e: unknown) => e);
     expect(isPdfBastionError(page, 'INVALID_ARGUMENT')).toBe(true);
@@ -406,7 +406,7 @@ describe('redact on a scan read by OCR', () => {
       await scanReadByOcr({ font: 'embedded', mode: 3, angle: 0 }),
     );
     const [hit] = await doc.search('Hgjpqy');
-    const box = hit?.boxes[0];
+    const box = hit?.areas[0];
     expect(box?.height).toBeCloseTo(28.8, 0);
     expect(box?.y).toBeCloseTo(120 - 50 - 22.8, 0);
   });

@@ -118,7 +118,7 @@ describe('worker pool (Node worker_threads)', () => {
     expect(
       await code(
         pdf(await samplePdf())
-          .extract([9])
+          .extractPages([9])
           .save(),
       ),
     ).toBe('PAGE_OUT_OF_RANGE');

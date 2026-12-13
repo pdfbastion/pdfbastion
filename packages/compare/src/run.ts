@@ -133,7 +133,7 @@ export async function run(
         continue;
       }
 
-      let looks: Pick<PageComparison, 'visualDiff' | 'regions' | 'image'> = {};
+      let looks: Pick<PageComparison, 'visualDiff' | 'areas' | 'image'> = {};
       if (visual) {
         const [bitmapA, bitmapB] = await Promise.all([
           docA.bitmap(pageA, dpi),
@@ -153,7 +153,7 @@ export async function run(
         const regions = changedRegions(pixels, REACH * scale);
         looks = {
           visualDiff: pixels.changed / (width * height),
-          regions: regions.map((box) => ({
+          areas: regions.map((box) => ({
             x: round(box.x / scale),
             y: round(box.y / scale),
             width: round(box.width / scale),

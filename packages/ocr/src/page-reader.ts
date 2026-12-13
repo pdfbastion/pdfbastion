@@ -288,7 +288,9 @@ export class PageReader {
 
     const points = 1 / scale;
     const known = this.#options.force
-      ? pageRuns(this.#doc, index, index + 1).map((run) => turnedRect(run.box, turn, width, height))
+      ? pageRuns(this.#doc, index, index + 1).map((run) =>
+          turnedRect(run.area, turn, width, height),
+        )
       : [];
     const read =
       turn % 180 === 0 ? picture : { ...picture, width: picture.height, height: picture.width };

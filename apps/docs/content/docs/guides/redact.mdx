@@ -16,7 +16,7 @@ const clean = await pdf(file)
     text: ['Jane Doe'],
     patterns: [/Case n° \d+/g],
     detect: ['email', 'phone', 'iban'],
-    areas: [{ page: 1, rect: { x: 72, y: 90, width: 200, height: 40 } }],
+    areas: [{ page: 1, area: { x: 72, y: 90, width: 200, height: 40 } }],
     overlayText: '[REDACTED]',
   })
   .save();
@@ -50,7 +50,7 @@ Spaces, dots and dashes inside numbers are allowed, as people write them.
 
 To let someone review the matches before removing them, find them first with
 `openDocument(file)` then `doc.findPersonalData(['email', 'iban'])`, which returns each match with
-its page and boxes.
+its page and areas.
 
 ## Limits
 

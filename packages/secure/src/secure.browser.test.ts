@@ -54,7 +54,7 @@ describe('secure in the browser', () => {
       .pdf(withText)
       .redact({
         text: ['4242-SECRET'],
-        areas: [{ page: 1, rect: { x: 0, y: 300, width: 200, height: 200 } }],
+        areas: [{ page: 1, area: { x: 0, y: 300, width: 200, height: 200 } }],
       })
       .save();
     const text = await core.pdf(out).toText();

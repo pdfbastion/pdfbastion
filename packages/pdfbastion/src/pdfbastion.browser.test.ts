@@ -27,7 +27,7 @@ describe('pdfbastion in the browser', () => {
     const out = await all
       .pdf(blank)
       .addText({ text: 'Mail jane@example.com', at: { x: 20, y: 20 }, size: 12 })
-      .addAnnotation({ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' })
+      .addAnnotations([{ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' }])
       .redact({ detect: ['email'] })
       .save();
     expect((await pool.workerPoolStats())?.workers).toBeGreaterThan(0);

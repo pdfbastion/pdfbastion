@@ -44,7 +44,7 @@ describe('workers in the browser', () => {
   it('never blocks the main thread during a heavy job', async () => {
     const big = await samplePdf({ pages: 300 });
     // Warm up: the first job also starts the worker and loads pdf-lib in it.
-    await core.pdf(big).extract([1]).save();
+    await core.pdf(big).extractPages([1]).save();
     let parts = 0;
     const pause = await longestPause(async () => {
       const files = await core

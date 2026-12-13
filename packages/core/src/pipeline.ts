@@ -125,8 +125,8 @@ class Pipeline implements PdfPipeline {
   split(options: SplitOptions & SplitNaming): SplitPipeline {
     return new Split(this.#with('split', options));
   }
-  extract(pages: PageSelection): PdfPipeline {
-    return this.#with('extract', { pages });
+  extractPages(pages: PageSelection): PdfPipeline {
+    return this.#with('extractPages', { pages });
   }
   removePages(pages: PageSelection): PdfPipeline {
     return this.#with('removePages', { pages });
@@ -200,8 +200,8 @@ class Pipeline implements PdfPipeline {
   removeAttachments(names?: readonly string[]): PdfPipeline {
     return this.#with('removeAttachments', names === undefined ? {} : { names });
   }
-  addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline {
-    return this.#with('addAnnotation', { annotations });
+  addAnnotations(annotations: readonly AnnotationInput[]): PdfPipeline {
+    return this.#with('addAnnotations', { annotations });
   }
   removeAnnotations(filter?: AnnotationFilter): PdfPipeline {
     return this.#with('removeAnnotations', filter ?? {});
@@ -212,8 +212,8 @@ class Pipeline implements PdfPipeline {
   importXfdf(options: ImportXfdfOptions): PdfPipeline {
     return this.#with('importXfdf', options);
   }
-  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline {
-    return this.#with('addFormField', { fields });
+  addFormFields(fields: readonly FormFieldInput[]): PdfPipeline {
+    return this.#with('addFormFields', { fields });
   }
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline {
     return this.#with('fillForm', { ...options, values });

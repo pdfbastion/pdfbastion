@@ -185,7 +185,11 @@ describe('page labels', () => {
     const input = await labelledPdf();
     expect(await labels(input)).toEqual(['r1', 'r2', 'D1', 'D2', 'A-D5']);
     expect(await labels(await pdf(input).removePages([1, 3]).save())).toEqual(['r2', 'D2', 'A-D5']);
-    expect(await labels(await pdf(input).extract('3-last').save())).toEqual(['D1', 'D2', 'A-D5']);
+    expect(await labels(await pdf(input).extractPages('3-last').save())).toEqual([
+      'D1',
+      'D2',
+      'A-D5',
+    ]);
     expect(await labels(await pdf(input).reorder([5, 4, 3, 2, 1]).save())).toEqual([
       'A-D5',
       'D2',

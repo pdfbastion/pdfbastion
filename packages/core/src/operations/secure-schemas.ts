@@ -6,8 +6,8 @@
 import * as z from 'zod/mini';
 
 import { colorSchema, pageNumberSchema } from '../recipe/schema.ts';
-import type { PiiDetector } from '../api/operations.ts';
-import { PII_DETECTORS } from '../runtime/pii.ts';
+import type { PersonalDataType } from '../api/operations.ts';
+import { PERSONAL_DATA_TYPES } from '../runtime/pii.ts';
 import { rectShape } from './content-schemas.ts';
 
 type Opt<T> = T | undefined;
@@ -30,17 +30,17 @@ export interface SecureArgsMap {
   };
   unlock: Record<string, never>;
   redact: {
-    areas?: Opt<{ page: number; rect: { x: number; y: number; width: number; height: number } }[]>;
+    areas?: Opt<{ page: number; area: { x: number; y: number; width: number; height: number } }[]>;
     text?: Opt<string[]>;
     patterns?: Opt<{ source: string; flags: string }[]>;
-    detect?: Opt<PiiDetector[]>;
+    detect?: Opt<PersonalDataType[]>;
     fill?: Opt<`#${string}`>;
     overlayText?: Opt<string>;
   };
   sanitize: {
     metadata?: Opt<boolean>;
     javascript?: Opt<boolean>;
-    embeddedFiles?: Opt<boolean>;
+    attachments?: Opt<boolean>;
     hiddenLayers?: Opt<boolean>;
     formActions?: Opt<boolean>;
     links?: Opt<boolean>;
@@ -114,7 +114,7 @@ export const secureSchemas: { readonly [K in SecureOp]: z.core.$ZodType<SecureAr
     .strictObject({
       areas: z.optional(
         z
-          .array(z.strictObject({ page: pageNumberSchema, rect: z.strictObject(rectShape) }))
+          .array(z.strictObject({ page: pageNumberSchema, area: z.strictObject(rectShape) }))
           .check(z.maxLength(100_000)),
       ),
       text: z.optional(
@@ -133,7 +133,9 @@ export const secureSchemas: { readonly [K in SecureOp]: z.core.$ZodType<SecureAr
           )
           .check(z.maxLength(1000)),
       ),
-      detect: z.optional(z.array(z.enum(PII_DETECTORS as [PiiDetector, ...PiiDetector[]]))),
+      detect: z.optional(
+        z.array(z.enum(PERSONAL_DATA_TYPES as [PersonalDataType, ...PersonalDataType[]])),
+      ),
       fill: z.optional(colorSchema),
       overlayText: z.optional(
         z
@@ -158,7 +160,7 @@ export const secureSchemas: { readonly [K in SecureOp]: z.core.$ZodType<SecureAr
   sanitize: z.strictObject({
     metadata: flag,
     javascript: flag,
-    embeddedFiles: flag,
+    attachments: flag,
     hiddenLayers: flag,
     formActions: flag,
     links: flag,

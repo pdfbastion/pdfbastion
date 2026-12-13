@@ -4,18 +4,20 @@
  */
 import type {
   Annotation,
+  AttachmentInfo,
   Bookmark,
   FormField,
   Layer,
   PdfDocument,
   PdfPage,
   PersonalDataHit,
+  ReadOptions,
+  RenderOptions,
   SearchHit,
 } from './api/document.ts';
 import type { OpenOptions, PdfInput } from './api/inputs.ts';
-import type { FormValues, PiiDetector } from './api/operations.ts';
+import type { FormValues, PersonalDataType } from './api/operations.ts';
 import type { PageNumber, PageSelection } from './api/pages.ts';
-import type { RunOptions, ToImagesOptions } from './api/pipeline.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from './api/results.ts';
 import { getConfig } from './config.ts';
 import { PdfBastionError } from './errors.ts';
@@ -48,7 +50,7 @@ class Page implements PdfPage {
     this.rotation = info.rotation;
   }
 
-  render(options: Omit<ToImagesOptions, 'pages'> = {}): Promise<RenderedPage> {
+  render(options: RenderOptions = {}): Promise<RenderedPage> {
     const { format, dpi, quality, background } = options;
     return ask(
       this.#backend,
@@ -57,10 +59,10 @@ class Page implements PdfPage {
     );
   }
 
-  text(options?: { readonly withPositions?: false } & RunOptions): Promise<string>;
-  text(options: { readonly withPositions: true } & RunOptions): Promise<TextRun[]>;
+  text(options?: { readonly withPositions?: false } & ReadOptions): Promise<string>;
+  text(options: { readonly withPositions: true } & ReadOptions): Promise<TextRun[]>;
   async text(
-    options: { readonly withPositions?: boolean } & RunOptions = {},
+    options: { readonly withPositions?: boolean } & ReadOptions = {},
   ): Promise<string | TextRun[]> {
     return ask(
       this.#backend,
@@ -74,21 +76,6 @@ class Document implements PdfDocument {
   readonly #backend: DocumentBackend;
   #closed = false;
   readonly pageCount: number;
-
-  readonly form = {
-    fields: (): Promise<FormField[]> => this.#ask({ method: 'formFields' }),
-    values: (): Promise<FormValues> => this.#ask({ method: 'formValues' }),
-  };
-
-  readonly annotations = {
-    list: (page?: PageNumber): Promise<Annotation[]> => this.#ask({ method: 'annotations', page }),
-  };
-
-  readonly attachments = {
-    list: (): Promise<{ readonly name: string; readonly size: number }[]> =>
-      this.#ask({ method: 'attachments' }),
-    get: (name: string): Promise<OutputFile> => this.#ask({ method: 'attachment', name }),
-  };
 
   constructor(backend: DocumentBackend) {
     this.#backend = backend;
@@ -105,8 +92,8 @@ class Document implements PdfDocument {
     return ask(this.#backend, request, signal);
   }
 
-  info(): Promise<DocumentInfo> {
-    return this.#ask({ method: 'info' });
+  info(options: ReadOptions = {}): Promise<DocumentInfo> {
+    return this.#ask({ method: 'info' }, options.signal);
   }
 
   async getPage(page: PageNumber): Promise<PdfPage> {
@@ -115,14 +102,14 @@ class Document implements PdfDocument {
 
   search(
     query: string | RegExp,
-    options: { readonly pages?: PageSelection } & RunOptions = {},
+    options: { readonly pages?: PageSelection } & ReadOptions = {},
   ): Promise<SearchHit[]> {
     return this.#ask({ method: 'search', query, pages: options.pages }, options.signal);
   }
 
   findPersonalData(
-    detectors: readonly PiiDetector[],
-    options: { readonly pages?: PageSelection } & RunOptions = {},
+    detectors: readonly PersonalDataType[],
+    options: { readonly pages?: PageSelection } & ReadOptions = {},
   ): Promise<PersonalDataHit[]> {
     return this.#ask(
       { method: 'findPersonalData', detectors: [...detectors], pages: options.pages },
@@ -130,16 +117,38 @@ class Document implements PdfDocument {
     );
   }
 
-  bookmarks(): Promise<Bookmark[]> {
-    return this.#ask({ method: 'bookmarks' });
+  formFields(options: ReadOptions = {}): Promise<FormField[]> {
+    return this.#ask({ method: 'formFields' }, options.signal);
   }
 
-  layers(): Promise<Layer[]> {
-    return this.#ask({ method: 'layers' });
+  formValues(options: ReadOptions = {}): Promise<FormValues> {
+    return this.#ask({ method: 'formValues' }, options.signal);
   }
 
-  pageLabels(): Promise<string[]> {
-    return this.#ask({ method: 'pageLabels' });
+  annotations(
+    options: { readonly pages?: PageSelection } & ReadOptions = {},
+  ): Promise<Annotation[]> {
+    return this.#ask({ method: 'annotations', pages: options.pages }, options.signal);
+  }
+
+  attachments(options: ReadOptions = {}): Promise<AttachmentInfo[]> {
+    return this.#ask({ method: 'attachments' }, options.signal);
+  }
+
+  attachment(name: string, options: ReadOptions = {}): Promise<OutputFile> {
+    return this.#ask({ method: 'attachment', name }, options.signal);
+  }
+
+  bookmarks(options: ReadOptions = {}): Promise<Bookmark[]> {
+    return this.#ask({ method: 'bookmarks' }, options.signal);
+  }
+
+  layers(options: ReadOptions = {}): Promise<Layer[]> {
+    return this.#ask({ method: 'layers' }, options.signal);
+  }
+
+  pageLabels(options: ReadOptions = {}): Promise<string[]> {
+    return this.#ask({ method: 'pageLabels' }, options.signal);
   }
 
   close(): Promise<void> {

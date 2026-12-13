@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PiiDetector } from '../api/operations.ts';
+import type { PersonalDataType } from '../api/operations.ts';
 import { findPii, luhn, validCard, validIban, validNir, validSiren, validSiret } from './pii.ts';
 
-const found = (detector: PiiDetector, text: string): string[] =>
+const found = (detector: PersonalDataType, text: string): string[] =>
   findPii(text, [detector]).map((span) => span.text);
 
 describe('checksums', () => {

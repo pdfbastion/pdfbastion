@@ -37,7 +37,7 @@ async function rejection(promise: Promise<unknown>): Promise<PdfBastionError> {
   throw new Error('Expected a rejection');
 }
 
-describe('addFormField', () => {
+describe('addFormFields', () => {
   const at = (y: number, page = 1) => ({ page, area: { x: 60, y, width: 200, height: 24 } });
   const everyType: readonly FormFieldInput[] = [
     { type: 'text', name: 'person.name', ...at(100), value: 'Zoé', required: true, tooltip: 'Nom' },
@@ -83,10 +83,10 @@ describe('addFormField', () => {
 
   it('creates every field type, read back by openDocument', async () => {
     const out = await pdf(await samplePdf({ pages: 2 }))
-      .addFormField(...everyType)
+      .addFormFields(everyType)
       .save();
     await using doc = await openDocument(out);
-    const fields = await doc.form.fields();
+    const fields = await doc.formFields();
     expect(fields.map(({ name, type, value, page }) => [name, type, value, page] as const)).toEqual(
       [
         ['person.name', 'text', 'Zoé', 1],
@@ -101,7 +101,7 @@ describe('addFormField', () => {
         ['signature', 'signature', null, 2],
       ],
     );
-    expect(fields.map(({ rect }) => rect)).toEqual(
+    expect(fields.map(({ area }) => area)).toEqual(
       everyType.map((field) => (field.type === 'radio' ? field.options[0]?.area : field.area)),
     );
     expect(fields.filter((field) => field.required).map((field) => field.name)).toEqual([
@@ -129,16 +129,16 @@ describe('addFormField', () => {
       languages: ['fr'],
     };
     const blank = await pdf(await samplePdf({ pages: 2 }))
-      .addFormField(...everyType)
+      .addFormFields(everyType)
       .save();
     const filled = await pdf(blank).fillForm(values).save();
     {
       await using doc = await openDocument(filled);
-      expect(await doc.form.values()).toMatchObject(values);
+      expect(await doc.formValues()).toMatchObject(values);
     }
     const flat = await pdf(filled).flattenForm().save();
     await using doc = await openDocument(flat);
-    expect(await doc.form.fields()).toEqual([]);
+    expect(await doc.formFields()).toEqual([]);
     const text = await pdf(flat).toText();
     for (const word of ['Ann', '75001', 'One', 'Two', 'FR', 'Lyon', 'fr']) {
       expect(text).toContain(word);
@@ -169,7 +169,7 @@ describe('addFormField', () => {
     for (const degrees of [undefined, 90, 180, 270] as const) {
       let page = pdf(await samplePdf({ pages: 1, size: [500, 500] }));
       if (degrees !== undefined) page = page.rotate({ degrees });
-      const form = page.addFormField(...fields);
+      const form = page.addFormFields(fields);
       const flat = form.flattenForm();
       const [live, flattened] = [
         await form.toImages({ dpi: 50 }),
@@ -178,7 +178,7 @@ describe('addFormField', () => {
       expect(flattened[0]?.bytes).toEqual(live[0]?.bytes);
       const runs = (await flat.toText({ withPositions: true })).filter(
         // Inside the fields: their text does not overflow.
-        ({ box }) => box.x >= 60 && box.x + box.width <= 260 && box.y >= 100 && box.y <= 250,
+        ({ area }) => area.x >= 60 && area.x + area.width <= 260 && area.y >= 100 && area.y <= 250,
       );
       sizes.push([...new Set(runs.map((run) => run.fontSize))].sort((x, y) => x - y));
       const letters = runs.map((run) => run.text.replace(/\s/g, '')).join('');
@@ -195,7 +195,7 @@ describe('addFormField', () => {
   it('flattens fields where they are shown on a resized page', async () => {
     const form = pdf(
       await pdf(await samplePdf({ pages: 1, size: [500, 500] }))
-        .addFormField(
+        .addFormFields([
           { type: 'text', name: 'a', ...at(100), value: 'Short' },
           {
             type: 'checkbox',
@@ -205,7 +205,7 @@ describe('addFormField', () => {
             checked: true,
           },
           { type: 'checkbox', name: 'c', page: 1, area: { x: 90, y: 150, width: 20, height: 20 } },
-        )
+        ])
         .save(),
     );
     for (const side of [250, 1000]) {
@@ -218,14 +218,16 @@ describe('addFormField', () => {
 
   it('fits each new value in the field', async () => {
     const size = async (value: string): Promise<number | undefined> => {
-      const form = pdf(await samplePdf({ pages: 1 })).addFormField({
-        type: 'text',
-        name: 'a',
-        ...at(200),
-        value: 'x',
-      });
+      const form = pdf(await samplePdf({ pages: 1 })).addFormFields([
+        {
+          type: 'text',
+          name: 'a',
+          ...at(200),
+          value: 'x',
+        },
+      ]);
       const runs = await form.fillForm({ a: value }).flattenForm().toText({ withPositions: true });
-      return runs.find((run) => run.box.y > 190)?.fontSize;
+      return runs.find((run) => run.area.y > 190)?.fontSize;
     };
     expect(await size('A much longer text that has to shrink to fit')).toBeLessThan(
       (await size('Short')) ?? 0,
@@ -238,16 +240,16 @@ describe('addFormField', () => {
       .save();
     const area = { x: 40, y: 50, width: 150, height: 20 };
     const out = await pdf(base)
-      .addFormField(
+      .addFormFields([
         { type: 'text', name: 'extra', page: 1, area, value: 'X' },
         { type: 'signature', name: 'sign', page: 1, area: { ...area, y: 100 } },
-      )
+      ])
       .save();
     await using doc = await openDocument(out);
-    const fields = await doc.form.fields();
+    const fields = await doc.formFields();
     expect(fields.map((field) => field.name)).toContain('languages');
-    expect(fields.find((field) => field.name === 'extra')).toMatchObject({ rect: area, page: 1 });
-    expect(fields.find((field) => field.name === 'sign')?.rect).toEqual({ ...area, y: 100 });
+    expect(fields.find((field) => field.name === 'extra')).toMatchObject({ area: area, page: 1 });
+    expect(fields.find((field) => field.name === 'sign')?.area).toEqual({ ...area, y: 100 });
   });
 
   it.each([
@@ -255,13 +257,15 @@ describe('addFormField', () => {
     ['name.first', 'name'],
     ['group', 'group.a'],
   ])('refuses "%s" when the form has "%s"', async (name, existing) => {
-    const base = pdf(await formFields()).addFormField({
-      type: 'checkbox',
-      name: 'group.a',
-      ...at(10),
-    });
-    const error = await rejection(base.addFormField({ type: 'text', name, ...at(40) }).save());
-    expect(error.code).toBe('FIELD_EXISTS');
+    const base = pdf(await formFields()).addFormFields([
+      {
+        type: 'checkbox',
+        name: 'group.a',
+        ...at(10),
+      },
+    ]);
+    const error = await rejection(base.addFormFields([{ type: 'text', name, ...at(40) }]).save());
+    expect(error.code).toBe('FORM_FIELD_EXISTS');
     expect(error.details).toEqual({ field: name, existing });
   });
 
@@ -297,7 +301,7 @@ describe('addFormField', () => {
   ])('refuses %s', async (_, field, code) => {
     const error = await rejection(
       pdf(await samplePdf({ pages: 1 }))
-        .addFormField(field)
+        .addFormFields([field])
         .save(),
     );
     expect(error.code.startsWith(code)).toBe(true);
@@ -421,7 +425,7 @@ describe('signVisual', () => {
     const out = await pdf(await samplePdf({ pages: 2 }))
       .signVisual({
         signature: { text: 'Ann Smith' },
-        page: 'last',
+        pages: 'last',
         area,
         date: { locale: 'fr-FR', style: 'long' },
       })
@@ -438,19 +442,32 @@ describe('signVisual', () => {
 
   it('adds initials on the other pages', async () => {
     const out = await pdf(await samplePdf({ pages: 3 }))
-      .signVisual({ signature: { text: 'Ann Smith' }, page: 2, area, initials: { text: 'AS' } })
+      .signVisual({ signature: { text: 'Ann Smith' }, pages: [2], area, initials: { text: 'AS' } })
       .save();
     expect(shownText(await pageContent(out, 1))).toEqual(['Page p1', 'AS']);
     expect(shownText(await pageContent(out, 2))).toEqual(['Page p2', 'Ann Smith']);
     expect(shownText(await pageContent(out, 3))).toEqual(['Page p3', 'AS']);
   });
 
-  it('signs every page with page: "all"', async () => {
+  it('signs every page with "all"', async () => {
     const out = await pdf(await samplePdf({ pages: 2 }))
-      .signVisual({ signature: { text: 'A' }, page: 'all', area, initials: { text: 'X' } })
+      .signVisual({ signature: { text: 'A' }, pages: 'all', area, initials: { text: 'X' } })
       .save();
     expect(shownText(await pageContent(out, 1))).toEqual(['Page p1', 'A']);
     expect(shownText(await pageContent(out, 2))).toEqual(['Page p2', 'A']);
+  });
+
+  it('signs a selection of pages', async () => {
+    const out = await pdf(await samplePdf({ pages: 4 }))
+      .signVisual({ signature: { text: 'A' }, pages: [1, { from: 3 }], area })
+      .save();
+    const pages = await Promise.all([1, 2, 3, 4].map((page) => pageContent(out, page)));
+    expect(pages.map((content) => shownText(content).includes('A'))).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ]);
   });
 
   it('fits an image signature in the area, centered', async () => {
@@ -458,7 +475,7 @@ describe('signVisual', () => {
     const image = await pdf(await samplePdf({ pages: 1, size: [40, 20] })).toImages({ dpi: 72 });
     const input = await samplePdf({ pages: 1, size: [600, 800] });
     const out = await pdf(input)
-      .signVisual({ signature: { image: image[0]?.bytes ?? new Uint8Array() }, page: 1, area })
+      .signVisual({ signature: { image: image[0]?.bytes ?? new Uint8Array() }, pages: [1], area })
       .save();
     // Drawn in PDF space (y up): bottom = 800 − (600 + 60).
     expect(await pageContent(out, 1)).toContain('120 0 0 60 340 140 cm');
@@ -467,7 +484,7 @@ describe('signVisual', () => {
   it('names a character the signature font cannot write', async () => {
     const error = await rejection(
       pdf(await samplePdf({ pages: 1 }))
-        .signVisual({ signature: { text: 'Łukasz' }, page: 1, area })
+        .signVisual({ signature: { text: 'Łukasz' }, pages: [1], area })
         .save(),
     );
     expect(error.code).toBe('INVALID_ARGUMENT');
@@ -477,7 +494,12 @@ describe('signVisual', () => {
   it('refuses an invalid date locale', async () => {
     const error = await rejection(
       pdf(await samplePdf({ pages: 1 }))
-        .signVisual({ signature: { text: 'A' }, page: 1, area, date: { locale: 'not a locale!' } })
+        .signVisual({
+          signature: { text: 'A' },
+          pages: [1],
+          area,
+          date: { locale: 'not a locale!' },
+        })
         .save(),
     );
     expect(error.code).toBe('INVALID_ARGUMENT');
@@ -486,7 +508,7 @@ describe('signVisual', () => {
   it('refuses a page that does not exist', async () => {
     const error = await rejection(
       pdf(await samplePdf({ pages: 1 }))
-        .signVisual({ signature: { text: 'A' }, page: 5, area })
+        .signVisual({ signature: { text: 'A' }, pages: [5], area })
         .save(),
     );
     expect(error.code).toBe('PAGE_OUT_OF_RANGE');
@@ -509,8 +531,8 @@ describe('openDocument form', () => {
     let values: FormValues;
     {
       await using doc = await openDocument(filled);
-      values = await doc.form.values();
-      const fields = await doc.form.fields();
+      values = await doc.formValues();
+      const fields = await doc.formFields();
       expect(fields.find((field) => field.name === 'size')?.value).toBe('M');
     }
     expect(values).toEqual({
@@ -527,6 +549,6 @@ describe('openDocument form', () => {
       .fillForm(values)
       .save();
     await using again = await openDocument(copy);
-    expect(await again.form.values()).toEqual(values);
+    expect(await again.formValues()).toEqual(values);
   });
 });

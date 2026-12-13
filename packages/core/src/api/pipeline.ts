@@ -132,7 +132,7 @@ export interface PdfPipeline {
   // pages
   merge(inputs: readonly PdfSource[], options?: MergeOptions): PdfPipeline;
   split(options: SplitOptions & SplitNaming): SplitPipeline;
-  extract(pages: PageSelection): PdfPipeline;
+  extractPages(pages: PageSelection): PdfPipeline;
   removePages(pages: PageSelection): PdfPipeline;
   reorder(order: readonly PageNumber[]): PdfPipeline;
   rotate(options: RotateOptions): PdfPipeline;
@@ -189,7 +189,7 @@ export interface PdfPipeline {
   addAttachment(attachment: AttachmentInput): PdfPipeline;
   removeAttachments(names?: readonly string[]): PdfPipeline;
   // annotate
-  addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline;
+  addAnnotations(annotations: readonly AnnotationInput[]): PdfPipeline;
   removeAnnotations(filter?: AnnotationFilter): PdfPipeline;
   /**
    * Draw each annotation's appearance into its page and remove the annotation. Form fields,
@@ -208,7 +208,7 @@ export interface PdfPipeline {
    * Add form fields to existing pages. Their values can be changed with `fillForm` or in any PDF
    * reader.
    */
-  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline;
+  addFormFields(fields: readonly FormFieldInput[]): PdfPipeline;
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
   flattenForm(): PdfPipeline;
   signVisual(options: SignVisualOptions): PdfPipeline;

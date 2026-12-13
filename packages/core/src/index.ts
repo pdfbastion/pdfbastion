@@ -14,6 +14,7 @@ export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
 export type { BastionConfig, ConfigureFunction, WasmAsset } from './api/config.ts';
 export type {
   Annotation,
+  AttachmentInfo,
   Bookmark,
   FormField,
   Layer,
@@ -21,6 +22,8 @@ export type {
   PdfDocument,
   PdfPage,
   PersonalDataHit,
+  ReadOptions,
+  RenderOptions,
   SearchHit,
 } from './api/document.ts';
 export type {

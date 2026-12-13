@@ -11,7 +11,7 @@ import { openDocument } from 'pdfbastion';
 declare const file: Blob;
 
 await using doc = await openDocument(file);
-for (const field of await doc.form.fields()) {
+for (const field of await doc.formFields()) {
   console.log(field.name, field.type, field.value, field.options ?? '');
 }
 ```
@@ -50,7 +50,7 @@ warning, so that viewers show the filled fields instead of stale XFA values.
 
 ## Create fields
 
-`addFormField` turns any PDF into a form. Areas are in points from the top-left corner of the page
+`addFormFields` turns any PDF into a form. Areas are in points from the top-left corner of the page
 as displayed:
 
 ```ts
@@ -59,7 +59,7 @@ import { pdf } from 'pdfbastion';
 declare const contract: Blob;
 
 const form = await pdf(contract)
-  .addFormField(
+  .addFormFields([
     {
       type: 'text',
       name: 'fullName',
@@ -96,7 +96,7 @@ const form = await pdf(contract)
       page: 1,
       area: { x: 72, y: 300, width: 220, height: 60 },
     },
-  )
+  ])
   .save();
 ```
 
@@ -105,4 +105,4 @@ label of their own: write it next to them with `addText`, and give a `tooltip`, 
 readers read instead of the name.
 
 A `signature` field is empty: it marks where to sign in a PDF reader or a signing service. A name
-that the form already has fails with `FIELD_EXISTS`.
+that the form already has fails with `FORM_FIELD_EXISTS`.
