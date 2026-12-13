@@ -461,7 +461,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
           { op: 'fillForm', args: { values: { name: 'Ann', agree: true }, flatten: true } },
           { op: 'watermark', args: { text: 'COPY' } },
           {
-            op: 'addAnnotation',
+            op: 'addAnnotations',
             args: { annotations: [{ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' }] },
           },
           { op: 'compress', args: { level: 'strong' } },
@@ -569,7 +569,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     if (!existsSync(french)) throw new Error('Run `pnpm ocr:languages` first.');
     // A page turned into a picture.
     const source = await pdf(await readFile(corpus('simple.pdf')))
-      .extract('1')
+      .extractPages('1')
       .save();
     const words = (await pdf(source).toText()).trim().split(/\s+/);
     const [image] = await pdf(source).toImages({ dpi: 200 });

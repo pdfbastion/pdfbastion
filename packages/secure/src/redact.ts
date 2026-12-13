@@ -61,7 +61,7 @@ export const redact: OperationImplementation = {
       {
         pages: (args.areas ?? []).map((area) => ({
           index: pageIndex(area.page, count),
-          areas: [area.rect],
+          areas: [area.area],
         })),
         matchers: redactMatchers(args),
         fill: rgb(args.fill),

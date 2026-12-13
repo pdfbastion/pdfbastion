@@ -56,7 +56,7 @@ needs its owner password. There is no other way, by design.
 
 True redaction: what is redacted is removed from the file, not covered.
 
-- `areas`: rectangles per page, in points from the top-left of the displayed page.
+- `areas`: rectangles to clear, as `{ page, area }`, in points from the top-left of the displayed page.
 - `text`: strings to find on every page, ignoring case, any run of white space matching any
   other (as `search()`).
 - `patterns`: regular expressions, matched against the page text as written.
@@ -117,16 +117,16 @@ Limits:
 
 Removes what a document carries besides its visible content. Each part can be turned off:
 
-| Option          | Default | Removes                                                                                 |
-| --------------- | ------- | --------------------------------------------------------------------------------------- |
-| `metadata`      | on      | Document information (title, author…), XMP metadata everywhere, the modification date   |
-| `javascript`    | on      | Document, page, link and field scripts; XFA forms (their scripts)                       |
-| `embeddedFiles` | on      | Attachments, associated files, portfolios, file attachment and media annotations        |
-| `hiddenLayers`  | on      | Content of layers hidden in the default view, then every layer definition               |
-| `formActions`   | on      | Field actions (submit, reset, import…), automatic actions of the document and its pages |
-| `thumbnails`    | on      | Page thumbnails                                                                         |
-| `privateData`   | on      | Private application data (`/PieceInfo`, `/LastModified`)                                |
-| `links`         | off     | Link annotations                                                                        |
+| Option         | Default | Removes                                                                                 |
+| -------------- | ------- | --------------------------------------------------------------------------------------- |
+| `metadata`     | on      | Document information (title, author…), XMP metadata everywhere, the modification date   |
+| `javascript`   | on      | Document, page, link and field scripts; XFA forms (their scripts)                       |
+| `attachments`  | on      | Attachments, associated files, portfolios, file attachment and media annotations        |
+| `hiddenLayers` | on      | Content of layers hidden in the default view, then every layer definition               |
+| `formActions`  | on      | Field actions (submit, reset, import…), automatic actions of the document and its pages |
+| `thumbnails`   | on      | Page thumbnails                                                                         |
+| `privateData`  | on      | Private application data (`/PieceInfo`, `/LastModified`)                                |
+| `links`        | off     | Link annotations                                                                        |
 
 Hidden layers are removed, never revealed: inside a hidden section, text, paths, images and
 XObjects are cut from the drawing instructions of the pages, form XObjects and annotation

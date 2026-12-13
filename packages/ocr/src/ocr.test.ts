@@ -119,7 +119,7 @@ describe('ocr', () => {
     // The words are where the picture shows them: baseline at y = 200 - 110 = 90.
     await using doc = await openDocument(out);
     const [hit] = await doc.search('dépôt de garantie');
-    const box = hit?.boxes[0];
+    const box = hit?.areas[0];
     expect(box?.x).toBeGreaterThan(48);
     expect(box?.x).toBeLessThan(56);
     expect(box?.y).toBeLessThan(79);
@@ -184,7 +184,7 @@ describe('ocr', () => {
     expect(text[1]).toBe('صدرت الفاتورة رقم 417 في 14 مارس 2026');
     await using opened = await openDocument(out);
     const [hit] = await opened.search('الفاتورة رقم');
-    const box = hit?.boxes[0];
+    const box = hit?.areas[0];
     expect(box?.x).toBeGreaterThan(255);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(318);
   });

@@ -334,7 +334,7 @@ export function pageRuns(doc: PdfiumDocument, index: number, page: number): Text
   const end = (): void => {
     const trimmed = text.trim();
     if (trimmed !== '' && line) {
-      runs.push({ page, text: trimmed, box: toRect(line.box, toPublic), fontSize: round(size) });
+      runs.push({ page, text: trimmed, area: toRect(line.box, toPublic), fontSize: round(size) });
     }
     text = '';
     line = undefined;
@@ -361,7 +361,7 @@ export function pageRuns(doc: PdfiumDocument, index: number, page: number): Text
 
 /**
  * Matches of `query` on a page: a string matches case-insensitively, with any run of white space
- * matching any other (line breaks included); a RegExp is used as given. One box per line.
+ * matching any other (line breaks included); a RegExp is used as given. One area per line.
  *
  * @internal
  */
@@ -372,10 +372,10 @@ export function searchPage(
   query: string | RegExp,
 ): SearchHit[] {
   const matcher = queryMatcher(query);
-  return findOnPage(doc, index, (text) => matcher.find(text)).map(({ text, boxes }) => ({
+  return findOnPage(doc, index, (text) => matcher.find(text)).map(({ text, areas }) => ({
     page,
     text,
-    boxes,
+    areas,
   }));
 }
 
@@ -445,11 +445,11 @@ export function findOnPage<T extends Span>(
   doc: PdfiumDocument,
   index: number,
   find: (text: string) => T[],
-): (T & { boxes: Rect[] })[] {
+): (T & { areas: Rect[] })[] {
   const { chars, toPublic } = readChars(doc, index);
   const { text, owner } = charText(chars);
   return spanLines(chars, owner, find(text)).map(({ lines, ...span }) => ({
     ...(span as unknown as T),
-    boxes: lines.map((line) => toRect(line, toPublic)),
+    areas: lines.map((line) => toRect(line, toPublic)),
   }));
 }

@@ -71,7 +71,7 @@ describe('toImages', () => {
 
   it('renders the result of the previous steps', async () => {
     const images = await pdf(await samplePdf({ pages: 3, size: [100, 50] }))
-      .extract([2])
+      .extractPages([2])
       .rotate({ degrees: 90 })
       .toImages({ dpi: 72 });
     expect(images.map((i) => [i.page, i.width, i.height])).toEqual([[1, 50, 100]]);

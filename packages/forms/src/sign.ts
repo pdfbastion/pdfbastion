@@ -20,7 +20,7 @@ import {
   loadFont,
   PageCanvas,
   type PdfLibDocument,
-  pageIndex,
+  resolvePages,
 } from '@pdfbastion/core/internal/pdf-lib';
 
 type Context = OperationContext<PdfLibDocument>;
@@ -36,11 +36,6 @@ const DEFAULT_LOCALE = 'en-US';
 const INITIALS_FONT = 'Times-Italic';
 const INITIALS_SIZE = 12;
 const INITIALS_MARGIN = 36;
-
-function signedPages(page: Args['page'], pageCount: number): number[] {
-  if (page === 'all') return Array.from({ length: pageCount }, (_, i) => i);
-  return [page === 'last' ? pageCount - 1 : pageIndex(page, pageCount)];
-}
 
 /** The date as `Intl.DateTimeFormat` writes it; default `en-US`, long style. */
 function formatDate(date: Exclude<Args['date'], undefined | false>, now: Date): string {
@@ -144,7 +139,7 @@ export const signVisual: OperationImplementation = {
     const args = raw as Args;
     const pdf = context.doc.pdf;
     const pages = pdf.getPages();
-    const signed = new Set(signedPages(args.page, pages.length));
+    const signed = new Set(resolvePages(args.pages, pages.length));
     const signature = await signatureDrawer(context, args);
     const date = await dateDrawer(context, args);
     const initials = await initialsDrawer(context, args);

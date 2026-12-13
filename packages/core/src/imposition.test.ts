@@ -42,8 +42,8 @@ async function grid(
       .filter((run) => run.page === i + 1)
       .map((run): [string, number, number] => [
         run.text.trim().replace('Page ', ''),
-        Math.floor((run.box.x / width) * columns),
-        Math.floor((run.box.y / height) * rows),
+        Math.floor((run.area.x / width) * columns),
+        Math.floor((run.area.y / height) * rows),
       ])
       .sort((a, b) => a[2] - b[2] || a[1] - b[1]),
   );

@@ -86,11 +86,11 @@ describe('attachments', () => {
       .save();
     {
       await using doc = await openDocument(added);
-      expect(await doc.attachments.list()).toEqual([
+      expect(await doc.attachments()).toEqual([
         { name: 'a.txt', size: 3 },
         { name: 'b.csv', size: 3 },
       ]);
-      const a = await doc.attachments.get('a.txt');
+      const a = await doc.attachment('a.txt');
       expect(new TextDecoder().decode(a.bytes)).toBe('ONE');
       expect(a.mimeType).toBe('text/plain');
     }

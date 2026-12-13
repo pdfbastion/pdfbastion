@@ -59,7 +59,7 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
 ```ts
 await pdf(file)
-  .extract('1-3')
+  .extractPages('1-3')
   .save({
     signal: controller.signal,
     onProgress: ({ percent, stage }) => {},
@@ -255,12 +255,12 @@ doc.pageCount;
 const page = await doc.getPage(1); // { number, width, height, rotation }
 const thumbnail = await page.render({ dpi: 72, format: 'webp' });
 const text = await page.text(); // or page.text({ withPositions: true })
-const hits = await doc.search('total due'); // [{ page, text, boxes: one per line }]
+const hits = await doc.search('total due'); // [{ page, text, areas: one per line }]
 const personal = await doc.findPersonalData(['email', 'iban']); // hits with their `detector`
-const values = await doc.form.values(); // ready for fillForm(values)
-const fields = await doc.form.fields(); // name, type, value, options, page, rect…
-const notes = await doc.annotations.list(1); // ids as removeAnnotations takes them
-const files = await doc.attachments.list(); // [{ name, size }]; get(name) gives the bytes
+const values = await doc.formValues(); // ready for fillForm(values)
+const fields = await doc.formFields(); // name, type, value, options, page, area…
+const notes = await doc.annotations({ pages: [1] }); // ids as removeAnnotations takes them
+const files = await doc.attachments(); // [{ name, size }]; doc.attachment(name) gives the bytes
 const outline = await doc.bookmarks(); // [{ title, page, children }]
 const layers = await doc.layers(); // [{ id, name, visible, path }]
 const labels = await doc.pageLabels(); // ['i', 'ii', '1', '2', 'A-1']
@@ -270,8 +270,9 @@ const info = await doc.info();
 - **Search**: a string matches without regard to case, and any white space matches any white
   space, line breaks included. A `RegExp` is used as given.
 - **Personal data**: the same detectors as `redact({ detect })`, on the page text only (not
-  fields or metadata, which `redact` also cleans). Show the hits, then redact the chosen ones with
-  `redact({ areas })`.
+  fields or metadata, which `redact` also cleans). Show the hits, then redact the chosen ones:
+  `redact({ areas: hits.flatMap(({ page, areas }) => areas.map((area) => ({ page, area }))) })`.
+- Every method takes `{ signal }` as its last argument. Giving up leaves the document open.
 - **Annotations**: popups are left out (they only show their parent's text).
 - **Engines**: PDFium opens the document; pdf-lib is loaded the first time the info, form,
   annotations, attachments, bookmarks, layers or page labels are read.

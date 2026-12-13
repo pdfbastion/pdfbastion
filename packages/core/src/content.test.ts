@@ -278,9 +278,9 @@ describe('pageNumbers', () => {
     expect(shownText(await pageContent(out, 2))).toEqual(['Page p2', 'Page 2 of 3']);
   });
 
-  it('starts at startAt on the first selected page', async () => {
+  it('starts at start on the first selected page', async () => {
     const out = await pdf(await samplePdf({ pages: 3 }))
-      .pageNumbers({ pages: '2-3', startAt: 10, format: '{page}/{total}' })
+      .pageNumbers({ pages: '2-3', start: 10, format: '{page}/{total}' })
       .save();
     expect(shownText(await pageContent(out, 1))).toEqual(['Page p1']);
     expect(shownText(await pageContent(out, 2))).toEqual(['Page p2', '10/11']);
@@ -305,10 +305,10 @@ describe('bates', () => {
     const run = (await pdf(out).toText({ withPositions: true })).find((r) => r.text === '000002');
     if (!run) throw new Error('No number');
     // A4: 595 × 842, 36 points from the edges.
-    expect(run.box.x + run.box.width).toBeGreaterThan(550);
-    expect(run.box.x + run.box.width).toBeLessThan(561);
-    expect(run.box.y).toBeGreaterThan(780);
-    expect(run.box.y + run.box.height).toBeLessThan(812);
+    expect(run.area.x + run.area.width).toBeGreaterThan(550);
+    expect(run.area.x + run.area.width).toBeLessThan(561);
+    expect(run.area.y).toBeGreaterThan(780);
+    expect(run.area.y + run.area.height).toBeLessThan(812);
   });
 
   it('runs through merged documents, with prefix, suffix, start and digits', async () => {

@@ -40,7 +40,7 @@ describe('content operations in the browser', () => {
     const [page] = await core.pdf(out).toImages({ dpi: 72 });
     expect([page?.width, page?.height]).toEqual([300, 400]);
     const doc = await core.openDocument(out);
-    expect(await doc.annotations.list()).toMatchObject([{ type: 'link', page: 1 }]);
+    expect(await doc.annotations()).toMatchObject([{ type: 'link', page: 1 }]);
     await doc.close();
   });
 });

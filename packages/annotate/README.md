@@ -20,7 +20,7 @@ import { annotatePlugin } from '@pdfbastion/annotate';
 use(annotatePlugin); // the all-in-one `pdfbastion` package does it for you
 
 const bytes = await pdf(file)
-  .addAnnotation(
+  .addAnnotations([
     {
       type: 'highlight',
       page: 1,
@@ -46,7 +46,7 @@ const bytes = await pdf(file)
       area: { x: 400, y: 700, width: 120, height: 60 },
       image: approvedPng,
     },
-  )
+  ])
   .save();
 
 const clean = await pdf(file)
@@ -57,7 +57,7 @@ const flat = await pdf(bytes).flattenAnnotations().save();
 
 The plugin's operations run on the calling thread, not in a worker, and load on first use.
 
-## addAnnotation
+## addAnnotations
 
 | Type                                  | Content                                                                  | Default                                   |
 | ------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
@@ -77,7 +77,7 @@ The plugin's operations run on the calling thread, not in a worker, and load on 
 
 Removes every annotation, or those matching all the given criteria: `pages`, `types` (`note`,
 `highlight`, `link`, `square`…: the PDF subtype with a lowercase first letter, `/Text` being
-`note`) and `ids` (`<object number>-<generation>`, as `annotations.list()` will return them).
+`note`) and `ids` (`<object number>-<generation>`, as `doc.annotations()` gives them).
 
 - Form fields are never removed: `types: ['widget']` fails with `INVALID_ARGUMENT`. Use
   `flattenForm` from `@pdfbastion/forms`.

@@ -36,7 +36,7 @@ export interface PageComparison {
   /** Share of differing pixels, 0 to 1. Only for a pair of pages, in the `'visual'` mode. */
   readonly visualDiff?: number;
   /** Changed areas, in points from the top-left corner of page `b`. With `visualDiff`. */
-  readonly regions?: readonly Rect[];
+  readonly areas?: readonly Rect[];
   /** Changed words, in reading order. Only for a pair of pages, in the `'text'` mode. */
   readonly textChanges?: readonly TextChange[];
   readonly image?: OutputFile;

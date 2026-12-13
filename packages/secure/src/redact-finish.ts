@@ -130,7 +130,7 @@ export const redactFinish: OperationImplementation = {
     const areas = new Map<number, Rect[]>();
     for (const area of args.areas ?? []) {
       const index = area.page > 0 ? area.page - 1 : pages.length + area.page;
-      areas.set(index, [...(areas.get(index) ?? []), area.rect]);
+      areas.set(index, [...(areas.get(index) ?? []), area.area]);
     }
 
     // Fields whose value matches.

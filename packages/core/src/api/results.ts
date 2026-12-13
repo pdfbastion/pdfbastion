@@ -29,7 +29,7 @@ export interface RenderedPage {
 export interface TextRun {
   readonly page: PageNumber;
   readonly text: string;
-  readonly box: Rect;
+  readonly area: Rect;
   /** Size as displayed, in points: scaled by the text matrix, never negative. */
   readonly fontSize: number;
 }

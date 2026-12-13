@@ -1,5 +1,5 @@
 /**
- * The annotate plugin through the public pipeline: addAnnotation, removeAnnotations and
+ * The annotate plugin through the public pipeline: addAnnotations, removeAnnotations and
  * flattenAnnotations, checked on the saved structure and on rendered pixels.
  */
 import {
@@ -93,7 +93,7 @@ async function render(bytes: Uint8Array, dpi = 36): Promise<Pixels[]> {
 
 const square = (): Promise<Uint8Array<ArrayBuffer>> => samplePdf({ pages: 1, size: [200, 200] });
 
-describe('addAnnotation', () => {
+describe('addAnnotations', () => {
   it('adds every annotation type, each with its own appearance', async () => {
     const image = (await pdf(await square()).toImages({ dpi: 10 }))[0]?.bytes ?? new Uint8Array();
     const all: AnnotationInput[] = [
@@ -115,7 +115,7 @@ describe('addAnnotation', () => {
       { type: 'stamp', page: 1, area: { x: 100, y: 100, width: 50, height: 50 }, image },
     ];
     const out = await pdf(await square())
-      .addAnnotation(...all)
+      .addAnnotations(all)
       .save();
     const dicts = await annots(out);
     expect(dicts.map(subtype)).toEqual([
@@ -136,11 +136,13 @@ describe('addAnnotation', () => {
 
   it('writes the quad points top-left, top-right, bottom-left, bottom-right', async () => {
     const out = await pdf(await square())
-      .addAnnotation({
-        type: 'highlight',
-        page: 1,
-        areas: [{ x: 10, y: 20, width: 100, height: 10 }],
-      })
+      .addAnnotations([
+        {
+          type: 'highlight',
+          page: 1,
+          areas: [{ x: 10, y: 20, width: 100, height: 10 }],
+        },
+      ])
       .save();
     const [highlight] = await annots(out);
     if (!highlight) throw new Error('No annotation');
@@ -150,7 +152,7 @@ describe('addAnnotation', () => {
 
   it('stores texts in any script', async () => {
     const out = await pdf(await square())
-      .addAnnotation({ type: 'note', page: 1, at: { x: 0, y: 0 }, text: 'Ωmega ✓ 日本' })
+      .addAnnotations([{ type: 'note', page: 1, at: { x: 0, y: 0 }, text: 'Ωmega ✓ 日本' }])
       .save();
     const [note] = await annots(out);
     const contents = note?.lookup(PDFName.of('Contents'));
@@ -161,13 +163,13 @@ describe('addAnnotation', () => {
   it('draws in the displayed frame of rotated pages', async () => {
     const rotated = await fs.readFile(corpusUrl('rotated.pdf'));
     const out = await pdf(rotated)
-      .addAnnotation(
+      .addAnnotations([
         ...[1, 2, 3, 4].map((page): AnnotationInput => ({
           type: 'highlight',
           page,
           areas: [{ x: 0, y: 0, width: 60, height: 40 }],
         })),
-      )
+      ])
       .save();
     for (const page of await render(out)) {
       // 60 × 40 points = 30 × 20 pixels at 36 dpi, in the displayed top-left corner.
@@ -182,19 +184,21 @@ describe('addAnnotation', () => {
     const area = { x: 0, y: 0, width: 100, height: 40 };
     const error = await rejection(
       pdf(await square())
-        .addAnnotation({ type: 'freeText', page: 1, area, text: 'Ωmega' })
+        .addAnnotations([{ type: 'freeText', page: 1, area, text: 'Ωmega' }])
         .save(),
     );
     expect(error.code).toBe('INVALID_ARGUMENT');
     expect(error.message).toContain('U+03A9');
     const out = await pdf(await square())
-      .addAnnotation({
-        type: 'freeText',
-        page: 1,
-        area,
-        text: 'ΩA',
-        font: { file: testFont('ΩA') },
-      })
+      .addAnnotations([
+        {
+          type: 'freeText',
+          page: 1,
+          area,
+          text: 'ΩA',
+          font: { file: testFont('ΩA') },
+        },
+      ])
       .save();
     expect((await annots(out)).map(subtype)).toEqual(['FreeText']);
   });
@@ -202,7 +206,7 @@ describe('addAnnotation', () => {
   it('refuses a page that does not exist', async () => {
     const error = await rejection(
       pdf(await square())
-        .addAnnotation({ type: 'note', page: 3, at: { x: 0, y: 0 }, text: 'x' })
+        .addAnnotations([{ type: 'note', page: 3, at: { x: 0, y: 0 }, text: 'x' }])
         .save(),
     );
     expect(error.code).toBe('PAGE_OUT_OF_RANGE');
@@ -212,11 +216,11 @@ describe('addAnnotation', () => {
 describe('removeAnnotations', () => {
   const marked = async (): Promise<Uint8Array> =>
     pdf(await samplePdf({ pages: 2 }))
-      .addAnnotation(
+      .addAnnotations([
         { type: 'highlight', page: 1, areas: [{ x: 10, y: 10, width: 50, height: 10 }] },
         { type: 'note', page: 1, at: { x: 100, y: 10 }, text: 'A' },
         { type: 'note', page: 2, at: { x: 100, y: 10 }, text: 'B' },
-      )
+      ])
       .save();
 
   it('removes every annotation by default', async () => {
@@ -253,7 +257,7 @@ describe('removeAnnotations', () => {
     const form = await fs.readFile(corpusUrl('form-fields.pdf'));
     const before = (await annots(form)).length;
     const out = await pdf(form)
-      .addAnnotation({ type: 'note', page: 1, at: { x: 0, y: 0 }, text: 'x' })
+      .addAnnotations([{ type: 'note', page: 1, at: { x: 0, y: 0 }, text: 'x' }])
       .removeAnnotations()
       .save();
     expect((await annots(out)).length).toBe(before);
@@ -293,13 +297,13 @@ describe('flattenAnnotations', () => {
   it('draws the annotations into the page and removes them', async () => {
     const rotated = await fs.readFile(corpusUrl('rotated.pdf'));
     const annotated = await pdf(rotated)
-      .addAnnotation(
+      .addAnnotations([
         ...[1, 2, 3, 4].map((page): AnnotationInput => ({
           type: 'highlight',
           page,
           areas: [{ x: 0, y: 0, width: 60, height: 40 }],
         })),
-      )
+      ])
       .save();
     const out = await pdf(annotated).flattenAnnotations().save();
     for (const page of [1, 2, 3, 4]) expect(await annots(out, page)).toEqual([]);
@@ -313,10 +317,10 @@ describe('flattenAnnotations', () => {
 
   it('only flattens the selected pages', async () => {
     const out = await pdf(await samplePdf({ pages: 2 }))
-      .addAnnotation(
+      .addAnnotations([
         { type: 'note', page: 1, at: { x: 0, y: 0 }, text: 'A' },
         { type: 'note', page: 2, at: { x: 0, y: 0 }, text: 'B' },
-      )
+      ])
       .flattenAnnotations({ pages: '2' })
       .save();
     expect((await annots(out, 1)).map(subtype)).toEqual(['Text']);

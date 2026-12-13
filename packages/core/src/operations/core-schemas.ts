@@ -57,7 +57,7 @@ export interface CoreArgsMap {
     | ({ every: number } & Naming)
     | ({ maxBytes: number } & Naming)
     | ({ byBookmarks: { level?: Opt<number> } } & Naming);
-  extract: { pages: JsonPageSelection };
+  extractPages: { pages: JsonPageSelection };
   removePages: { pages: JsonPageSelection };
   reorder: { order: number[] };
   rotate: { pages?: Opt<JsonPageSelection>; degrees: 90 | 180 | 270 | -90 | -180 | -270 };
@@ -126,7 +126,7 @@ export interface CoreArgsMap {
     Pages & {
       format?: Opt<string>;
       position?: Opt<Anchor>;
-      startAt?: Opt<number>;
+      start?: Opt<number>;
       margin?: Opt<number>;
     };
   bates: JsonTextStyle &
@@ -250,7 +250,7 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
       ...fileName,
     }),
   ]),
-  extract: z.strictObject({ pages: pageSelectionSchema }),
+  extractPages: z.strictObject({ pages: pageSelectionSchema }),
   removePages: z.strictObject({ pages: pageSelectionSchema }),
   reorder: z.strictObject({ order: z.array(pageNumberSchema).check(z.minLength(1)) }),
   rotate: z.strictObject({
@@ -345,7 +345,7 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     pages: z.optional(pageSelectionSchema),
     format: z.optional(textSchema),
     position: z.optional(anchorSchema),
-    startAt: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
+    start: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
     margin: z.optional(marginSchema),
     ...textStyleShape,
   }),

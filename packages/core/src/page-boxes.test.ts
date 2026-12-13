@@ -385,11 +385,11 @@ describe('resize', () => {
       .resize({ size: { width: 400, height: 200 } })
       .save();
     const opened = await openDocument(out);
-    const [read] = await opened.form.fields();
+    const [read] = await opened.formFields();
     await opened.close();
     expect(read).toMatchObject({ name: 'name', value: 'Ada' });
-    expect(read?.rect?.x).toBeCloseTo(39, 0);
-    expect(read?.rect?.width).toBeCloseTo(202, -1);
+    expect(read?.area?.x).toBeCloseTo(39, 0);
+    expect(read?.area?.width).toBeCloseTo(202, -1);
     const [widget] = await annotations(out);
     expect(widget?.get(n('DA'))?.toString()).toContain(' 20 Tf');
   });
@@ -435,7 +435,7 @@ describe('addLink', () => {
     const uri = (link?.lookup(n('A')) as PDFDict).lookup(n('URI'), PDFString);
     expect(uri.decodeText()).toBe('https://example.com/a_(b)?q=%C3%A9');
     const doc = await openDocument(out);
-    expect(await doc.annotations.list()).toMatchObject([{ type: 'link', page: 1, rect: area }]);
+    expect(await doc.annotations()).toMatchObject([{ type: 'link', page: 1, area }]);
     await doc.close();
   });
 
@@ -457,7 +457,7 @@ describe('addLink', () => {
       .addLink({ page: 1, area, to: { page: 1 } })
       .save();
     const doc = await openDocument(out);
-    expect(await doc.annotations.list()).toMatchObject([{ rect: area }]);
+    expect(await doc.annotations()).toMatchObject([{ area }]);
     await doc.close();
   });
 

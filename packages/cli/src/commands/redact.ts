@@ -1,12 +1,12 @@
 import { parseArgs } from 'node:util';
 
-import { type Color, pdf, type PiiDetector, type RedactOptions } from '@pdfbastion/core';
+import { type Color, pdf, type PersonalDataType, type RedactOptions } from '@pdfbastion/core';
 
 import { COMMON_OPTIONS, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
 import { input, UsageError, writeOutput } from '../io.ts';
 
-const DETECTORS: readonly PiiDetector[] = [
+const DETECTORS: readonly PersonalDataType[] = [
   'email',
   'phone',
   'iban',
@@ -35,7 +35,7 @@ function area(value: string): NonNullable<RedactOptions['areas']>[number] {
     throw new UsageError(`--area ${value} must look like 1:72,100,200,40 (page:x,y,width,height).`);
   }
   const [x = 0, y = 0, width = 0, height = 0] = numbers;
-  return { page: Number(match[1]), rect: { x, y, width, height } };
+  return { page: Number(match[1]), area: { x, y, width, height } };
 }
 
 /** @internal */
@@ -86,12 +86,12 @@ Options:
       .flatMap((list) => list.split(','))
       .map((name) => name.trim())
       .filter((name) => name !== '');
-    const unknown = detect.find((name) => !DETECTORS.includes(name as PiiDetector));
+    const unknown = detect.find((name) => !DETECTORS.includes(name as PersonalDataType));
     if (unknown !== undefined) {
       throw new UsageError(`Unknown detector ${unknown}: use ${DETECTORS.join(', ')}.`);
     }
     const options: RedactOptions = {
-      ...(detect.length > 0 ? { detect: detect as PiiDetector[] } : {}),
+      ...(detect.length > 0 ? { detect: detect as PersonalDataType[] } : {}),
       ...(values.text ? { text: values.text } : {}),
       ...(values.pattern ? { patterns: values.pattern.map(pattern) } : {}),
       ...(values.area ? { areas: values.area.map(area) } : {}),

@@ -267,7 +267,7 @@ export interface PageNumbersOptions extends TextStyle {
   /** Default `'bottom'`. */
   readonly position?: Anchor;
   /** Number shown on the first selected page. Default: its real page number. */
-  readonly startAt?: number;
+  readonly start?: number;
   /** Distance from the page edges. Default 36 (half an inch). */
   readonly margin?: Points;
 }
@@ -384,7 +384,7 @@ export interface AnnotationFilter {
    */
   readonly types?: readonly string[];
   /**
-   * Ids from `PdfDocument.annotations.list()`: `<object number>-<generation>`, or
+   * Ids from `PdfDocument.annotations()`: `<object number>-<generation>`, or
    * `p<page>-<index>` for an annotation stored inside its page. Ids not found give the
    * `ANNOTATION_NOT_FOUND` warning.
    */
@@ -413,7 +413,7 @@ export interface ImportXfdfOptions {
 export type FormFieldInput = {
   /**
    * Unique name; dots make groups (`'address.city'`). A name already in the form fails with
-   * `FIELD_EXISTS`.
+   * `FORM_FIELD_EXISTS`.
    */
   readonly name: string;
   /** Must be filled before the form is submitted. Default `false`. */
@@ -496,7 +496,8 @@ export interface SignVisualOptions {
    * Times-Italic by default and sized to fill the area unless `size` is given.
    */
   readonly signature: { readonly image: ImageInput } | ({ readonly text: string } & TextStyle);
-  readonly page: PageNumber | 'all' | 'last';
+  /** Pages to sign. */
+  readonly pages: PageSelection;
   readonly area: Rect;
   /**
    * Today's date, centered under the area in Helvetica 10, as `Intl.DateTimeFormat` writes it.
@@ -534,33 +535,39 @@ export interface ProtectOptions {
   readonly algorithm?: 'aes-256' | 'aes-128';
 }
 
-/** Built-in personal-data detectors. @public */
-export type PiiDetector =
+/** Kinds of personal data the library can find. @public */
+export type PersonalDataType =
   'email' | 'phone' | 'iban' | 'credit-card' | 'fr-nir' | 'fr-siret' | 'fr-siren' | 'date-of-birth';
 
 /** @public */
 export interface RedactOptions {
   /** Areas to remove, per page. */
-  readonly areas?: readonly { readonly page: PageNumber; readonly rect: Rect }[];
+  readonly areas?: readonly { readonly page: PageNumber; readonly area: Rect }[];
   /** Exact strings to remove wherever they appear. */
   readonly text?: readonly string[];
   /** Patterns to remove (JavaScript RegExp, serialized as source + flags in recipes). */
   readonly patterns?: readonly RegExp[];
   /** Personal data to detect and remove. */
-  readonly detect?: readonly PiiDetector[];
+  readonly detect?: readonly PersonalDataType[];
   /** Fill color of the redaction boxes. Default `'#000000'`. */
   readonly fill?: Color;
   /** Text drawn in each box, e.g. `'[REDACTED]'`. */
   readonly overlayText?: string;
 }
 
-/** What `sanitize()` removes. Every flag defaults to `true`. @public */
+/**
+ * What `sanitize()` removes. Every flag defaults to `true`, except `links`: links are a visible part
+ * of the document.
+ *
+ * @public
+ */
 export interface SanitizeOptions {
   readonly metadata?: boolean;
   readonly javascript?: boolean;
-  readonly embeddedFiles?: boolean;
+  readonly attachments?: boolean;
   readonly hiddenLayers?: boolean;
   readonly formActions?: boolean;
+  /** Default `false`. */
   readonly links?: boolean;
   readonly thumbnails?: boolean;
   readonly privateData?: boolean;
@@ -655,7 +662,7 @@ export interface OperationArgs {
   fromImages: { readonly images: readonly ImageInput[] } & FromImagesOptions;
   merge: { readonly inputs: readonly PdfSource[] } & MergeOptions;
   split: SplitOptions & SplitNaming;
-  extract: { readonly pages: PageSelection };
+  extractPages: { readonly pages: PageSelection };
   removePages: { readonly pages: PageSelection };
   reorder: { readonly order: readonly PageNumber[] };
   rotate: RotateOptions;
@@ -680,11 +687,11 @@ export interface OperationArgs {
   setPageLabels: { readonly ranges: readonly PageLabelRange[] };
   addAttachment: AttachmentInput;
   removeAttachments: { readonly names?: readonly string[] };
-  addAnnotation: { readonly annotations: readonly AnnotationInput[] };
+  addAnnotations: { readonly annotations: readonly AnnotationInput[] };
   removeAnnotations: AnnotationFilter;
   flattenAnnotations: { readonly pages?: PageSelection };
   importXfdf: ImportXfdfOptions;
-  addFormField: { readonly fields: readonly FormFieldInput[] };
+  addFormFields: { readonly fields: readonly FormFieldInput[] };
   fillForm: { readonly values: FormValues } & FillFormOptions;
   flattenForm: Record<string, never>;
   signVisual: SignVisualOptions;

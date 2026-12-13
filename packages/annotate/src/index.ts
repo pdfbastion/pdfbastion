@@ -21,7 +21,7 @@ function operation(op: AnnotateOp, load: OperationDefinition['load']): Operation
 }
 
 /**
- * Implements `addAnnotation`, `removeAnnotations`, `flattenAnnotations` and `importXfdf` on the
+ * Implements `addAnnotations`, `removeAnnotations`, `flattenAnnotations` and `importXfdf` on the
  * pdf-lib engine. The implementations load on first use.
  *
  * @public
@@ -30,7 +30,7 @@ export const annotatePlugin: PdfBastionPlugin = {
   name: packageJson.name,
   version: packageJson.version,
   operations: [
-    operation('addAnnotation', async () => (await import('./add.ts')).addAnnotation),
+    operation('addAnnotations', async () => (await import('./add.ts')).addAnnotations),
     operation('removeAnnotations', async () => (await import('./remove.ts')).removeAnnotations),
     operation('flattenAnnotations', async () => (await import('./remove.ts')).flattenAnnotations),
     operation('importXfdf', async () => (await import('./xfdf/import.ts')).importXfdf),

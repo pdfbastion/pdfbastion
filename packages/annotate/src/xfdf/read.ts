@@ -20,7 +20,7 @@ export interface XfdfContent {
   readonly hasFormValues: boolean;
 }
 
-/** Print flag: an annotation that says nothing is printed, as the ones `addAnnotation` makes. */
+/** Print flag: an annotation that says nothing is printed, as the ones `addAnnotations` makes. */
 const PRINT = 1 << 2;
 const MAX_COORDINATE = 1e6;
 const TYPES: ReadonlyMap<string, ExchangedType> = new Map(

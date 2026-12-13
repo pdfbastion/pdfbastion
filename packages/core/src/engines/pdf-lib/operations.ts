@@ -287,7 +287,7 @@ const split = implementation<'split'>(async (ctx, args) => {
 
 // ─── page structure ──────────────────────────────────────────────────────────────────────────
 
-const extract = implementation<'extract'>((ctx, args) => {
+const extractPages = implementation<'extractPages'>((ctx, args) => {
   const count = ctx.doc.pdf.getPageCount();
   const keep = new Set(resolvePages(args.pages, count));
   removeIndexes(
@@ -316,7 +316,7 @@ const reorder = implementation<'reorder'>((ctx, args) => {
   if (order.length !== count || new Set(order).size !== count) {
     throw new PdfBastionError(
       'INVALID_ARGUMENT',
-      `reorder() needs every page exactly once (${count} pages); use extract() or removePages() to drop pages.`,
+      `reorder() needs every page exactly once (${count} pages); use extractPages() or removePages() to drop pages.`,
       { details: { pageCount: count, orderLength: order.length } },
     );
   }
@@ -471,7 +471,7 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   fromImages: implementation<'fromImages'>(fromImages),
   merge,
   split,
-  extract,
+  extractPages,
   removePages,
   reorder,
   rotate,

@@ -45,7 +45,7 @@ describe('pdfbastion', () => {
 
   it('runs the annotate operations without use()', async () => {
     const out = await pdf(await samplePdf({ pages: 1 }))
-      .addAnnotation({ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' })
+      .addAnnotations([{ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' }])
       .save();
     expect((await loadPdf(out)).getPage(0).node.Annots()?.size()).toBe(1);
   });
@@ -63,7 +63,7 @@ describe('pdfbastion', () => {
     const out = await pdf(form)
       .rotate({ degrees: 90, pages: [2] })
       .fillForm({ name: 'Ann' })
-      .addAnnotation({ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' })
+      .addAnnotations([{ type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Check' }])
       .redact({ text: ['p2'] })
       .compress()
       .save();

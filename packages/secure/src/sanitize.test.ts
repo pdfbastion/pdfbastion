@@ -118,7 +118,7 @@ describe('sanitize', () => {
     expect(annotationTypes(noLinks)).toEqual([]);
 
     const kept = await pdf(input)
-      .sanitize({ metadata: false, hiddenLayers: false, embeddedFiles: false })
+      .sanitize({ metadata: false, hiddenLayers: false, attachments: false })
       .save();
     const info = await pdf(kept).info();
     expect(info.metadata.author).toBe('Jane Secret');

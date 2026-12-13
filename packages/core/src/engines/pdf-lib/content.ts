@@ -282,8 +282,8 @@ export async function pageNumbers(ctx: Context, args: CoreArgs<'pageNumbers'>): 
   const first = indexes[0];
   const last = indexes.at(-1);
   if (first === undefined || last === undefined) return;
-  // The number shown on a page: its own number, shifted so the first selected page shows startAt.
-  const shift = (args.startAt ?? first + 1) - (first + 1);
+  // The number shown on a page: its own number, shifted so the first selected page shows start.
+  const shift = (args.start ?? first + 1) - (first + 1);
   const total = String(last + 1 + shift);
   const format = args.format ?? '{page}';
   const position = args.position ?? 'bottom';
