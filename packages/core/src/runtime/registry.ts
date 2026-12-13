@@ -114,7 +114,7 @@ export function getOperation(op: string): OperationDefinition {
   throw new PdfBastionError(
     'UNSUPPORTED_OPERATION',
     hint
-      ? `Operation "${op}" is provided by ${hint}: install it and call use() with its plugin, or use the all-in-one "pdfbastion" package.`
+      ? `Operation "${op}" is provided by ${hint}: install it and call use() with its plugin${op === 'ocr' ? '' : ', or use the all-in-one "pdfbastion" package'}.`
       : `Operation "${op}" is not available: no registered plugin implements it.`,
     { details: hint ? { op, package: hint } : { op } },
   );

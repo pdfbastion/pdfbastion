@@ -110,6 +110,7 @@ Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/ge
 
 ```bash
 npx @pdfbastion/cli merge a.pdf b.pdf -o merged.pdf
+npx @pdfbastion/cli ocr scan.pdf --language fra.traineddata -o searchable.pdf
 npx @pdfbastion/cli redact contract.pdf --detect email,iban -o clean.pdf
 ```
 

@@ -364,6 +364,9 @@ importers:
       '@pdfbastion/forms':
         specifier: workspace:*
         version: link:../forms
+      '@pdfbastion/ocr':
+        specifier: workspace:*
+        version: link:../ocr
       '@pdfbastion/optimize':
         specifier: workspace:*
         version: link:../optimize

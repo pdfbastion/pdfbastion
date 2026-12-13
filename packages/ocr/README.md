@@ -11,7 +11,7 @@ locally: no file leaves the device.
 npm install pdfbastion @pdfbastion/ocr
 ```
 
-The `pdfbastion` package does not include this plugin, because the recognition engine is large
+Install both in the same version: they share the PDF engines. The `pdfbastion` package does not include this plugin, because the recognition engine is large
 (about 730 kB compressed). Register it yourself:
 
 ```ts
@@ -66,6 +66,8 @@ The rest of a pipeline with an `ocr` step runs on the calling thread.
 
 The WASM files are in `dist/wasm/`. To serve them yourself, put them in the folder of those of
 `@pdfbastion/core`, and set `configure({ wasm: { baseUrl } })`.
+
+On the command line: `pdfbastion ocr`, in [`@pdfbastion/cli`](../cli).
 
 ## Documentation
 
