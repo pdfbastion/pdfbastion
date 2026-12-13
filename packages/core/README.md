@@ -37,8 +37,8 @@ document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
 (`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `addAttachment`,
-`removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
+`duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `setLayers`,
+`setPageLabels`, `addAttachment`, `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
 `watermark`, `pageNumbers`, `bates`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
@@ -47,6 +47,8 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
 - JavaScript is removed unless `save({ keepJavaScript: true })`.
 - `save({ deterministic: true })` gives byte-identical output for identical input and steps.
+- `save({ linearize: true })` orders the file so that a reader can show the first page before the
+  rest is downloaded ("fast web view"). Not possible with `incremental`.
 - `save({ incremental: true })` appends the changes to the original bytes, which keeps existing
   digital signatures valid. `protect()` and `sanitize()` cannot be saved this way: encryption
   covers every object, and removed data would stay in the original bytes.
@@ -134,6 +136,38 @@ const out = await pdf(file)
 attachment of the same name; `removeAttachments` fails on an unknown name, so a typo never leaves
 a file in the document.
 
+### Layers
+
+```ts
+await using doc = await openDocument(file);
+await doc.layers(); // [{ id, name, visible, path }]
+
+const out = await pdf(file)
+  .setLayers({ show: ['English'], hide: ['Draft'] })
+  .save();
+```
+
+`setLayers` chooses the layers shown when the file is opened, and in `toImages()`. A name shared by
+several layers changes them all; use an `id` for one of them. An unknown layer gives a
+`LAYER_NOT_FOUND` warning. **Hidden is not removed**: the content stays in the file and any reader
+can show it. `sanitize()` (from `@pdfbastion/secure`) removes hidden layers.
+
+### Page labels
+
+```ts
+const out = await pdf(file)
+  .setPageLabels([
+    { from: 1, style: 'lowerRoman' }, // i, ii, iii, iv
+    { from: 5 }, // 1, 2, 3…
+    { from: -2, style: 'upperLetters', prefix: 'Annex ' }, // Annex A, Annex B
+  ])
+  .save();
+```
+
+Page labels are the numbers a reader shows next to the pages; `setPageLabels` draws nothing
+(`pageNumbers` does). Each range runs to the next one, and an empty list removes the labels. They
+follow their page when pages are moved, removed or copied. `doc.pageLabels()` reads them.
+
 ### Repair
 
 `repair()` rewrites a damaged file: PDFium rebuilds a broken cross-reference table when it opens
@@ -211,6 +245,8 @@ const fields = await doc.form.fields(); // name, type, value, options, page, rec
 const notes = await doc.annotations.list(1); // ids as removeAnnotations takes them
 const files = await doc.attachments.list(); // [{ name, size }]; get(name) gives the bytes
 const outline = await doc.bookmarks(); // [{ title, page, children }]
+const layers = await doc.layers(); // [{ id, name, visible, path }]
+const labels = await doc.pageLabels(); // ['i', 'ii', '1', '2', 'A-1']
 const info = await doc.info();
 ```
 
@@ -221,7 +257,7 @@ const info = await doc.info();
   `redact({ areas })`.
 - **Annotations**: popups are left out (they only show their parent's text).
 - **Engines**: PDFium opens the document; pdf-lib is loaded the first time the info, form,
-  annotations, attachments or bookmarks are read.
+  annotations, attachments, bookmarks, layers or page labels are read.
 - **Abort**: a call's `signal` rejects it with `ABORTED`. The document stays open, and work already
   started in its worker finishes in the background.
 

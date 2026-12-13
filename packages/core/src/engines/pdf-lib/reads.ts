@@ -1,6 +1,6 @@
 /**
- * What `openDocument()` reads with pdf-lib: form fields and values, annotations, attachments and
- * bookmarks. Rectangles are in the public frame. Loaded on first use.
+ * What `openDocument()` reads with pdf-lib: form fields and values, annotations, attachments,
+ * bookmarks, layers and page labels. Rectangles are in the public frame. Loaded on first use.
  */
 import {
   decodePDFRawStream,
@@ -38,6 +38,9 @@ import {
   walkFields,
 } from './objects.ts';
 import { readOutline } from './outline.ts';
+
+export { listLayers } from './layers.ts';
+export { pageLabelTexts } from './page-labels.ts';
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 

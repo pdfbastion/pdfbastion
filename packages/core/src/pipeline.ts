@@ -22,18 +22,21 @@ import type {
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
+  ImportXfdfOptions,
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
   NUpOptions,
   OperationArgs,
   OpName,
+  PageLabelRange,
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
+  SetLayersOptions,
   SignVisualOptions,
   SplitNaming,
   SplitOptions,
@@ -184,6 +187,12 @@ class Pipeline implements PdfPipeline {
   setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline {
     return this.#with('setBookmarks', { bookmarks });
   }
+  setLayers(options: SetLayersOptions): PdfPipeline {
+    return this.#with('setLayers', options);
+  }
+  setPageLabels(ranges: readonly PageLabelRange[]): PdfPipeline {
+    return this.#with('setPageLabels', { ranges });
+  }
   addAttachment(attachment: AttachmentInput): PdfPipeline {
     return this.#with('addAttachment', attachment);
   }
@@ -198,6 +207,9 @@ class Pipeline implements PdfPipeline {
   }
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline {
     return this.#with('flattenAnnotations', options ?? {});
+  }
+  importXfdf(options: ImportXfdfOptions): PdfPipeline {
+    return this.#with('importXfdf', options);
   }
   addFormField(...fields: readonly FormFieldInput[]): PdfPipeline {
     return this.#with('addFormField', { fields });
@@ -243,7 +255,7 @@ class Pipeline implements PdfPipeline {
   async save(options?: SaveOptions): Promise<Uint8Array<ArrayBuffer>> {
     const output = withOptions(
       'pdf',
-      outputOptions(options, ['incremental', 'deterministic', 'keepJavaScript']),
+      outputOptions(options, ['incremental', 'deterministic', 'linearize', 'keepJavaScript']),
     );
     const result = await this.#run(output, options);
     if (result.kind !== 'pdf') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');

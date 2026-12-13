@@ -26,18 +26,21 @@ import type {
   FormValues,
   FromImagesOptions,
   HeaderFooterOptions,
+  ImportXfdfOptions,
   InsertBlankOptions,
   MergeOptions,
   MetadataPatch,
   NUpOptions,
   OperationArgs,
   OpName,
+  PageLabelRange,
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
+  SetLayersOptions,
   SignVisualOptions,
   SplitNaming,
   SplitOptions,
@@ -82,6 +85,11 @@ export interface SaveOptions extends RunOptions {
   readonly incremental?: boolean;
   /** Fixed document ID and no generated dates, for byte-identical outputs. Default `false`. */
   readonly deterministic?: boolean;
+  /**
+   * Order the file so that a reader can show its first page before the rest is downloaded ("fast
+   * web view"). The file is a little larger. Not possible with `incremental`. Default `false`.
+   */
+  readonly linearize?: boolean;
   /** Keep document JavaScript. Default `false`: it is stripped (spec §4.10). */
   readonly keepJavaScript?: boolean;
 }
@@ -160,6 +168,17 @@ export interface PdfPipeline {
   addLink(options: AddLinkOptions): PdfPipeline;
   // structure
   setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline;
+  /**
+   * Choose the layers shown when the file is opened, rendered or printed. Hidden is not removed:
+   * the content stays in the file and any reader can show it. `sanitize()` removes it.
+   */
+  setLayers(options: SetLayersOptions): PdfPipeline;
+  /**
+   * Set the page numbers readers show next to the pages (i, ii, 1, 2, A-1), replacing the ones of
+   * the document. Pages before the first range are numbered from 1; an empty list removes the
+   * labels. Nothing is drawn on the pages: `pageNumbers` does that.
+   */
+  setPageLabels(ranges: readonly PageLabelRange[]): PdfPipeline;
   addAttachment(attachment: AttachmentInput): PdfPipeline;
   removeAttachments(names?: readonly string[]): PdfPipeline;
   // annotate
@@ -171,6 +190,12 @@ export interface PdfPipeline {
    * is kept (`ANNOTATION_NOT_FLATTENED` warning).
    */
   flattenAnnotations(options?: { readonly pages?: PageSelection }): PdfPipeline;
+  /**
+   * Add the annotations of an XFDF file, the XML format PDF applications exchange comments in.
+   * The library draws each one. What XFDF cannot carry between applications is left out, with an
+   * `ANNOTATION_NOT_EXCHANGED` warning.
+   */
+  importXfdf(options: ImportXfdfOptions): PdfPipeline;
   // forms & sign
   /**
    * Add form fields to existing pages. Their values can be changed with `fillForm` or in any PDF

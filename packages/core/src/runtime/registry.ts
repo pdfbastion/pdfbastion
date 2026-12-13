@@ -28,6 +28,8 @@ const PACKAGE_HINTS: Readonly<Record<string, string>> = {
   addAnnotation: '@pdfbastion/annotate',
   removeAnnotations: '@pdfbastion/annotate',
   flattenAnnotations: '@pdfbastion/annotate',
+  importXfdf: '@pdfbastion/annotate',
+  addFormField: '@pdfbastion/forms',
   fillForm: '@pdfbastion/forms',
   flattenForm: '@pdfbastion/forms',
   signVisual: '@pdfbastion/forms',

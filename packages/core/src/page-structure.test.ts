@@ -14,9 +14,9 @@ import {
 import { samplePdf } from '@pdfbastion/test-utils';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { defaultLabels, readPageLabels } from './engines/pdf-lib/page-labels.ts';
+import { defaultLabels, pageLabelTexts, readPageLabels } from './engines/pdf-lib/page-labels.ts';
 import { decodePng } from './golden/golden.ts';
-import { pdf } from './index.ts';
+import { isPdfBastionError, openDocument, type PageLabelRange, pdf } from './index.ts';
 import { shutdownWorkerPool } from './runtime/run.ts';
 
 afterAll(async () => {
@@ -245,5 +245,95 @@ describe('page labels', () => {
       ...defaultLabels(2),
       { style: 'A', prefix: '', number: 1 },
     ]);
+  });
+});
+
+/** The labels as a user of the library reads them. */
+async function shown(bytes: Uint8Array): Promise<string[]> {
+  await using doc = await openDocument(bytes);
+  return await doc.pageLabels();
+}
+
+describe('pageLabels()', () => {
+  it('gives the labels readers show', async () => {
+    expect(await shown(await labelledPdf())).toEqual(['i', 'ii', '1', '2', 'A-5']);
+    expect(await shown(await samplePdf({ pages: 3 }))).toEqual(['1', '2', '3']);
+  });
+
+  it.each([
+    ['r', 1994, 'mcmxciv'],
+    ['R', 49, 'XLIX'],
+    ['a', 26, 'z'],
+    ['a', 27, 'aa'],
+    ['A', 55, 'CCC'],
+    ['D', 12, '12'],
+    // Numbers no reader could show in full.
+    ['r', 1_000_000_000, '1000000000'],
+    ['A', 1_000_000_000, '1000000000'],
+    ['r', -3, '-3'],
+  ])('writes %s %i as %s', async (style, start, expected) => {
+    const doc = await PDFDocument.load(await samplePdf({ pages: 1 }));
+    doc.catalog.set(n('PageLabels'), doc.context.obj({ Nums: [0, { S: style, St: start }] }));
+    expect(pageLabelTexts(doc)).toEqual([expected]);
+  });
+});
+
+describe('setPageLabels', () => {
+  const set = async (pages: number, ranges: readonly PageLabelRange[]): Promise<Uint8Array> =>
+    pdf(await samplePdf({ pages }))
+      .setPageLabels(ranges)
+      .save();
+
+  it('numbers pages by ranges, in any order', async () => {
+    const out = await set(9, [
+      { from: 4, start: 10 },
+      { from: 1, style: 'lowerRoman' },
+      { from: 6, style: 'upperLetters', prefix: 'Annex ' },
+      { from: 8, style: 'none', prefix: 'Index' },
+      { from: -1, style: 'upperRoman', start: 4 },
+    ]);
+    expect(await shown(out)).toEqual([
+      'i',
+      'ii',
+      'iii',
+      '10',
+      '11',
+      'Annex A',
+      'Annex B',
+      'Index',
+      'IV',
+    ]);
+  });
+
+  it('numbers the pages before the first range from 1, and keeps any script in a prefix', async () => {
+    const out = await set(4, [{ from: 3, style: 'lowerLetters', prefix: 'ملحق é-' }]);
+    expect(await shown(out)).toEqual(['1', '2', 'ملحق é-a', 'ملحق é-b']);
+  });
+
+  it('replaces the labels, or removes them with an empty list', async () => {
+    const input = await labelledPdf();
+    const replaced = await pdf(input)
+      .setPageLabels([{ from: 1 }])
+      .save();
+    expect(await shown(replaced)).toEqual(['1', '2', '3', '4', '5']);
+    expect(await labels(await pdf(input).setPageLabels([]).save())).toBeUndefined();
+  });
+
+  it('can be saved incrementally', async () => {
+    const input = await samplePdf({ pages: 2 });
+    const out = await pdf(input)
+      .setPageLabels([{ from: 1, style: 'lowerRoman' }])
+      .save({ incremental: true });
+    expect(out.subarray(0, input.length)).toEqual(input);
+    expect(await shown(out)).toEqual(['i', 'ii']);
+  });
+
+  it.each([
+    ['two ranges on one page', [{ from: 3 }, { from: -1 }], 'INVALID_ARGUMENT'],
+    ['a page that does not exist', [{ from: 4 }], 'PAGE_OUT_OF_RANGE'],
+    ['a start below 1', [{ from: 1, start: 0 }], 'INVALID_ARGUMENT'],
+  ] as const)('refuses %s', async (_name, ranges, code) => {
+    const error = await set(3, ranges).catch((e: unknown) => e);
+    expect(isPdfBastionError(error, code)).toBe(true);
   });
 });

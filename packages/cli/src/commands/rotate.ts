@@ -20,6 +20,7 @@ Options:
       --degrees <n>       90, 180, 270, -90, -180 or -270
       --pages <pages>     Pages to rotate: "1-3, 8", "odd", "even", "last"… (default: all)
   -o, --output <file>     Output file, or - for stdout
+      --linearize         Let the first page show before the rest is downloaded
       --password <pw>     Password of the input
   -f, --force             Replace the output file if it exists
   -q, --quiet             Print nothing on success
@@ -32,6 +33,7 @@ Options:
           ...COMMON_OPTIONS,
           degrees: { type: 'string' },
           pages: { type: 'string' },
+          linearize: { type: 'boolean' },
           password: { type: 'string' },
         },
         allowPositionals: true,
@@ -53,7 +55,7 @@ Options:
         degrees: degrees as RotationDegrees,
         ...(values.pages === undefined ? {} : { pages: values.pages }),
       })
-      .save({ onWarning: ctx.onWarning });
+      .save({ onWarning: ctx.onWarning, linearize: values.linearize === true });
     const written = await writeOutput(ctx.io, output, bytes, values.force === true);
     if (written !== '-') ctx.report(`Wrote ${written}`);
   },

@@ -1,5 +1,23 @@
 # @pdfbastion/secure
 
+## 0.3.0
+
+### Minor Changes
+
+- f0c8db4: Add `doc.layers()`, which lists the layers of a document with their groups and whether they show, and
+  `setLayers({ show, hide })`, which chooses the ones shown when the file is opened and in `toImages()`.
+  Hidden content stays in the file: `sanitize()` removes it. `pdfbastion info` lists the layers.
+  
+  `sanitize()` now also removes the layers that hide themselves on screen through an automatic state.
+
+### Patch Changes
+
+- Updated dependencies [f0c8db4]
+- Updated dependencies [1b23d73]
+- Updated dependencies [658fca0]
+- Updated dependencies [161c6a9]
+  - @pdfbastion/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes

@@ -38,7 +38,7 @@ Results of the step 3 spikes (`spikes/engines`, run by `pnpm test` in Node and i
 ## Consequences for the design
 
 1. **Repair** runs on PDFium (open + save). qpdf is not used for it.
-2. **Encryption: pdf-lib or PDFium, not qpdf** (accepted, [ADR 0002](adr/0002-engine-roles.md)). `protect` uses pdf-lib (pure JS, typed permissions, no WASM to load). `unlock` uses whichever engine already holds the document. qpdf is only used for `linearize` and object-stream optimization, in `@pdfbastion/optimize`, so it stays off the common path (−441 KB gzip).
+2. **Encryption: pdf-lib or PDFium, not qpdf** (accepted, [ADR 0002](adr/0002-engine-roles.md)). `protect` uses pdf-lib (pure JS, typed permissions, no WASM to load). `unlock` uses whichever engine already holds the document. Linearization is written in TypeScript in core ([ADR 0004](adr/0004-m5-api.md)); qpdf only checks it, in the tests.
 3. **Redaction and text** need PDFium. `redact`, `toText`, `repair` and `openDocument` load the 2.1 MB (gzip) PDFium WASM once per worker; simple page operations stay on pdf-lib.
 4. **Merging forms** needs our own AcroForm merge, which neither engine does (it must rename clashing field names). This is planned work for step 4/9, not a blocker.
 5. **Incremental save** (keeping signatures) works with pdf-lib, but every operation must mark the objects it changes. Adapters will track that centrally.

@@ -28,6 +28,12 @@
     "gzip": true
   },
   {
+    "name": "@pdfbastion/core linearization, loaded by save({ linearize: true }) (dependencies excluded)",
+    "path": ["packages/core/dist/linearize-*.js"],
+    "limit": "6 kB",
+    "gzip": true
+  },
+  {
     "name": "@pdfbastion/core drawing kit (text, fonts, images), loaded with the content operations (dependencies excluded)",
     "path": ["packages/core/dist/draw-*.js"],
     "limit": "10 kB",
@@ -42,7 +48,13 @@
       "packages/core/dist/reads-*.js",
       "packages/core/dist/annotations-*.js"
     ],
-    "limit": "15 kB",
+    "limit": "17 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core annotation data, loaded by the XFDF functions (dependencies excluded)",
+    "path": ["packages/core/dist/annotation-data-*.js"],
+    "limit": "3 kB",
     "gzip": true
   },
   {
@@ -64,6 +76,16 @@
       "packages/annotate/dist/annotations-*.js"
     ],
     "limit": "10 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/annotate: XFDF export and import, loaded on first use (dependencies excluded)",
+    "path": [
+      "packages/annotate/dist/export-*.js",
+      "packages/annotate/dist/import-*.js",
+      "packages/annotate/dist/xml-*.js"
+    ],
+    "limit": "15 kB",
     "gzip": true
   },
   {

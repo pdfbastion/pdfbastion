@@ -142,6 +142,8 @@ export interface CoreArgsMap {
       margin?: Opt<number>;
     };
   setBookmarks: { bookmarks: JsonBookmark[] };
+  setLayers: { show?: Opt<string[]>; hide?: Opt<string[]> };
+  setPageLabels: { ranges: JsonPageLabelRange[] };
   addAttachment: {
     file: { $input: string };
     name: string;
@@ -149,6 +151,14 @@ export interface CoreArgsMap {
     mimeType?: Opt<string>;
   };
   removeAttachments: { names?: Opt<string[]> };
+}
+
+/** @internal */
+export interface JsonPageLabelRange {
+  from: number;
+  style?: Opt<'decimal' | 'lowerRoman' | 'upperRoman' | 'lowerLetters' | 'upperLetters' | 'none'>;
+  prefix?: Opt<string>;
+  start?: Opt<number>;
 }
 
 /** A bookmark as it appears in recipes. @internal */
@@ -166,6 +176,7 @@ const bookmarkSchema: z.core.$ZodType<JsonBookmark> = z.strictObject({
   },
 });
 
+const layerKeys = z.array(z.string()).check(z.minLength(1), z.maxLength(10_000));
 const fileName = { fileName: z.optional(z.string().check(z.minLength(1), z.maxLength(200))) };
 const isoDate = z
   .string()
@@ -339,6 +350,25 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
       }),
     ),
   setBookmarks: z.strictObject({ bookmarks: z.array(bookmarkSchema).check(z.maxLength(10_000)) }),
+  setPageLabels: z.strictObject({
+    ranges: z
+      .array(
+        z.strictObject({
+          from: pageNumberSchema,
+          style: z.optional(
+            z.enum(['decimal', 'lowerRoman', 'upperRoman', 'lowerLetters', 'upperLetters', 'none']),
+          ),
+          prefix: z.optional(z.string().check(z.maxLength(100))),
+          start: z.optional(z.int().check(z.gte(1), z.lte(999_999))),
+        }),
+      )
+      .check(z.maxLength(10_000)),
+  }),
+  setLayers: z.strictObject({ show: z.optional(layerKeys), hide: z.optional(layerKeys) }).check(
+    z.refine((args) => args.show !== undefined || args.hide !== undefined, {
+      message: 'Give the layers to show or to hide',
+    }),
+  ),
   addAttachment: z.strictObject({
     file: inputRefSchema,
     name: z.string().check(z.minLength(1), z.maxLength(255)),

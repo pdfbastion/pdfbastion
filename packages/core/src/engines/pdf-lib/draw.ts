@@ -252,8 +252,10 @@ export class AppearanceCanvas extends Canvas {
   readonly #resources: PDFDict;
   readonly #counts = new Map<string, number>();
 
-  constructor(pdf: PDFDocument, page: PDFPage) {
-    super(pdf, pageFrame(page));
+  /** With `userSpace`, coordinates are the page's own user space, as in `PageCanvas`. */
+  constructor(pdf: PDFDocument, page: PDFPage, options: { readonly userSpace?: boolean } = {}) {
+    const frame = pageFrame(page);
+    super(pdf, options.userSpace ? { ...frame, matrix: IDENTITY } : frame);
     this.#resources = pdf.context.obj({});
   }
 

@@ -71,8 +71,8 @@ pages, in order.
 ## Layers and page labels
 
 Hidden layers stay hidden in the parts of a split and in the files merged in. Hidden is not removed:
-the content is still in the file, and a reader can show it. To take it out, run
-[`sanitize`](/docs/guides/redact).
+the content is still in the file, and a reader can show it. See [Layers](/docs/guides/layers) to
+list them, show or hide them, or take their content out.
 
 Page labels, the numbers a reader shows for each page (i, ii, 1, 2…), follow their page when pages are
 moved, removed or copied. In a merge where only some files have labels, the pages of the others are
@@ -110,6 +110,28 @@ for (const document of documents) {
   next += (await pdf(document).info()).pages.length;
 }
 ```
+
+### Page labels
+
+The numbers a reader shows next to the pages are separate from what is drawn on them. A book often
+counts its first pages i, ii, iii, then starts again at 1:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const book: Blob;
+
+const numbered = await pdf(book)
+  .setPageLabels([
+    { from: 1, style: 'lowerRoman' }, // i, ii, iii, iv
+    { from: 5 }, // 1, 2, 3…
+    { from: -2, style: 'upperLetters', prefix: 'Annex ' }, // Annex A, Annex B
+  ])
+  .save();
+```
+
+Each range runs to the next one. `start` sets its first number. An empty list removes the labels.
+To read them, use `doc.pageLabels()` after `openDocument`: it gives one label per page.
 
 ## Several pages per sheet
 

@@ -65,10 +65,12 @@ export interface ExecuteOptions extends RunOptions {
 const pdfOutputOptions = z.strictObject({
   incremental: z.optional(z.boolean()),
   deterministic: z.optional(z.boolean()),
+  linearize: z.optional(z.boolean()),
   keepJavaScript: z.optional(z.boolean()),
 });
 const pdfsOutputOptions = z.strictObject({
   deterministic: z.optional(z.boolean()),
+  linearize: z.optional(z.boolean()),
   keepJavaScript: z.optional(z.boolean()),
 });
 /** Options of the `text` output. @internal */
@@ -210,7 +212,12 @@ export interface Plan {
   readonly main: RecipeInput | undefined;
   readonly steps: readonly PlannedStep[];
   readonly output: Recipe['output'];
-  readonly saveOptions: { deterministic: boolean; keepJavaScript: boolean; incremental: boolean };
+  readonly saveOptions: {
+    deterministic: boolean;
+    keepJavaScript: boolean;
+    incremental: boolean;
+    linearize: boolean;
+  };
   /** Options of the `images` output. */
   readonly imageOptions: ImagesOptions | undefined;
   /** Options of the `text` output. */
@@ -366,6 +373,13 @@ export function planRecipe(
         ? outputOptions(pdfsOutputOptions, output.options)
         : {};
   const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
+  const linearize = pdfOptions.linearize === true;
+  if (incremental && linearize) {
+    throw new PdfBastionError(
+      'INVALID_ARGUMENT',
+      'An incremental save only adds to the end of the file: it cannot be linearized.',
+    );
+  }
   checkProtect(steps, output.kind, incremental);
   const removing = steps.find((step) => step.op === 'sanitize' || step.op === 'redact');
   if (incremental && removing) {
@@ -383,6 +397,7 @@ export function planRecipe(
       deterministic: pdfOptions.deterministic === true,
       keepJavaScript: pdfOptions.keepJavaScript === true,
       incremental,
+      linearize,
     },
     imageOptions,
     textOptions,
@@ -672,6 +687,7 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
         files: await guard(extractImages(engine, doc, imageFilesOptions ?? {}, check, warn)),
       };
     } else {
+      if (saveOptions.linearize && engine.id !== 'pdf-lib') await switchEngine('pdf-lib');
       result = { kind: 'pdf', bytes: exact(await guard(engine.save(doc, saveOptions))) };
     }
     progress('save', units);

@@ -88,6 +88,24 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const text = await cli(['info', corpus('rotated.pdf')]);
     expect(text.stdout.toString()).toMatch(/Pages:\s+4/);
     expect(text.stdout.toString()).toContain('rotated 90°');
+    const layers = await cli(['info', corpus('sensitive.pdf')]);
+    expect(layers.stdout.toString()).toMatch(/Layer:.*\(hidden\)/);
+    expect(await infoOf(corpus('sensitive.pdf'))).toHaveProperty('layers.0.visible');
+    // Page labels are shown only when they are not 1, 2, 3…
+    expect(layers.stdout.toString()).not.toContain('Page labels');
+    const recipe: Recipe = {
+      version: 1,
+      inputs: [{ id: 'main', kind: 'pdf' }],
+      steps: [{ op: 'setPageLabels', args: { ranges: [{ from: 1, style: 'lowerRoman' }] } }],
+      output: { kind: 'pdf' },
+    };
+    await writeFile(join(dir, 'labels.json'), JSON.stringify(recipe));
+    const main = `main=${corpus('rotated.pdf')}`;
+    const run = await cli(['run', 'labels.json', '--input', main, '-o', 'labels.pdf']);
+    expect(run.code, run.stderr).toBe(0);
+    const labels = await cli(['info', 'labels.pdf']);
+    expect(labels.stdout.toString()).toMatch(/Page labels:\s+i, ii, iii, iv\n/);
+    expect(await infoOf('labels.pdf')).toHaveProperty('pageLabels', ['i', 'ii', 'iii', 'iv']);
   });
 
   it('fails with the library error code and exit code 1', async () => {
@@ -519,5 +537,40 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       'images',
     ]);
     expect([extracted.code, extracted.stderr]).toEqual([0, '']);
+  });
+
+  it('exports annotations to XFDF and imports them', async () => {
+    const xml =
+      '<xfdf><annots><text page="0" rect="10,10,30,30" name="a"><contents>Café</contents></text></annots></xfdf>';
+    await writeFile(join(dir, 'in.xfdf'), xml);
+    const source = corpus('sensitive.pdf');
+    const imported = await cli(['xfdf', 'import', source, 'in.xfdf', '-o', 'commented.pdf']);
+    expect([imported.code, imported.stderr]).toEqual([0, expect.any(String)]);
+    const exported = await cli(['xfdf', 'export', 'commented.pdf', '--type', 'note']);
+    expect([exported.code, exported.stderr]).toEqual([0, '']);
+    expect(exported.stdout.toString('utf8')).toContain('<contents>Café</contents>');
+
+    const piped = await cli(
+      ['xfdf', 'import', source, '-', '-o', 'piped.pdf', '-q'],
+      new TextEncoder().encode(xml),
+    );
+    expect([piped.code, piped.stderr]).toEqual([0, '']);
+  });
+
+  it('writes linearized files', async () => {
+    const source = corpus('simple.pdf');
+    const runs = [
+      ['merge', source, source],
+      ['rotate', source, '--degrees', '90'],
+      ['redact', source, '--text', 'page'],
+    ];
+    for (const args of runs) {
+      const name = `linear-${args[0] ?? ''}.pdf`;
+      const result = await cli([...args, '--linearize', '-q', '-o', name]);
+      expect([args[0], result.code]).toEqual([args[0], 0]);
+      const bytes = await readFile(join(dir, name));
+      expect(bytes.subarray(0, 200).toString('latin1')).toContain('/Linearized 1');
+      expect((await loadPdf(bytes)).getPageCount()).toBeGreaterThan(0);
+    }
   });
 });

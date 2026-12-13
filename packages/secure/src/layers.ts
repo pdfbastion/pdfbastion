@@ -16,6 +16,7 @@ import {
   arrayOf,
   type ContentOperator,
   dictOf,
+  layerStates,
   name,
   nameOf,
   resolve,
@@ -25,28 +26,17 @@ import {
 /** Says whether an `/OC` value (a layer or a membership dictionary) is hidden. */
 export type HiddenTest = (oc: PDFObject | undefined) => boolean;
 
-/**
- * Reads the default configuration (`/OCProperties /D`). `undefined` when the document has no
- * layers.
- */
+/** What is hidden when the document is opened. `undefined` when the document has no layers. */
 export function hiddenLayerTest(pdf: PDFDocument): HiddenTest | undefined {
   const context = pdf.context;
-  const properties = dictOf(context, pdf.catalog.get(name('OCProperties')));
-  if (!properties) return undefined;
-  const config = dictOf(context, properties.get(name('D')));
-  const set = (key: string): Set<PDFDict> => {
-    const out = new Set<PDFDict>();
-    const array = arrayOf(context, config?.get(name(key)));
-    for (let i = 0; i < (array?.size() ?? 0); i++) {
-      const layer = dictOf(context, array?.get(i));
-      if (layer) out.add(layer);
-    }
-    return out;
-  };
-  const baseOff = nameOf(context, config?.get(name('BaseState'))) === 'OFF';
-  const on = set('ON');
-  const off = set('OFF');
-  const layerVisible = (layer: PDFDict): boolean => (baseOff ? on.has(layer) : !off.has(layer));
+  const states = layerStates(pdf);
+  if (!states) return undefined;
+  const hiddenLayers = new Set<PDFDict>();
+  for (const [ref, visible] of states) {
+    const layer = dictOf(context, ref);
+    if (layer && !visible) hiddenLayers.add(layer);
+  }
+  const layerVisible = (layer: PDFDict): boolean => !hiddenLayers.has(layer);
 
   /** A visibility expression: `[/And …]`, `[/Or …]`, `[/Not x]`, operands layers or expressions. */
   const expression = (value: PDFObject | undefined, depth: number): boolean => {

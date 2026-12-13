@@ -6,6 +6,8 @@
  * @packageDocumentation
  * @internal
  */
+export { readPageAnnotations } from './engines/pdf-lib/annotation-data.ts';
+export type { AnnotationData, ReadAnnotation } from './engines/pdf-lib/annotation-data.ts';
 export { annotationId, pageAnnotations, typeName } from './engines/pdf-lib/annotations.ts';
 export type { PageAnnotation } from './engines/pdf-lib/annotations.ts';
 export type { PdfLibDocument } from './engines/pdf-lib/document.ts';
@@ -37,6 +39,7 @@ export type {
   UserRect,
 } from './engines/pdf-lib/draw.ts';
 export { embedImageInput } from './engines/pdf-lib/images.ts';
+export { layerStates } from './engines/pdf-lib/layers.ts';
 export { scanJavaScript } from './engines/pdf-lib/javascript.ts';
 export {
   arrayOf,

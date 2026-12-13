@@ -378,6 +378,17 @@ export interface AnnotationFilter {
   readonly ids?: readonly string[];
 }
 
+/** @public */
+export interface ImportXfdfOptions {
+  /** The content of an XFDF file, from `exportXfdf()` or another application. */
+  readonly xfdf: string;
+  /**
+   * An annotation of the document with the same name as an imported one is replaced by it, so a
+   * file can be imported again after changes. `false` keeps both. Default `true`.
+   */
+  readonly replace?: boolean;
+}
+
 // ─── forms & sign (@pdfbastion/forms) ────────────────────────────────────────────────────────
 
 /**
@@ -556,6 +567,32 @@ export interface CompressOptions {
 
 // ─── structure (core) ────────────────────────────────────────────────────────────────────────
 
+/** Pages numbered together, from `from` to the next range. @public */
+export interface PageLabelRange {
+  readonly from: PageNumber;
+  /**
+   * Default `'decimal'`. Letters go A to Z, then AA to ZZ, then AAA… `'none'` shows the prefix
+   * alone.
+   */
+  readonly style?:
+    'decimal' | 'lowerRoman' | 'upperRoman' | 'lowerLetters' | 'upperLetters' | 'none';
+  /** Text before the number, e.g. `'A-'`. */
+  readonly prefix?: string;
+  /** Number of the first page of the range. Default 1. */
+  readonly start?: number;
+}
+
+/** Give `show`, `hide` or both. @public */
+export interface SetLayersOptions {
+  /**
+   * Names or ids (`doc.layers()`) of the layers to show. A name shared by several layers changes
+   * them all. In a group where only one layer shows at a time, the others are hidden.
+   */
+  readonly show?: readonly string[];
+  /** Names or ids of the layers to hide. */
+  readonly hide?: readonly string[];
+}
+
 /** @public */
 export interface BookmarkInput {
   readonly title: string;
@@ -602,11 +639,14 @@ export interface OperationArgs {
   headerFooter: HeaderFooterOptions;
   addLink: AddLinkOptions;
   setBookmarks: { readonly bookmarks: readonly BookmarkInput[] };
+  setLayers: SetLayersOptions;
+  setPageLabels: { readonly ranges: readonly PageLabelRange[] };
   addAttachment: AttachmentInput;
   removeAttachments: { readonly names?: readonly string[] };
   addAnnotation: { readonly annotations: readonly AnnotationInput[] };
   removeAnnotations: AnnotationFilter;
   flattenAnnotations: { readonly pages?: PageSelection };
+  importXfdf: ImportXfdfOptions;
   addFormField: { readonly fields: readonly FormFieldInput[] };
   fillForm: { readonly values: FormValues } & FillFormOptions;
   flattenForm: Record<string, never>;

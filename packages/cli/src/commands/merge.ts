@@ -17,6 +17,7 @@ Merges the files in the order given. Form fields and bookmarks are kept.
 Options:
   -o, --output <file>   Output file, or - for stdout
       --no-bookmarks    Do not keep the inputs' bookmarks
+      --linearize       Let the first page show before the rest is downloaded
       --password <pw>   Password of the first file
   -f, --force           Replace the output file if it exists
   -q, --quiet           Print nothing on success
@@ -28,6 +29,7 @@ Options:
         options: {
           ...COMMON_OPTIONS,
           'no-bookmarks': { type: 'boolean' },
+          linearize: { type: 'boolean' },
           password: { type: 'string' },
         },
         allowPositionals: true,
@@ -47,7 +49,7 @@ Options:
       values.password === undefined ? {} : { password: values.password },
     )
       .merge(others, { bookmarks: values['no-bookmarks'] !== true })
-      .save({ onWarning: ctx.onWarning });
+      .save({ onWarning: ctx.onWarning, linearize: values.linearize === true });
     const written = await writeOutput(ctx.io, output, bytes, values.force === true);
     if (written !== '-') ctx.report(`Wrote ${written}`);
   },

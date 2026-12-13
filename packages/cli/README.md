@@ -21,6 +21,7 @@ pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 pdfbastion info report.pdf --json
 pdfbastion verify contract.pdf --trust company-root.pem
 pdfbastion compare v1.pdf v2.pdf -o differences/
+pdfbastion xfdf export reviewed.pdf -o comments.xfdf
 pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 ```
 
@@ -34,9 +35,10 @@ Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's op
 | `split`   | Splits into a directory: `--every <n>`, `--ranges <pages>` (repeatable), `--max-bytes 2M`, or `--by-bookmarks [--level n]`; part names from `--name "{name}-{index}"`.                                                                                                             |
 | `rotate`  | `--degrees 90` (or 180, 270, -90…) on `--pages` (`"1-3, 8"`, `odd`, `even`, `last`…; default all).                                                                                                                                                                                 |
 | `redact`  | True redaction: `--detect email,iban,phone…`, `--text` and `--pattern /regex/flags` (repeatable), `--area page:x,y,width,height` in points from the top-left, `--fill`, `--overlay '[REDACTED]'`. Fields, annotations, metadata and bookmarks are cleaned too.                     |
-| `info`    | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript. `--json` for scripts.                                                                                                                                                                     |
+| `info`    | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript, layers, page labels. `--json` for scripts.                                                                                                                                                |
 | `verify`  | Checks each digital signature: changes since signing, signer, date. `--trust <cert>` (repeatable) to check who signed, `--json` for scripts. Exits with 0 only when every signature is valid.                                                                                      |
 | `compare` | Differences between two files: changed words, added and removed pages. `-o <dir>` writes a picture of each page that looks different; `--mode visual` or `text`, `--pages`, `--dpi`, `--threshold`, `--json`. Exits with 0 only when the pages are the same.                       |
+| `xfdf`    | Annotations as an XFDF file: `xfdf export in.pdf -o comments.xfdf` (`--pages`, `--type`, repeatable) and `xfdf import in.pdf comments.xfdf -o out.pdf` (`--keep-both` to keep annotations of the same name).                                                                       |
 | `run`     | Runs a recipe saved with `toRecipe()` (forms, annotate and optimize operations included): one `--input id=file` per recipe input, `--secret name=value` for its `$secret` references. Writes a PDF, a directory of PDFs or images, or prints text / JSON, depending on the recipe. |
 
 Common options: `-o, --output` (file or directory; `-` for stdout), `-f, --force` to replace
@@ -46,6 +48,9 @@ stdin:
 ```bash
 cat scan.pdf | pdfbastion rotate - --degrees 90 -o - > upright.pdf
 ```
+
+`merge`, `rotate`, `redact` and `xfdf import` take `--linearize`, which lets a reader show the first
+page before the rest is downloaded. In a recipe, it is the output option `"linearize": true`.
 
 Output files are written whole or not at all, and never replace an existing file without
 `--force`. JavaScript in the inputs is removed from the outputs.
