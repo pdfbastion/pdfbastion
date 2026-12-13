@@ -53,6 +53,7 @@ async function secrets(): Promise<Uint8Array> {
       context.obj({
         Type: 'Sig',
         Name: PDFString.of('SECRET-signer'),
+        ByteRange: [0, 10, 20, 10],
         Contents: PDFHexString.of('abcdef'),
       }),
     ),
@@ -62,10 +63,16 @@ async function secrets(): Promise<Uint8Array> {
 }
 
 describe('texts of a protected file', () => {
-  it.each(['aes-128', 'aes-256'] as const)('are all encrypted with %s', async (algorithm) => {
+  it.each([
+    { algorithm: 'aes-128', linearize: false },
+    { algorithm: 'aes-256', linearize: false },
+    { algorithm: 'aes-128', linearize: true },
+    { algorithm: 'aes-256', linearize: true },
+  ] as const)('are all encrypted: $algorithm, linearize $linearize', async (options) => {
+    const { algorithm, linearize } = options;
     const out = await pdf(await secrets())
       .protect({ userPassword: 'open', algorithm })
-      .save();
+      .save({ linearize });
     const raw = new TextDecoder('latin1').decode(out);
     expect(raw.match(/SECRET-\w+/g)).toBeNull();
     expect(raw.toLowerCase()).not.toContain(
@@ -95,11 +102,11 @@ describe('texts of a protected file', () => {
     expect(raw).toMatch(/abcdef/i);
   });
 
-  it('include the metadata, read with the password and kept by unlock()', async () => {
+  it.each([false, true])('include the metadata, linearize %s', async (linearize) => {
     const out = await pdf(await secrets())
       .setMetadata({ author: 'SECRET-author' })
       .protect({ userPassword: 'open' })
-      .save();
+      .save({ linearize });
     const expected = { title: 'SECRET-title', author: 'SECRET-author' };
     expect((await pdf(out, { password: 'open' }).info()).metadata).toMatchObject(expected);
     const unlocked = await pdf(out, { password: 'open' }).unlock().save();
