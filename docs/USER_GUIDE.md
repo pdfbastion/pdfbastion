@@ -72,6 +72,17 @@ really gone from the new file, not hidden.
 [Extract pages](https://pdfbastion.com/extract-pdf-pages) keeps only the pages you choose, in one
 PDF or one PDF per page. Unlike splitting, the other pages are left out.
 
+### Compare PDF
+
+[Compare PDF](https://pdfbastion.com/compare-pdf) shows what changed between two versions of a
+document, page by page. Check which file is the original, swap them if needed, then compare. What
+was removed is in red, what was added is in blue, and the words removed and added are listed. The
+marked pages can be downloaded.
+
+- Metadata, attachments and links are not compared.
+- Two scans of the same page always differ a little, and the words of a scan are listed only if it
+  has been read by OCR.
+
 ## Convert
 
 ### PDF to JPG and PDF to PNG
@@ -104,8 +115,24 @@ of iPhones and iPads: add the photos directly, there is no need to convert them 
 or download it as a `.txt` file. You get plain text in reading order, without fonts, layout or
 images.
 
-A scanned document is a photo of the page: it contains no text to extract (see
-[Scanned documents](#scanned-documents)).
+A scanned document is a photo of the page: it contains no text to extract. Use [OCR PDF](#ocr-pdf)
+to read it.
+
+### OCR PDF
+
+[OCR PDF](https://pdfbastion.com/ocr-pdf) reads the text of scanned pages (OCR means text
+recognition).
+
+1. Choose the **language of the document**: English, French, Spanish, German, Portuguese or Arabic.
+2. Choose the result: a **searchable PDF**, which looks the same but whose text can be searched and
+   copied, or a **text file**.
+3. Check names, numbers and dates: some words may be read wrong.
+
+- Clean, printed pages are read well. Poor scans, small print, tables and photos give more mistakes,
+  and so does Arabic. Handwriting is not supported.
+- Pages that already have text are not read, unless you tick the option.
+- The language file (2 MB at most) is downloaded from pdfbastion.com when you start. Your document
+  is not sent.
 
 ## Edit and sign
 
@@ -197,7 +224,8 @@ metadata are cleaned too. Choose black or white boxes, with an optional label su
 Why not draw a black rectangle in another program? A black rectangle only hides the text: anyone
 can still select and copy it underneath.
 
-- Text inside images (scans, photos) cannot be found yet: draw an area over it instead.
+- Text inside images (scans, photos) is found only after [OCR PDF](#ocr-pdf) has read it. You can
+  also draw an area over it.
 - **Always check a redacted document before sharing it, and keep your original.**
 
 ### Remove metadata
@@ -243,9 +271,12 @@ around it.
 
 ### Scanned documents
 
-A scan is a picture of a page, not text. That is why PDF to text finds nothing, and why Redact PDF
-cannot find words or personal data in it. Draw areas in Redact PDF to remove parts of a scan.
-Text recognition (OCR) is planned.
+A scan is a picture of a page, not text. That is why PDF to text finds nothing in it, and why Redact
+PDF cannot find words or personal data. Make the scan searchable with [OCR PDF](#ocr-pdf) first,
+then open the result in these tools.
+
+OCR can read a word wrong, and Redact PDF does not find such a word: look at every page after
+redacting, and draw areas over what is left.
 
 ### Big files
 
