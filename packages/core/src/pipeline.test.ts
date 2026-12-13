@@ -84,6 +84,17 @@ describe('page operations', () => {
     expect(out.byteLength).toBeLessThan(main.byteLength / 4);
   });
 
+  it('draws on a page without drawing on its copy', async () => {
+    const out = await pdf(await samplePdf({ pages: 1 }))
+      .addText({ text: 'Both', at: { x: 50, y: 50 } })
+      .duplicate({ pages: [1] })
+      .addText({ text: 'Original', at: { x: 50, y: 90 }, pages: [1] })
+      .save();
+    const copy = await pdf(out).toText({ pages: [2] });
+    expect(copy).toContain('Both');
+    expect(copy).not.toContain('Original');
+  });
+
   it('rotates, duplicates and inserts blank pages', async () => {
     const main = await labelled(['p1', 'p2']);
     const rotated = await loadPdf(

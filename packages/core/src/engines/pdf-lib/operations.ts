@@ -364,6 +364,9 @@ const duplicate = implementation<'duplicate'>((ctx, args) => {
         const value = original.node.getInheritableAttribute(PDFName.of(key));
         if (value !== undefined && !leaf.has(PDFName.of(key))) leaf.set(PDFName.of(key), value);
       }
+      // Drawing on a page adds to this list: shared, it would also draw on the copy.
+      const contents = arrayOf(context, original.node.get(name('Contents')));
+      if (contents) leaf.set(name('Contents'), contents.clone(context));
       const ref = context.register(leaf);
       const annots = arrayOf(context, original.node.get(name('Annots')));
       if (annots) {
