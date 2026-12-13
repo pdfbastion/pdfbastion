@@ -18,6 +18,8 @@ export type {
 } from './operations/annotate-schemas.ts';
 export { optimizeSchemas } from './operations/optimize-schemas.ts';
 export type { OptimizeArgs, OptimizeArgsMap, OptimizeOp } from './operations/optimize-schemas.ts';
+export { ocrSchemas } from './operations/ocr-schemas.ts';
+export type { OcrArgs } from './operations/ocr-schemas.ts';
 export { secureSchemas } from './operations/secure-schemas.ts';
 export { findPii, piiMatcher } from './runtime/pii.ts';
 export { cutMatches, hasMatch, queryMatcher } from './runtime/text-pattern.ts';

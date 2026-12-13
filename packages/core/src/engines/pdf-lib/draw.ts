@@ -75,10 +75,14 @@ export interface PageFrame {
   readonly matrix: Matrix;
 }
 
-/** @internal */
-export function pageFrame(page: PDFPage): PageFrame {
+/**
+ * @param turn Degrees clockwise, multiple of 90, to turn the displayed page by: the frame of a page
+ *   scanned sideways, once upright.
+ * @internal
+ */
+export function pageFrame(page: PDFPage, turn = 0): PageFrame {
   const { x, y, width: w, height: h } = page.getCropBox();
-  switch (normalizedRotation(page.getRotation().angle)) {
+  switch (normalizedRotation(page.getRotation().angle + turn)) {
     case 90:
       return { width: h, height: w, matrix: [0, 1, -1, 0, x + w, y] };
     case 180:
@@ -198,15 +202,20 @@ const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
 /**
  * Collects one operation's drawing on one page. With `userSpace`, coordinates are the page's own
- * user space (y up, no rotation applied) instead of the public frame.
+ * user space (y up, no rotation applied) instead of the public frame. With `turn`, they are those
+ * of the displayed page turned clockwise by this many degrees.
  *
  * @internal
  */
 export class PageCanvas extends Canvas {
   readonly page: PDFPage;
 
-  constructor(pdf: PDFDocument, page: PDFPage, options: { readonly userSpace?: boolean } = {}) {
-    const frame = pageFrame(page);
+  constructor(
+    pdf: PDFDocument,
+    page: PDFPage,
+    options: { readonly userSpace?: boolean; readonly turn?: number } = {},
+  ) {
+    const frame = pageFrame(page, options.turn);
     super(pdf, options.userSpace ? { ...frame, matrix: IDENTITY } : frame);
     this.page = page;
   }

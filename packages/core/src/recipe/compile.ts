@@ -200,13 +200,14 @@ class Compiler {
   #isFileKey(op: OpName, key: string, parentKey: string | undefined): boolean {
     if (key === 'image') return true;
     if (key === 'file') return op === 'addAttachment' || parentKey === 'font';
+    if (key === 'language') return op === 'ocr';
     return false;
   }
 
   #fileKind(op: OpName, key: string, parentKey: string | undefined): InputKind {
     if (key === 'image') return 'image';
     if (parentKey === 'font') return 'font';
-    return op === 'addAttachment' ? 'file' : 'font';
+    return op === 'addAttachment' || op === 'ocr' ? 'file' : 'font';
   }
 
   step(step: LiveStep, index: number): RecipeStep {

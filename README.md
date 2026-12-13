@@ -77,6 +77,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                       | `@pdfbastion/annotate`                     |
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures`                              | `@pdfbastion/secure`                       |
 | Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                    | `@pdfbastion/compare`                      |
+| Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                            | `@pdfbastion/ocr`                          |
 | Size & repair      | `compress`, `repair`                                                                                                                         | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
@@ -95,19 +96,21 @@ Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/ge
 
 | Package                                     | What it is                                                                         |
 | ------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`pdfbastion`](packages/pdfbastion)         | Everything in one install: core and every plugin, registered for you               |
+| [`pdfbastion`](packages/pdfbastion)         | Everything but OCR in one install: core and the plugins, registered for you        |
 | [`@pdfbastion/core`](packages/core)         | Pipeline, recipes, workers, page and content operations, rendering, text           |
 | [`@pdfbastion/forms`](packages/forms)       | Fill and flatten forms, visual signatures                                          |
 | [`@pdfbastion/annotate`](packages/annotate) | Add, remove, flatten and exchange (XFDF) annotations                               |
 | [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization, signature checks |
 | [`@pdfbastion/optimize`](packages/optimize) | Compression                                                                        |
 | [`@pdfbastion/compare`](packages/compare)   | Compare two PDFs                                                                   |
+| [`@pdfbastion/ocr`](packages/ocr)           | Make scans searchable (OCR); to add to `pdfbastion`                                |
 | [`@pdfbastion/cli`](packages/cli)           | The `pdfbastion` command                                                           |
 
 ### Command line
 
 ```bash
 npx @pdfbastion/cli merge a.pdf b.pdf -o merged.pdf
+npx @pdfbastion/cli ocr scan.pdf --language fra.traineddata -o searchable.pdf
 npx @pdfbastion/cli redact contract.pdf --detect email,iban -o clean.pdf
 ```
 
@@ -128,6 +131,7 @@ cd pdfbastion
 corepack enable
 pnpm install
 pnpm exec playwright install chromium firefox webkit   # headless browsers for the tests
+pnpm ocr:languages                                     # language files for the OCR tests
 pnpm build                                             # every package and app, cached by Turborepo
 pnpm test                                              # unit, engine and browser tests
 ```
@@ -175,6 +179,8 @@ WebAssembly by [EmbedPDF](https://github.com/embedpdf/embed-pdf-viewer);
 [pdf-lib](https://github.com/Hopding/pdf-lib) by Andrew Dillon, through the maintained
 [Cantoo fork](https://github.com/cantoo-scribe/pdf-lib);
 [jSquash](https://github.com/jamsinclair/jSquash) image codecs, from the
-[Squoosh](https://github.com/GoogleChromeLabs/squoosh) app; and
+[Squoosh](https://github.com/GoogleChromeLabs/squoosh) app;
+[Tesseract](https://github.com/tesseract-ocr/tesseract), compiled to WebAssembly by
+[tesseract-wasm](https://github.com/robertknight/tesseract-wasm); and
 [qpdf](https://github.com/qpdf/qpdf) by Jay Berkenbilt, which our engine tests use to check the
 files we write.

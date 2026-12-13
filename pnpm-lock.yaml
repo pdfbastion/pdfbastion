@@ -297,6 +297,9 @@ importers:
       '@pdfbastion/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@pdfbastion/ocr':
+        specifier: workspace:*
+        version: link:../../packages/ocr
       '@pdfbastion/secure':
         specifier: workspace:*
         version: link:../../packages/secure
@@ -361,6 +364,9 @@ importers:
       '@pdfbastion/forms':
         specifier: workspace:*
         version: link:../forms
+      '@pdfbastion/ocr':
+        specifier: workspace:*
+        version: link:../ocr
       '@pdfbastion/optimize':
         specifier: workspace:*
         version: link:../optimize
@@ -425,6 +431,25 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@pdfbastion/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
+
+  packages/ocr:
+    dependencies:
+      '@cantoo/pdf-lib':
+        specifier: ~2.11.1
+        version: 2.11.1(html-entities@2.6.0)
+      '@pdfbastion/core':
+        specifier: workspace:*
+        version: link:../core
+      tesseract-wasm:
+        specifier: 0.11.0
+        version: 0.11.0
+    devDependencies:
+      '@pdfbastion/secure':
+        specifier: workspace:*
+        version: link:../secure
       '@pdfbastion/test-utils':
         specifier: workspace:*
         version: link:../test-utils
@@ -2906,6 +2931,9 @@ packages:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
     engines: {node: '>= 0.8'}
 
+  comlink@4.4.2:
+    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
+
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
 
@@ -4928,6 +4956,9 @@ packages:
   tapable@2.3.6:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
+
+  tesseract-wasm@0.11.0:
+    resolution: {integrity: sha512-a6TTRXTRKL6/zVa7lijMWEglLipqY10n7kG9QWr7rckknHkox+5PAzLbSluk+MfpbLgeXm6uoDI9ytezmJJr7Q==}
 
   thenify-all@1.6.0:
     resolution: {integrity: sha512-RNxQH/qI8/t3thXJDwcstUO4zeqo64+Uy/+sNVRBx4Xn2OX+OZ9oP+iJnNFqplFra2ZUVeKCSa2oVWi3T4uVmA==}
@@ -7616,6 +7647,8 @@ snapshots:
     dependencies:
       delayed-stream: 1.0.0
 
+  comlink@4.4.2: {}
+
   comma-separated-tokens@2.0.3: {}
 
   commander@10.0.1: {}
@@ -10196,6 +10229,10 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
+
+  tesseract-wasm@0.11.0:
+    dependencies:
+      comlink: 4.4.2
 
   thenify-all@1.6.0:
     dependencies:

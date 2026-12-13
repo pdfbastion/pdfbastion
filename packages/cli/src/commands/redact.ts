@@ -46,7 +46,7 @@ export const redact: Command = {
 
 True redaction: what is found is removed from the file and covered with a box. Form fields,
 annotations, metadata and bookmarks are cleaned too. Text inside images (scans) is not found:
-redact those areas with --area.
+read it first with "pdfbastion ocr", or redact those areas with --area.
 
 Options:
       --detect <list>     Personal data to find, comma-separated: ${DETECTORS.join(', ')}

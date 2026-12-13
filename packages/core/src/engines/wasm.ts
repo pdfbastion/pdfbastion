@@ -68,12 +68,13 @@ async function resolveInNode(packagePath: string): Promise<string> {
  * loads its file from next to the bundle).
  *
  * @param asset File name, as given to `wasm.resolve` and appended to `wasm.baseUrl`.
- * @param packagePath Where Node finds it, e.g. `@embedpdf/pdfium/pdfium.wasm`.
+ * @param packaged Where Node finds it, e.g. `@embedpdf/pdfium/pdfium.wasm`; or the URL of the file
+ *   in the calling package, also used in browsers without configuration.
  * @internal
  */
 export async function wasmBytes(
   asset: WasmAsset,
-  packagePath: string,
+  packaged: string | URL,
 ): Promise<Uint8Array<ArrayBuffer> | undefined> {
   const { resolve, baseUrl } = getConfig().wasm;
   try {
@@ -81,12 +82,15 @@ export async function wasmBytes(
       const located = await resolve(asset);
       return exact(located instanceof Uint8Array ? located : await fetchBytes(located, asset));
     }
-    if (isNode()) return exact(await readNodeFile(await resolveInNode(packagePath)));
+    if (isNode()) {
+      const file = typeof packaged === 'string' ? await resolveInNode(packaged) : packaged;
+      return exact(await readNodeFile(file));
+    }
     if (baseUrl !== undefined) {
       const base = String(baseUrl).endsWith('/') ? String(baseUrl) : `${String(baseUrl)}/`;
       return exact(await fetchBytes(new URL(asset, base), asset));
     }
-    return undefined;
+    return typeof packaged === 'string' ? undefined : exact(await fetchBytes(packaged, asset));
   } catch (cause) {
     if (cause instanceof PdfBastionError && cause.code === 'ENGINE_LOAD_FAILED') throw cause;
     throw new PdfBastionError('ENGINE_LOAD_FAILED', `Cannot load ${asset}.`, {

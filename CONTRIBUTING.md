@@ -7,7 +7,8 @@ checklists for the two most common contributions: a new operation and a new test
 ## Set up
 
 Follow [Working on this repository](README.md#working-on-this-repository) in the README: Node 26,
-`corepack enable`, `pnpm install`, the headless browsers, `pnpm build`, `pnpm test`. Read
+`corepack enable`, `pnpm install`, the headless browsers, the OCR language files, `pnpm build`,
+`pnpm test`. Read
 [ARCHITECTURE.md](ARCHITECTURE.md) before changing the library.
 
 Git hooks are installed by `pnpm install`: `pre-commit` formats and lints the staged files

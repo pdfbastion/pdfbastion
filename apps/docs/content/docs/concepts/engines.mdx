@@ -7,28 +7,30 @@ pdfbastion is one API over several engines, each used where it is strongest. You
 them directly: each operation picks its engine, and a document moves between engines when a
 pipeline needs it.
 
-| Engine                                   | License                | Used for                                                 |
-| ---------------------------------------- | ---------------------- | -------------------------------------------------------- |
-| pdf-lib (the `@cantoo/pdf-lib` fork)     | MIT                    | pages, content, forms, annotations, encryption, metadata |
-| PDFium (`@embedpdf/pdfium`, WebAssembly) | MIT, PDFium Apache-2.0 | rendering, text, search, true redaction, repair          |
-| jSquash codecs (WebAssembly)             | Apache-2.0             | image decoding and encoding, compression                 |
-| fontkit (the `@cantoo/fontkit` fork)     | MIT                    | embedding TrueType and OpenType fonts                    |
+| Engine                                    | License                            | Used for                                                 |
+| ----------------------------------------- | ---------------------------------- | -------------------------------------------------------- |
+| pdf-lib (the `@cantoo/pdf-lib` fork)      | MIT                                | pages, content, forms, annotations, encryption, metadata |
+| PDFium (`@embedpdf/pdfium`, WebAssembly)  | MIT, PDFium Apache-2.0             | rendering, text, search, true redaction, repair          |
+| jSquash codecs (WebAssembly)              | Apache-2.0                         | image decoding and encoding, compression                 |
+| Tesseract (`tesseract-wasm`, WebAssembly) | BSD-2-Clause, Tesseract Apache-2.0 | text recognition (OCR)                                   |
+| fontkit (the `@cantoo/fontkit` fork)      | MIT                                | embedding TrueType and OpenType fonts                    |
 
 Engines load on first use. PDFium is the largest (about 1.6 MB compressed), loaded only by the
 operations that need it.
 
 ## Packages
 
-| Package                | Brings                                                                     |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `pdfbastion`           | everything below, with the plugins registered and running in workers       |
-| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, text, rendering, `openDocument` |
-| `@pdfbastion/forms`    | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                    |
-| `@pdfbastion/annotate` | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                 |
-| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `verifySignatures`              |
-| `@pdfbastion/optimize` | `compress`                                                                 |
-| `@pdfbastion/compare`  | `compare`                                                                  |
-| `@pdfbastion/cli`      | the `pdfbastion` command                                                   |
+| Package                | Brings                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `pdfbastion`           | everything below except `ocr` and the command, with the plugins registered and running in workers |
+| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, text, rendering, `openDocument`                        |
+| `@pdfbastion/forms`    | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                           |
+| `@pdfbastion/annotate` | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                        |
+| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `verifySignatures`                                     |
+| `@pdfbastion/optimize` | `compress`                                                                                        |
+| `@pdfbastion/compare`  | `compare`                                                                                         |
+| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                               |
+| `@pdfbastion/cli`      | the `pdfbastion` command                                                                          |
 
 With separate packages, register the plugins you use:
 

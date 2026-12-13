@@ -6,6 +6,7 @@ overrides:
   '@pdfbastion/compare': file:../.tarballs/pdfbastion-compare.tgz
   '@pdfbastion/core': file:../.tarballs/pdfbastion-core.tgz
   '@pdfbastion/forms': file:../.tarballs/pdfbastion-forms.tgz
+  '@pdfbastion/ocr': file:../.tarballs/pdfbastion-ocr.tgz
   '@pdfbastion/optimize': file:../.tarballs/pdfbastion-optimize.tgz
   '@pdfbastion/secure': file:../.tarballs/pdfbastion-secure.tgz
 minimumReleaseAge: 1440

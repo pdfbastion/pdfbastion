@@ -309,6 +309,14 @@ describe('runtime', () => {
       .catch((e: unknown) => e);
     expect(isPdfBastionError(error, 'UNSUPPORTED_OPERATION')).toBe(true);
     expect((error as Error).message).toContain('@pdfbastion/optimize');
+    expect((error as Error).message).toContain('all-in-one');
+    // Not in the all-in-one package.
+    const ocr = (await pdf(await samplePdf())
+      .ocr({ language: new Uint8Array() })
+      .save()
+      .catch((e: unknown) => e)) as Error;
+    expect(ocr.message).toContain('@pdfbastion/ocr');
+    expect(ocr.message).not.toContain('all-in-one');
   });
 
   it('rejects corrupt files', async () => {

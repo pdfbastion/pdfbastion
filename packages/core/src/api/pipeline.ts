@@ -31,6 +31,7 @@ import type {
   MergeOptions,
   MetadataPatch,
   NUpOptions,
+  OcrOptions,
   OperationArgs,
   OpName,
   PageLabelRange,
@@ -214,6 +215,14 @@ export interface PdfPipeline {
   // optimize
   compress(options?: CompressOptions): PdfPipeline;
   grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline;
+
+  // ocr
+  /**
+   * Make scanned pages searchable: read the words in the picture of each page, and write them over
+   * it as invisible text. What the page shows does not change. Needs `use(ocrPlugin)` from
+   * `@pdfbastion/ocr`.
+   */
+  ocr(options: OcrOptions): PdfPipeline;
 
   /** Generic step, for operations added by third-party plugins. */
   op<K extends OpName>(name: K, args: OperationArgs[K]): PdfPipeline;

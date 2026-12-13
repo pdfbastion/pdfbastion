@@ -17,3 +17,4 @@ export { CORPUS, corpusUrl, HIDDEN_LAYER_TEXT, PERSONAL_DATA, REDACTION } from '
 export type { CorpusFile } from './corpus.ts';
 export { testFont } from './font.ts';
 export { pageContent, shownText } from './content.ts';
+export { languageUrl } from './languages.ts';

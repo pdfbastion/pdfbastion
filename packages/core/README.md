@@ -101,7 +101,7 @@ const runs = await pdf(file).toText({ withPositions: true });
 - A run is text on one line, in one font size, without a wide gap.
 - Boxes are in points from the top-left corner of the page as displayed (rotation applied), the
   frame every other option uses.
-- Text drawn as images (scans) is not text: it needs OCR.
+- Text drawn as images (scans) is not text: read it first with [`@pdfbastion/ocr`](../ocr).
 
 ### Images in the pages
 

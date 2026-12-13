@@ -565,6 +565,30 @@ export interface CompressOptions {
   readonly imageQuality?: number;
 }
 
+// ─── ocr (@pdfbastion/ocr) ───────────────────────────────────────────────────────────────────
+
+/** @public */
+export interface OcrOptions {
+  /**
+   * Content of the Tesseract language file to read with, such as `fra.traineddata`. The library
+   * ships none and downloads none: the docs say where to get them.
+   */
+  readonly language: BinaryInput;
+  /** Default: every page. */
+  readonly pages?: PageSelection;
+  /**
+   * Also read the pages that already have text, and add only the words that are missing. Default
+   * `false`: these pages are skipped, with an `OCR_PAGE_SKIPPED` warning.
+   */
+  readonly force?: boolean;
+  /**
+   * Resolution the pages are read at, 72 to 600. Default: that of the scan (a multiple or a
+   * fraction of it when it is very low or very high), or 300 for pages that are not scans. Very
+   * large pages are read at less.
+   */
+  readonly dpi?: number;
+}
+
 // ─── structure (core) ────────────────────────────────────────────────────────────────────────
 
 /** Pages numbered together, from `from` to the next range. @public */
@@ -656,6 +680,7 @@ export interface OperationArgs {
   redact: RedactOptions;
   sanitize: SanitizeOptions;
   compress: CompressOptions;
+  ocr: OcrOptions;
   grayscale: { readonly pages?: PageSelection };
 }
 

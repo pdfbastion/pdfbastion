@@ -60,7 +60,7 @@ The full model is on the docs site:
 
 **Redaction removes content.** `redact()` deletes text, images and drawings from the page content,
 and cleans form fields, annotations, metadata and bookmarks. It cannot read text inside images
-(scans): that needs OCR, which is not available yet. Always check a redacted document before you
+(scans) unless `ocr()`, from `@pdfbastion/ocr`, has read it first, and recognition can miss words. Always check a redacted document before you
 share it.
 
 ## What is out of scope

@@ -1,7 +1,13 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-const WASM_PACKAGES = ['@embedpdf/pdfium', '@jsquash/png', '@jsquash/jpeg', '@jsquash/webp'];
+const WASM_PACKAGES = [
+  '@embedpdf/pdfium',
+  '@jsquash/png',
+  '@jsquash/jpeg',
+  '@jsquash/webp',
+  'tesseract-wasm',
+];
 
 export default defineConfig({
   test: {
