@@ -1,6 +1,6 @@
 # 0006. API review before 1.0.0
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-13
 
 ## Context
@@ -9,7 +9,7 @@ From 1.0.0 on, renaming or removing anything public needs a new major version. T
 
 The base holds up and is not questioned: lazy and immutable pipelines, bytes in and bytes out, pages from 1, points from the top-left corner of the displayed page, typed errors with a `code`, recipes without files or passwords, one version for all packages.
 
-Each point below can be accepted or refused on its own.
+All points below were accepted on 2026-12-13.
 
 ## A. Changes that break existing code
 
