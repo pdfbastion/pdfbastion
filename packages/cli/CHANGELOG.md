@@ -1,5 +1,22 @@
 # @pdfbastion/cli
 
+## 0.4.0
+
+### Minor Changes
+
+- 3530c3c: `pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf` makes scanned pages searchable. Recipes with an `ocr` step run too.
+
+### Patch Changes
+
+- Updated dependencies [04b2f8c]
+  - @pdfbastion/ocr@0.4.0
+  - @pdfbastion/core@0.4.0
+  - @pdfbastion/annotate@0.4.0
+  - @pdfbastion/compare@0.4.0
+  - @pdfbastion/forms@0.4.0
+  - @pdfbastion/optimize@0.4.0
+  - @pdfbastion/secure@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes
