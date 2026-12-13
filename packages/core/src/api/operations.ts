@@ -198,7 +198,7 @@ export interface AddTextOptions extends TextStyle {
   readonly lineHeight?: number;
   /** Default `'left'`. */
   readonly align?: 'left' | 'center' | 'right';
-  /** Degrees, counter-clockwise, around `at`. */
+  /** Degrees, clockwise, around `at`. */
   readonly rotate?: number;
 }
 
@@ -247,7 +247,7 @@ export type WatermarkOptions = (
   readonly pages?: PageSelection;
   /** Default `'center'`. */
   readonly position?: Anchor;
-  /** Degrees, counter-clockwise. Default 45 for text, 0 for images. */
+  /** Degrees, clockwise. Default -45 for text, so that it rises to the right; 0 for images. */
   readonly rotate?: number;
   /** Default 0.3. */
   readonly opacity?: number;

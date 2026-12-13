@@ -239,7 +239,9 @@ const bytes = await pdf(file)
 - Images: JPEG, PNG or WebP. The same image on many pages is stored once.
 - Each drawing goes into its own content stream: the page's existing content is not rewritten,
   and `behind: true` (watermarks) draws under it.
-- Defaults: text size 12, margin 36 points; watermark text size 60, rotated 45°, opacity 0.3.
+- Defaults: text size 12, margin 36 points; watermark text size 60, rising at 45° (`rotate: -45`), opacity
+  0.3.
+- `rotate` turns text, watermarks and pages clockwise, in degrees.
 
 ## Reading a document
 

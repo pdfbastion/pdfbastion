@@ -105,7 +105,7 @@ export const lengthSchema: z.core.$ZodType<number> = length;
 /** A margin from the page edges. @internal */
 export const marginSchema: z.core.$ZodType<number> = z.number().check(z.gte(0), z.lte(14_400));
 
-/** Degrees, counter-clockwise. @internal */
+/** Degrees, clockwise. @internal */
 export const angleSchema: z.core.$ZodType<number> = z.number().check(z.gte(-3600), z.lte(3600));
 
 /** @internal */

@@ -270,6 +270,68 @@ describe('watermark', () => {
   });
 });
 
+describe('rotate', () => {
+  it.each([0, 90])('turns text clockwise around `at`, on a page turned by %i', async (turn) => {
+    let page = pdf(await samplePdf({ pages: 1, size: [400, 400] }));
+    if (turn === 90) page = page.rotate({ degrees: 90 });
+    const areaAt = async (rotate: number) => {
+      const runs = await page
+        .addText({ text: 'Turned', at: { x: 200, y: 200 }, size: 20, rotate })
+        .toText({ withPositions: true });
+      const area = runs.find((run) => run.text === 'Turned')?.area;
+      if (!area) throw new Error('Text not found');
+      return { ...area, right: area.x + area.width, bottom: area.y + area.height };
+    };
+    // 90: the text goes down, its top on the right, at `at`.
+    const down = await areaAt(90);
+    expect(down.height).toBeGreaterThan(down.width);
+    expect(down.y).toBeGreaterThan(195);
+    expect(down.right).toBeLessThan(205);
+    // -90: the text goes up.
+    const up = await areaAt(-90);
+    expect(up.height).toBeGreaterThan(up.width);
+    expect(up.bottom).toBeLessThan(205);
+    expect(up.x).toBeGreaterThan(195);
+  });
+
+  it('turns image watermarks clockwise', async () => {
+    const top = await pdf(await samplePdf({ pages: 1, size: [40, 40] }))
+      .addShape({
+        shape: { type: 'rectangle', x: 0, y: 0, width: 40, height: 40 },
+        fill: '#0000ff',
+      })
+      .addShape({
+        shape: { type: 'rectangle', x: 0, y: 0, width: 40, height: 20 },
+        fill: '#ff0000',
+      })
+      .toImages({ dpi: 72 });
+    const image = top[0]?.bytes ?? new Uint8Array();
+    const out = await pdf(await square())
+      .watermark({ image, width: 40, opacity: 1, rotate: 90 })
+      .save();
+    const [page] = await render(out);
+    if (!page) throw new Error('No page');
+    // The red top half is now on the right.
+    expect(isRed(rgbAt(page, 60, 50))).toBe(true);
+    expect(isBlue(rgbAt(page, 40, 50))).toBe(true);
+  });
+
+  it('text watermarks rise to the right by default', async () => {
+    const input = await samplePdf({ pages: 1, size: [400, 400] });
+    const options = { text: 'RISING', opacity: 1 } as const;
+    const out = await pdf(input).watermark(options).save({ deterministic: true });
+    const same = await pdf(input)
+      .watermark({ ...options, rotate: -45 })
+      .save({ deterministic: true });
+    expect(out).toEqual(same);
+    const [page] = await render(out);
+    if (!page) throw new Error('No page');
+    expect(anyInk(page, 110, 250, 150, 290)).toBe(true);
+    expect(anyInk(page, 250, 110, 290, 150)).toBe(true);
+    expect(anyInk(page, 250, 250, 290, 290)).toBe(false);
+  });
+});
+
 describe('pageNumbers', () => {
   it('numbers every page by default', async () => {
     const out = await pdf(await samplePdf({ pages: 3 }))

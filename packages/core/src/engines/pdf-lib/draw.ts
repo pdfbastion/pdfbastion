@@ -583,7 +583,7 @@ export interface TextPlacement {
   /** Width of the box the lines are aligned in; the widest line when omitted. */
   readonly boxWidth?: number | undefined;
   readonly align?: 'left' | 'center' | 'right' | undefined;
-  /** Degrees counter-clockwise, around `pivot` (default: the top-left corner). */
+  /** Degrees clockwise, around `pivot` (default: the top-left corner). */
   readonly rotate?: number | undefined;
   readonly pivot?: { readonly x: number; readonly y: number } | undefined;
   readonly color?: Color | undefined;
@@ -600,7 +600,8 @@ export function drawTextBlock(
   const { color, alpha } = pdfColor(placement.color ?? '#000000');
   const state = canvas.opacity(alpha * (placement.opacity ?? 1));
   const key = canvas.fontName(font);
-  const angle = placement.rotate ?? 0;
+  // PDF turns the other way.
+  const angle = placement.rotate ? -placement.rotate : 0;
   const pivot = placement.pivot ?? { x: placement.left, y: placement.top };
   const turn = rotationAround(angle, pivot.x, canvas.up(pivot.y));
   const boxWidth = placement.boxWidth ?? block.width;
@@ -634,7 +635,7 @@ export function drawTextBlock(
 
 /**
  * Draw an embedded image in a box (public coordinates, y down), stretched to it, upright as
- * displayed, rotated `rotate` degrees counter-clockwise around the box center.
+ * displayed, rotated `rotate` degrees clockwise around the box center.
  *
  * @internal
  */
@@ -655,7 +656,7 @@ export function drawImageBox(
   if (options.rotate) {
     matrix = multiply(
       matrix,
-      rotationAround(options.rotate, box.x + box.width / 2, bottom + box.height / 2),
+      rotationAround(-options.rotate, box.x + box.width / 2, bottom + box.height / 2),
     );
   }
   const state = canvas.opacity(options.opacity ?? 1);
