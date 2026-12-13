@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import type { Recipe } from '../api/recipe.ts';
 import { PdfBastionError } from '../errors.ts';
+import { upgradeStep } from './upgrade.ts';
 
 const id = z.string().check(z.minLength(1), z.maxLength(200));
 
@@ -18,7 +19,7 @@ export const inputRefSchema: z.core.$ZodType<{ $input: string }> = z.strictObjec
 const jsonOptions = z.optional(z.record(z.string(), z.unknown()));
 
 const recipeSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal([1, 2]),
   inputs: z
     .array(
       z.strictObject({
@@ -47,7 +48,7 @@ function issues(error: z.core.$ZodError): { path: string; message: string }[] {
   return error.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message }));
 }
 
-/** @internal */
+/** Checks the shape of a recipe. Version 1 is converted to version 2. @internal */
 export function parseRecipe(value: unknown): Recipe {
   const result = recipeSchema.safeParse(value);
   if (!result.success) {
@@ -59,7 +60,9 @@ export function parseRecipe(value: unknown): Recipe {
       },
     );
   }
-  return result.data as Recipe;
+  const recipe = result.data;
+  const steps = recipe.version === 1 ? recipe.steps.map(upgradeStep) : recipe.steps;
+  return { ...recipe, version: 2, steps } as Recipe;
 }
 
 /**

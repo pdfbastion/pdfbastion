@@ -53,7 +53,7 @@ import type {
   ToImagesOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
-import type { JsonValue, Recipe, RecipeOutput, ToRecipeOptions } from './api/recipe.ts';
+import type { JsonValue, Recipe, RecipeOutput, RecipeV1, ToRecipeOptions } from './api/recipe.ts';
 import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './api/results.ts';
 import type { RecipeResult, RunRecipeOptions } from './api/run.ts';
 import { PdfBastionError } from './errors.ts';
@@ -345,10 +345,13 @@ export function fromImages(
 }
 
 /**
- * Validate then execute a recipe.
+ * Validate then execute a recipe. Recipes made by older versions keep running.
  *
  * @public
  */
-export function runRecipe(recipe: Recipe, options: RunRecipeOptions): Promise<RecipeResult> {
+export function runRecipe(
+  recipe: Recipe | RecipeV1,
+  options: RunRecipeOptions,
+): Promise<RecipeResult> {
   return run(recipe, options);
 }

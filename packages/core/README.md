@@ -310,7 +310,8 @@ emit both scripts; only `pdfbastion`'s is loaded by the pool, and `openDocument(
 
 `toRecipe()` turns a pipeline into JSON without file bytes or passwords: inputs are referenced
 by id (`{ "$input": "input-2" }`), passwords by name (`{ "$secret": "input-1.password" }`).
-`runRecipe` runs it, with the same result as the pipeline it came from.
+`runRecipe` runs it, with the same result as the pipeline it came from. Recipes made by older versions
+keep running.
 
 ```ts
 import { runRecipe } from '@pdfbastion/core';

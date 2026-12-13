@@ -19,7 +19,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'compress',
     title: 'Compress',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document],
       steps: [{ op: 'compress', args: { level: 'balanced' } }],
       output: { kind: 'pdf' },
@@ -29,7 +29,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'redact',
     title: 'Redact personal data',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document],
       steps: [
         {
@@ -45,7 +45,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'merge',
     title: 'Merge and number pages',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document, { id: 'annex', kind: 'pdf' }],
       steps: [
         { op: 'merge', args: { inputs: [{ $input: 'annex' }] } },
@@ -58,7 +58,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'split',
     title: 'Split into pages',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document],
       steps: [{ op: 'split', args: { every: 1, fileName: '{name}-page-{index}' } }],
       output: { kind: 'pdfs' },
@@ -68,7 +68,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'watermark',
     title: 'Watermark',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document],
       steps: [{ op: 'watermark', args: { text: 'DRAFT', opacity: 0.2 } }],
       output: { kind: 'pdf' },
@@ -78,7 +78,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'protect',
     title: 'Protect with a password',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document],
       steps: [{ op: 'protect', args: { userPassword: { $secret: 'password' } } }],
       output: { kind: 'pdf' },
@@ -88,7 +88,7 @@ export const EXAMPLES: readonly Example[] = [
     id: 'images',
     title: 'Pages to images',
     recipe: {
-      version: 1,
+      version: 2,
       inputs: [document],
       steps: [],
       output: { kind: 'images', options: { format: 'png', dpi: 72 } },
@@ -97,12 +97,12 @@ export const EXAMPLES: readonly Example[] = [
   {
     id: 'text',
     title: 'Extract text',
-    recipe: { version: 1, inputs: [document], steps: [], output: { kind: 'text' } },
+    recipe: { version: 2, inputs: [document], steps: [], output: { kind: 'text' } },
   },
   {
     id: 'info',
     title: 'Document info',
-    recipe: { version: 1, inputs: [document], steps: [], output: { kind: 'info' } },
+    recipe: { version: 2, inputs: [document], steps: [], output: { kind: 'info' } },
   },
 ];
 

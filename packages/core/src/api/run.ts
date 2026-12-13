@@ -3,7 +3,7 @@
  */
 import type { BinaryInput } from './inputs.ts';
 import type { RunOptions } from './pipeline.ts';
-import type { Recipe } from './recipe.ts';
+import type { Recipe, RecipeV1 } from './recipe.ts';
 import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './results.ts';
 
 /** @public */
@@ -24,8 +24,8 @@ export type RecipeResult =
   | { readonly kind: 'imageFiles'; readonly files: readonly OutputFile[] }
   | { readonly kind: 'info'; readonly info: DocumentInfo };
 
-/** `runRecipe(recipe, options)`: validate then execute a recipe. @public */
+/** `runRecipe(recipe, options)`: validate then execute a recipe, of this version or an older one. @public */
 export type RunRecipeFunction = (
-  recipe: Recipe,
+  recipe: Recipe | RecipeV1,
   options: RunRecipeOptions,
 ) => Promise<RecipeResult>;

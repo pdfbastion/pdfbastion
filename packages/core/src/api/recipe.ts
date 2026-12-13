@@ -55,11 +55,23 @@ export type RecipeOutput =
 /** @public */
 export interface Recipe {
   /** Format version. Bumped only on incompatible changes; old versions keep running. */
-  readonly version: 1;
+  readonly version: 2;
   /** The first input is the main document (`pdf(input)`), unless the recipe starts with `fromImages`. */
   readonly inputs: readonly RecipeInput[];
   readonly steps: readonly RecipeStep[];
   readonly output: RecipeOutput;
+}
+
+/**
+ * A recipe made by PDF Bastion 0.1 to 0.4. `runRecipe` converts it: the result is the same as with
+ * the version that made it.
+ *
+ * @public
+ */
+export interface RecipeV1 extends Omit<Recipe, 'version' | 'steps'> {
+  readonly version: 1;
+  /** Steps with the operations and options as they were named in that version. */
+  readonly steps: readonly (Omit<RecipeStep, 'op'> & { readonly op: string })[];
 }
 
 /** @public */

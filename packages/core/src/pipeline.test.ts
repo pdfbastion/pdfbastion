@@ -417,16 +417,16 @@ describe('recipes', () => {
   it('rejects invalid recipes', async () => {
     const main = await samplePdf();
     const cases: unknown[] = [
-      { version: 2, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdf' } },
-      { version: 1, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdfs' } },
+      { version: 3, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdf' } },
+      { version: 2, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdfs' } },
       {
-        version: 1,
+        version: 2,
         inputs: [{ id: 'a', kind: 'pdf' }],
         steps: [{ op: 'merge', args: { inputs: [{ $input: 'missing' }] } }],
         output: { kind: 'pdf' },
       },
       {
-        version: 1,
+        version: 2,
         inputs: [{ id: 'a', kind: 'pdf' }],
         steps: [
           { op: 'split', args: { every: 1 } },

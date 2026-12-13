@@ -79,6 +79,7 @@ export type {
   RecipeInput,
   RecipeOutput,
   RecipeStep,
+  RecipeV1,
   SecretRef,
   ToRecipeOptions,
 } from './api/recipe.ts';

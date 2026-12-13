@@ -3,7 +3,7 @@
  */
 import type { Progress } from '../api/pipeline.ts';
 import type { OperationDefinition } from '../api/plugin.ts';
-import type { Recipe } from '../api/recipe.ts';
+import type { Recipe, RecipeV1 } from '../api/recipe.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
 import { abortError, execute, planRecipe, timeoutError, type ExecuteOptions } from './execute.ts';
@@ -101,7 +101,10 @@ function monotonic(
 }
 
 /** @internal */
-export async function run(recipe: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
+export async function run(
+  recipe: Recipe | RecipeV1,
+  options: ExecuteOptions,
+): Promise<RecipeResult> {
   const config = getConfig();
   if (!config.workers.enabled) return execute(recipe, options);
   const secrets = options.secrets ?? {};
