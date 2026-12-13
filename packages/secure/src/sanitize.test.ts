@@ -187,7 +187,7 @@ describe('sanitize', () => {
       .sanitize()
       .save({ incremental: true })
       .catch((e: unknown) => e);
-    expect(isPdfBastionError(error, 'INVALID_RECIPE')).toBe(true);
+    expect(isPdfBastionError(error, 'INVALID_ARGUMENT')).toBe(true);
   });
 });
 

@@ -255,12 +255,12 @@ describe('redact', () => {
       .redact({ areas: [{ page: 9, area: { x: 0, y: 0, width: 10, height: 10 } }] })
       .save()
       .catch((e: unknown) => e);
-    expect(isPdfBastionError(page, 'INVALID_ARGUMENT')).toBe(true);
+    expect(isPdfBastionError(page, 'PAGE_OUT_OF_RANGE')).toBe(true);
     const incremental = await pdf(bytes)
       .redact({ text: ['x'] })
       .save({ incremental: true })
       .catch((e: unknown) => e);
-    expect(isPdfBastionError(incremental, 'INVALID_RECIPE')).toBe(true);
+    expect(isPdfBastionError(incremental, 'INVALID_ARGUMENT')).toBe(true);
     const detector = await pdf(bytes)
       .redact({ detect: ['passport' as 'email'] })
       .save()

@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import type { PdfSource } from '@pdfbastion/core';
+import { checkOptions, RUN_OPTIONS } from '@pdfbastion/core/internal';
 
 import type { CompareOptions, CompareResult } from './types.ts';
 
@@ -33,6 +34,8 @@ export async function compare(
   b: PdfSource,
   options: CompareOptions = {},
 ): Promise<CompareResult> {
+  const known = ['pages', 'dpi', 'threshold', 'modes', 'images', ...RUN_OPTIONS];
+  checkOptions('compare()', options, known);
   const { run } = await import('./run.ts');
   return run(a, b, options);
 }

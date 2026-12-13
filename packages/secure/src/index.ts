@@ -6,7 +6,7 @@
  * @packageDocumentation
  */
 import type { PdfBastionPlugin, PdfInput } from '@pdfbastion/core';
-import { argsParser, secureSchemas } from '@pdfbastion/core/internal';
+import { argsParser, checkOptions, RUN_OPTIONS, secureSchemas } from '@pdfbastion/core/internal';
 
 import packageJson from '../package.json' with { type: 'json' };
 import type { SignatureReport, VerifyOptions } from './signatures/report.ts';
@@ -89,6 +89,7 @@ export async function verifySignatures(
   input: PdfInput,
   options: VerifyOptions = {},
 ): Promise<SignatureReport[]> {
+  checkOptions('verifySignatures()', options, ['password', 'trusted', ...RUN_OPTIONS]);
   const { verify } = await import('./signatures/verify.ts');
   return verify(input, options);
 }

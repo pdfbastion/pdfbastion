@@ -12,7 +12,13 @@ import type {
   PdfSource,
   RunOptions,
 } from '@pdfbastion/core';
-import { annotateSchemas, type AnnotateOp, argsParser } from '@pdfbastion/core/internal';
+import {
+  annotateSchemas,
+  type AnnotateOp,
+  argsParser,
+  checkOptions,
+  RUN_OPTIONS,
+} from '@pdfbastion/core/internal';
 
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -68,6 +74,7 @@ export async function exportXfdf(
   input: PdfSource,
   options: ExportXfdfOptions = {},
 ): Promise<string> {
+  checkOptions('exportXfdf()', options, ['pages', 'types', ...RUN_OPTIONS]);
   const { writeXfdf } = await import('./xfdf/export.ts');
   return writeXfdf(input, options);
 }

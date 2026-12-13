@@ -7,6 +7,7 @@
  * @internal
  */
 export { argsParser } from './recipe/schema.ts';
+export { checkOptions, RUN_OPTIONS } from './recipe/explain.ts';
 export { formsSchemas } from './operations/forms-schemas.ts';
 export type { FormsArgs, FormsArgsMap, FormsOp } from './operations/forms-schemas.ts';
 export { annotateSchemas } from './operations/annotate-schemas.ts';

@@ -23,6 +23,7 @@ import type { AnnotationData } from '../engines/pdf-lib/annotation-data.ts';
 import type { StoredSignature } from '../engines/pdf-lib/reads.ts';
 import { pageInfo, pdfiumAdapter, type PdfiumDocument } from '../engines/pdfium/adapter.ts';
 import { PdfBastionError } from '../errors.ts';
+import { explain, problemText } from '../recipe/explain.ts';
 import { imagesOutputOptions } from './execute.ts';
 import type { PageBitmap } from './open-input.ts';
 import { pageIndex, resolvePages, type SelectionLike } from './pages.ts';
@@ -93,7 +94,7 @@ function renderOptions(value: unknown): Omit<ImagesOptions, 'pages'> {
       'INVALID_ARGUMENT',
       result.success
         ? 'render() draws its own page: pass no pages.'
-        : `Invalid render options: ${z.prettifyError(result.error)}`,
+        : `Invalid options for render(): ${problemText(explain(result.error, value))}`,
     );
   }
   if (result.data.background === 'transparent' && result.data.format === 'jpeg') {

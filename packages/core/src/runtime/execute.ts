@@ -28,6 +28,7 @@ import {
   pageSelectionSchema,
   parseRecipe,
 } from '../recipe/schema.ts';
+import { explain, problemText } from '../recipe/explain.ts';
 import { exact } from './bytes.ts';
 import { readInput } from './read-input.ts';
 import {
@@ -103,12 +104,28 @@ export const imagesOutputOptions: z.core.$ZodType<ImagesOptions> = z.strictObjec
   background: z.optional(z.union([colorSchema, z.literal('transparent')])),
 });
 
-function outputOptions<T>(schema: z.core.$ZodType<T>, value: unknown): T {
-  const result = z.safeParse(schema, value ?? {});
+/** The method that gives each output: what the caller wrote, unless the recipe was hand-made. */
+const METHODS: Readonly<Record<Recipe['output']['kind'], string>> = {
+  pdf: 'save()',
+  pdfs: 'saveAll()',
+  images: 'toImages()',
+  text: 'toText()',
+  imageFiles: 'extractImages()',
+  info: 'info()',
+};
+
+function outputOptions<T>(
+  schema: z.core.$ZodType<T>,
+  output: Exclude<Recipe['output'], { kind: 'info' }>,
+): T {
+  const value = output.options ?? {};
+  const result = z.safeParse(schema, value);
   if (!result.success) {
+    const issues = explain(result.error, value);
     throw new PdfBastionError(
-      'INVALID_RECIPE',
-      `Invalid output options: ${z.prettifyError(result.error)}`,
+      'INVALID_ARGUMENT',
+      `Invalid options for ${METHODS[output.kind]}: ${problemText(issues)}`,
+      { details: { issues } },
     );
   }
   return result.data;
@@ -249,7 +266,7 @@ function checkProtect(
             ? 'extracted images'
             : 'document info';
     throw new PdfBastionError(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
       output === 'pdfs'
         ? 'protect() does not carry over to the parts of a split: protect each part instead.'
         : `protect() has no effect on ${what}: remove it, or save the PDF instead.`,
@@ -257,14 +274,14 @@ function checkProtect(
   }
   if (incremental) {
     throw new PdfBastionError(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
       'protect() encrypts every object of the file: it cannot be saved incrementally.',
     );
   }
   for (const later of steps.slice(at + 1)) {
     if (later.op === 'unlock') {
       throw new PdfBastionError(
-        'INVALID_RECIPE',
+        'INVALID_ARGUMENT',
         'unlock() after protect() undoes it: remove one.',
       );
     }
@@ -274,7 +291,7 @@ function checkProtect(
         later.definition.finish.engine !== protect.definition.engine)
     ) {
       throw new PdfBastionError(
-        'INVALID_RECIPE',
+        'INVALID_ARGUMENT',
         `Put protect() after "${later.op}": that step runs on another engine, which would get the document without its new passwords.`,
         { details: { op: later.op } },
       );
@@ -350,15 +367,12 @@ export function planRecipe(
     );
   }
   const output = recipe.output;
-  const textOptions =
-    output.kind === 'text' ? outputOptions(textOutputOptions, output.options) : undefined;
+  const textOptions = output.kind === 'text' ? outputOptions(textOutputOptions, output) : undefined;
   const imageFilesOptions =
-    output.kind === 'imageFiles'
-      ? outputOptions(imageFilesOutputOptions, output.options)
-      : undefined;
+    output.kind === 'imageFiles' ? outputOptions(imageFilesOutputOptions, output) : undefined;
   let imageOptions: ImagesOptions | undefined;
   if (output.kind === 'images') {
-    imageOptions = outputOptions(imagesOutputOptions, output.options);
+    imageOptions = outputOptions(imagesOutputOptions, output);
     if (imageOptions.background === 'transparent' && imageOptions.format === 'jpeg') {
       throw new PdfBastionError(
         'INVALID_ARGUMENT',
@@ -368,9 +382,9 @@ export function planRecipe(
   }
   const pdfOptions =
     output.kind === 'pdf'
-      ? outputOptions(pdfOutputOptions, output.options)
+      ? outputOptions(pdfOutputOptions, output)
       : output.kind === 'pdfs'
-        ? outputOptions(pdfsOutputOptions, output.options)
+        ? outputOptions(pdfsOutputOptions, output)
         : {};
   const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
   const linearize = pdfOptions.linearize === true;
@@ -384,7 +398,7 @@ export function planRecipe(
   const removing = steps.find((step) => step.op === 'sanitize' || step.op === 'redact');
   if (incremental && removing) {
     throw new PdfBastionError(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
       `${removing.op}() removes data that an incremental save would keep in the file: save without incremental.`,
     );
   }
@@ -554,7 +568,7 @@ export async function execute(
       if (engine.wasEncrypted(doc) && !readOnly) {
         if (!steps.some((s) => s.op === 'unlock' || s.op === 'protect')) {
           throw new PdfBastionError(
-            'INVALID_ARGUMENT',
+            'ENCRYPTION_CHOICE_REQUIRED',
             'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
           );
         }
