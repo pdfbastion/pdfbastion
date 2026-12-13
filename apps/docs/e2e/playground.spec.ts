@@ -94,7 +94,7 @@ test('explains invalid JSON and library errors', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Run recipe' })).toBeDisabled();
   await editor(page).fill(
     JSON.stringify({
-      version: 1,
+      version: 2,
       inputs: [{ id: 'document', kind: 'pdf' }],
       steps: [{ op: 'rotate', args: { degrees: 45 } }],
       output: { kind: 'pdf' },

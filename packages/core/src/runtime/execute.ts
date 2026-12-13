@@ -16,7 +16,7 @@ import type {
   OperationDefinition,
   OperationOutput,
 } from '../api/plugin.ts';
-import type { InputRef, JsonValue, Recipe, RecipeInput } from '../api/recipe.ts';
+import type { InputRef, JsonValue, Recipe, RecipeInput, RecipeV1 } from '../api/recipe.ts';
 import type { DocumentInfo, OutputFile } from '../api/results.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
@@ -289,7 +289,7 @@ function checkProtect(
  * @internal
  */
 export function planRecipe(
-  recipeValue: Recipe,
+  recipeValue: Recipe | RecipeV1,
   inputs: Readonly<Record<string, unknown>>,
   secrets: Readonly<Record<string, string>>,
 ): Plan {
@@ -406,7 +406,10 @@ export function planRecipe(
 }
 
 /** @internal */
-export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
+export async function execute(
+  recipeValue: Recipe | RecipeV1,
+  options: ExecuteOptions,
+): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
   const { recipe, main, steps, output, saveOptions, imageOptions, textOptions, imageFilesOptions } =

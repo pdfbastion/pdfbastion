@@ -64,7 +64,7 @@ describe('secretNames', () => {
   it('finds every $secret reference once', () => {
     const recipe = parseRecipe(
       JSON.stringify({
-        version: 1,
+        version: 2,
         inputs: [{ id: 'a', kind: 'pdf', password: { $secret: 'a.password' } }],
         steps: [
           {

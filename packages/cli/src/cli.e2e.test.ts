@@ -101,7 +101,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     // Page labels are shown only when they are not 1, 2, 3…
     expect(layers.stdout.toString()).not.toContain('Page labels');
     const recipe: Recipe = {
-      version: 1,
+      version: 2,
       inputs: [{ id: 'main', kind: 'pdf' }],
       steps: [{ op: 'setPageLabels', args: { ranges: [{ from: 1, style: 'lowerRoman' }] } }],
       output: { kind: 'pdf' },
@@ -352,13 +352,26 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     ).toEqual([180, 180, 180]);
   });
 
+  it('runs a recipe saved by version 0.4', async () => {
+    const old = {
+      version: 1,
+      inputs: [{ id: 'main', kind: 'pdf' }],
+      steps: [{ op: 'extract', args: { pages: [2] } }],
+      output: { kind: 'info' },
+    };
+    await writeFile(join(dir, 'old.json'), JSON.stringify(old));
+    const ran = await cli(['run', 'old.json', '--input', `main=${corpus('rotated.pdf')}`]);
+    expect([ran.code, ran.stderr]).toEqual([0, '']);
+    expect(JSON.parse(ran.stdout.toString())).toMatchObject({ pageCount: 1 });
+  });
+
   it('runs recipes with every output kind', async () => {
     const write = async (name: string, recipe: Recipe): Promise<string> => {
       await writeFile(join(dir, name), JSON.stringify(recipe));
       return name;
     };
     const pdfRecipe = await write('pdf.json', {
-      version: 1,
+      version: 2,
       inputs: [
         { id: 'contract', kind: 'pdf' },
         { id: 'annex', kind: 'pdf' },
@@ -383,7 +396,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(await labels('recipe.pdf')).toEqual(['p2', 'p3', 'p1', 'p2', 'p3', 'p4']);
 
     const splitRecipe = await write('split.json', {
-      version: 1,
+      version: 2,
       inputs: [{ id: 'doc', kind: 'pdf' }],
       steps: [{ op: 'split', args: { every: 2 } }],
       output: { kind: 'pdfs' },
@@ -403,7 +416,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(await readdir(join(dir, 'recipe-parts'))).toHaveLength(3);
 
     const imagesRecipe = await write('thumbs.json', {
-      version: 1,
+      version: 2,
       inputs: [{ id: 'doc', kind: 'pdf' }],
       steps: [],
       output: { kind: 'images', options: { dpi: 10, format: 'jpeg' } },
@@ -419,7 +432,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     ]);
 
     const infoRecipe = await write('info.json', {
-      version: 1,
+      version: 2,
       inputs: [{ id: 'doc', kind: 'pdf', password: { $secret: 'pw' } }],
       steps: [],
       output: { kind: 'info' },
@@ -455,7 +468,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     await writeFile(
       join(dir, 'fill.json'),
       JSON.stringify({
-        version: 1,
+        version: 2,
         inputs: [{ id: 'form', kind: 'pdf' }],
         steps: [
           { op: 'fillForm', args: { values: { name: 'Ann', agree: true }, flatten: true } },
@@ -487,7 +500,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     await writeFile(
       join(dir, 'text.json'),
       JSON.stringify({
-        version: 1,
+        version: 2,
         inputs: [{ id: 'doc', kind: 'pdf' }],
         steps: [{ op: 'repair', args: {} }],
         output: { kind: 'text', options: { pages: [1, 2] } },
@@ -502,7 +515,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     await writeFile(
       join(dir, 'secure.json'),
       JSON.stringify({
-        version: 1,
+        version: 2,
         inputs: [{ id: 'doc', kind: 'pdf' }],
         steps: [
           { op: 'sanitize', args: {} },
@@ -529,7 +542,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     await writeFile(
       join(dir, 'images.json'),
       JSON.stringify({
-        version: 1,
+        version: 2,
         inputs: [{ id: 'doc', kind: 'pdf' }],
         steps: [],
         output: { kind: 'imageFiles' },

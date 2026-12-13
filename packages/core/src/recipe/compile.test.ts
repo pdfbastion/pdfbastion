@@ -13,7 +13,7 @@ describe('toRecipe', () => {
       .rotate({ degrees: 90 })
       .toRecipe();
     expect(recipe).toEqual({
-      version: 1,
+      version: 2,
       inputs: [
         { id: 'input-1', kind: 'pdf' },
         { id: 'input-2', kind: 'pdf' },

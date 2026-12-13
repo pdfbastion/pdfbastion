@@ -281,7 +281,7 @@ export function compile(
   const recipeSteps = steps.map((s, i) => compiler.step(s, i));
   const { inputs, files } = compiler.inputs();
   return {
-    recipe: { version: 1, inputs, steps: recipeSteps, output },
+    recipe: { version: 2, inputs, steps: recipeSteps, output },
     files,
     secrets: { ...compiler.secrets },
   };
