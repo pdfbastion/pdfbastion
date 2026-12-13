@@ -1,5 +1,22 @@
 # @pdfbastion/annotate
 
+## 0.3.0
+
+### Minor Changes
+
+- 161c6a9: Exchange annotations with other PDF applications through XFDF files: `exportXfdf(file)` writes them,
+  `importXfdf({ xfdf })` adds them to a document and draws each one. Authors, dates and answers are
+  kept, and an annotation imported again replaces the one of the same name. On the command line:
+  `pdfbastion xfdf export` and `pdfbastion xfdf import`.
+
+### Patch Changes
+
+- Updated dependencies [f0c8db4]
+- Updated dependencies [1b23d73]
+- Updated dependencies [658fca0]
+- Updated dependencies [161c6a9]
+  - @pdfbastion/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
