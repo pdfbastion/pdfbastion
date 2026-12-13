@@ -35,6 +35,7 @@ describe('published packages', () => {
       '@pdfbastion/compare',
       '@pdfbastion/core',
       '@pdfbastion/forms',
+      '@pdfbastion/ocr',
       '@pdfbastion/optimize',
       '@pdfbastion/secure',
       'pdfbastion',

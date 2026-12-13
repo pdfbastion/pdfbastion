@@ -87,6 +87,8 @@ interface Metadata {
   readonly height: number;
   readonly bitsPerPixel: number;
   readonly colorSpace: number;
+  /** Pixels per inch on the page. */
+  readonly dpi: readonly [horizontal: number, vertical: number];
 }
 
 /** `FPDF_IMAGEOBJ_METADATA`: width, height, dpi ×2, bits per pixel, color space, mcid. */
@@ -99,9 +101,41 @@ function metadata(m: WrappedPdfiumModule, page: number, object: number): Metadat
       height: m.pdfium.getValue(memory + 4, 'i32') >>> 0,
       bitsPerPixel: m.pdfium.getValue(memory + 16, 'i32') >>> 0,
       colorSpace: m.pdfium.getValue(memory + 20, 'i32'),
+      dpi: [m.pdfium.getValue(memory + 8, 'float'), m.pdfium.getValue(memory + 12, 'float')],
     };
   } finally {
     m.pdfium.wasmExports.free(memory);
+  }
+}
+
+/**
+ * Resolution of a scanned page: that of its largest picture, when pictures cover at least half of
+ * the page. `undefined` for other pages. 0-based `index`.
+ *
+ * @internal
+ */
+export function scanDpi(doc: PdfiumDocument, index: number): number | undefined {
+  const m = loaded();
+  const page = m.FPDF_LoadPage(live(doc), index);
+  if (!page) return undefined;
+  try {
+    let total = 0;
+    let largest = 0;
+    let dpi: number | undefined;
+    for (const object of imageObjects(m, page)) {
+      const info = metadata(m, page, object);
+      if (!info || !(info.dpi[0] > 0 && info.dpi[1] > 0)) continue;
+      const area = (info.width / info.dpi[0]) * (info.height / info.dpi[1]) * 72 * 72;
+      total += area;
+      if (area <= largest) continue;
+      largest = area;
+      dpi = Math.max(...info.dpi);
+    }
+    return total >= (m.FPDF_GetPageWidthF(page) * m.FPDF_GetPageHeightF(page)) / 2
+      ? dpi
+      : undefined;
+  } finally {
+    m.FPDF_ClosePage(page);
   }
 }
 

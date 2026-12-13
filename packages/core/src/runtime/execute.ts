@@ -575,12 +575,17 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       doc = await open(engine, bytes, undefined, incremental);
     };
 
-    const contextFor = (activeEngine: EngineAdapter, activeDoc: unknown): OperationContext => ({
+    const contextFor = (
+      activeEngine: EngineAdapter,
+      activeDoc: unknown,
+      stepProgress: (done: number) => void,
+    ): OperationContext => ({
       engine: activeEngine,
       doc: activeDoc,
       name: main === undefined ? undefined : names.get(main.id),
       signal,
       warn,
+      progress: stepProgress,
       openInput: async (ref: InputRef) => {
         const input = recipe.inputs.find((i) => i.id === ref.$input);
         if (!input) throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
@@ -600,16 +605,21 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       check();
       current = step.op;
       progress('run', index + 1, index, step.op);
+      const stepProgress = (done: number): void => {
+        progress('run', index + 1 + Math.max(0, Math.min(1, done)), index, step.op);
+      };
       if (step.definition.engine !== engine.id && !CURRENT_ENGINE_OPS.has(step.definition.op)) {
         await switchEngine(step.definition.engine);
       }
       const implementation = await guard(loadImplementation(step.definition));
-      const result = await guard(implementation.run(contextFor(engine, doc), step.args));
+      const result = await guard(
+        implementation.run(contextFor(engine, doc, stepProgress), step.args),
+      );
       const { finish } = step.definition;
       if (finish && !result) {
         if (finish.engine !== engine.id) await switchEngine(finish.engine);
         const finishing = await guard(loadFinish(step.definition, finish));
-        await guard(finishing.run(contextFor(engine, doc), step.args));
+        await guard(finishing.run(contextFor(engine, doc, stepProgress), step.args));
       }
       if (result) {
         if (!MULTI_OUTPUT_OPS.has(step.definition.op)) {

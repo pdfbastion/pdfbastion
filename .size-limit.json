@@ -105,5 +105,11 @@
     "path": ["packages/compare/dist/*.js"],
     "limit": "10 kB",
     "gzip": true
+  },
+  {
+    "name": "@pdfbastion/ocr: plugin entry, recognition and worker, loaded on first use (dependencies excluded)",
+    "path": ["packages/ocr/dist/*.js"],
+    "limit": "15 kB",
+    "gzip": true
   }
 ]

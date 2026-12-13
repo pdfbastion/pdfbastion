@@ -63,6 +63,8 @@ export interface OperationContext<D = unknown> {
   readInput(ref: InputRef): Promise<Uint8Array>;
   readonly signal: AbortSignal;
   readonly warn: (code: string, message: string, page?: number) => void;
+  /** Report how much of a long step is done, from 0 to 1. */
+  readonly progress: (done: number) => void;
 }
 
 /** A named output document produced by a multi-output operation (`split`). @beta */

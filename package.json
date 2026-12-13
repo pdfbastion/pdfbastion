@@ -26,6 +26,7 @@
     "examples:pack": "node tooling/examples/pack.ts",
     "examples:check": "node tooling/examples/check.ts",
     "packages:check": "node tooling/release/check-packages.ts",
+    "ocr:languages": "node tooling/ocr/languages.ts",
     "bench:compress": "node tooling/bench/compress.ts"
   },
   "devDependencies": {

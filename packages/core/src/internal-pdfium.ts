@@ -6,6 +6,10 @@
  * @packageDocumentation
  * @internal
  */
-export type { PdfiumDocument } from './engines/pdfium/adapter.ts';
+export { pageInfo, pdfiumAdapter } from './engines/pdfium/adapter.ts';
+export type { PdfiumDocument, RenderedBitmap } from './engines/pdfium/adapter.ts';
+export { scanDpi } from './engines/pdfium/images.ts';
+export { pageRuns, pageText } from './engines/pdfium/text.ts';
+export { composite } from './runtime/render.ts';
 export { redactPages } from './engines/pdfium/redact.ts';
 export type { PageRedaction, RedactPlan, RedactReport } from './engines/pdfium/redact.ts';

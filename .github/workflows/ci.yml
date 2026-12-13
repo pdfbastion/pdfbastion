@@ -74,6 +74,9 @@ jobs:
         timeout-minutes: 20
         run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
 
+      - name: Language files for the OCR tests
+        run: pnpm ocr:languages
+
       - name: Tests (unit, engine spikes, browsers)
         run: pnpm test
 

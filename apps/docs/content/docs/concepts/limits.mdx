@@ -25,8 +25,9 @@ Going over a limit, the timeout included, fails with `LIMIT_EXCEEDED`.
 - **No network.** It never fetches a URL, sends telemetry or loads code from elsewhere. WebAssembly
   files come from the installed package or the URL you configure.
 - **No embedded JavaScript is run**, and it is removed from saved files by default.
-- **No OCR yet.** Text in scanned pages is pixels: it is not found by `toText()`, search or
-  redaction by text. Redact such areas by rectangle.
+- **Text in scanned pages is pixels**: `toText()`, search and redaction by text do not find it, until
+  [`ocr()`](../guides/ocr.mdx) from the separate package `@pdfbastion/ocr` has read it. Recognition
+  makes mistakes: check the result.
 - **Standard fonts cover Latin text only** (Windows-1252). To write other scripts, pass a font
   file: `addText({ font: { file }, … })`. Right-to-left and complex scripts are not shaped yet.
 - **Visible signatures are not digital signatures.** `signVisual` draws a signature; it does not

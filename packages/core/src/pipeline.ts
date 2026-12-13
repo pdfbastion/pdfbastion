@@ -27,6 +27,7 @@ import type {
   MergeOptions,
   MetadataPatch,
   NUpOptions,
+  OcrOptions,
   OperationArgs,
   OpName,
   PageLabelRange,
@@ -240,6 +241,9 @@ class Pipeline implements PdfPipeline {
   }
   grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline {
     return this.#with('grayscale', options ?? {});
+  }
+  ocr(options: OcrOptions): PdfPipeline {
+    return this.#with('ocr', options);
   }
   op<K extends OpName>(name: K, args: OperationArgs[K]): PdfPipeline {
     if (typeof name !== 'string' || (name as string) === '') {

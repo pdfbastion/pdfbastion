@@ -42,6 +42,8 @@ export default defineConfig(
       parserOptions: {
         projectService: {
           allowDefaultProject: ['packages/*/tsdown.config.ts'],
+          // One small file per package: more than the default limit of 8.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
         },
         tsconfigRootDir: import.meta.dirname,
       },
