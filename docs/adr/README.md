@@ -9,6 +9,7 @@ One file per decision, numbered, never rewritten once accepted: a later ADR supe
 | [0003](0003-m4-api.md)       | M4 API                    | Accepted |
 | [0004](0004-m5-api.md)       | M5 API                    | Accepted |
 | [0005](0005-m6-ocr.md)       | M6 API: OCR               | Accepted |
+| [0006](0006-api-freeze.md)   | API review before 1.0.0   | Proposed |
 
 ## Template
 
