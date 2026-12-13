@@ -1,5 +1,12 @@
 # @pdfbastion/optimize
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [04b2f8c]
+  - @pdfbastion/core@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes

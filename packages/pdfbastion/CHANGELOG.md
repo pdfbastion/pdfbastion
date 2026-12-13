@@ -1,5 +1,17 @@
 # pdfbastion
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [04b2f8c]
+  - @pdfbastion/core@0.4.0
+  - @pdfbastion/annotate@0.4.0
+  - @pdfbastion/compare@0.4.0
+  - @pdfbastion/forms@0.4.0
+  - @pdfbastion/optimize@0.4.0
+  - @pdfbastion/secure@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes
