@@ -49,6 +49,16 @@ const PRECISION = 100;
 /** Characters whose baselines are this close, in points, are on one line. */
 const SAME_BASELINE = 0.5;
 
+/** Text render mode of invisible text (PDF 32000-1, table 106). */
+const INVISIBLE = 3;
+
+/** How far a line of text reaches above and below its baseline, as a share of the font size. */
+const ABOVE = 0.95;
+const BELOW = 0.25;
+
+/** Glyph boxes thinner than this share of the font size are empty glyphs. */
+const FLAT = 0.02;
+
 function withTextPage<T>(
   doc: PdfiumDocument,
   index: number,
@@ -136,6 +146,8 @@ export function publicMapping(m: WrappedPdfiumModule, page: number, memory: numb
   return (x, y) => [a * x + c * y + ox, b * x + d * y + oy];
 }
 
+type CharLine = Pick<PageChar, 'direction' | 'baseline' | 'size'>;
+
 /**
  * The direction, baseline and displayed size of a character, from its text matrix and origin. The
  * matrix rather than `FPDFText_GetCharAngle`, which mirrored and slanted glyphs mislead. `memory`
@@ -146,7 +158,7 @@ function charLine(
   textPage: number,
   index: number,
   memory: number,
-): Pick<PageChar, 'direction' | 'baseline' | 'size'> {
+): CharLine {
   const fontSize = m.FPDFText_GetFontSize(textPage, index);
   let size = Math.abs(fontSize);
   let direction: Direction = 0;
@@ -166,6 +178,35 @@ function charLine(
   const located = m.FPDFText_GetCharOrigin(textPage, index, memory, memory + 8);
   const across = direction % 2 === 0 ? memory + 8 : memory;
   return { direction, baseline: located ? m.pdfium.getValue(across, 'double') : NaN, size };
+}
+
+/** Whether a character is written without being drawn, as OCR does over the picture of a page. */
+function isInvisible(m: WrappedPdfiumModule, textPage: number, index: number): boolean {
+  const object = m.FPDFText_GetTextObject(textPage, index);
+  return object !== 0 && m.FPDFTextObj_GetTextRenderMode(object) === INVISIBLE;
+}
+
+/**
+ * The box to use for a character, given the box of its glyph.
+ *
+ * OCR writes invisible text over a picture, often with a font whose glyphs are empty: their boxes
+ * are flat, and say nothing about where the letters are in the picture. Such a character gets the
+ * whole height of its line, so `search()` shows the word and `redact()` covers it.
+ */
+function lineBox(glyph: UserBox, line: CharLine, invisible: boolean): UserBox {
+  const { direction, baseline, size } = line;
+  const flat = along(glyph, direction);
+  if (!invisible && flat.top - flat.bottom > size * FLAT) return glyph;
+  if (!Number.isFinite(baseline) || size <= 0) return glyph;
+  // `up` is +y or +x in user space, or the opposite, depending on the way the text runs.
+  const up = direction === 0 || direction === 3 ? 1 : -1;
+  const ends = [baseline + up * ABOVE * size, baseline - up * BELOW * size];
+  const [low, high] = [Math.min(...ends), Math.max(...ends)];
+  const full =
+    direction % 2 === 0
+      ? { left: glyph.left, right: glyph.right, bottom: low, top: high }
+      : { left: low, right: high, bottom: glyph.bottom, top: glyph.top };
+  return union(glyph, full) ?? glyph;
 }
 
 function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toPublic: ToPublic } {
@@ -191,7 +232,10 @@ function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toP
           ) as [number, number, number, number];
           if (right > left || top > bottom) box = { left, bottom, right, top };
         }
-        chars.push({ text, box, lineBreak, ...charLine(m, textPage, i, memory) });
+        const line = charLine(m, textPage, i, memory);
+        // Spaces are flat in every font: the characters around them give the line its height.
+        if (box && text.trim() !== '') box = lineBox(box, line, isInvisible(m, textPage, i));
+        chars.push({ text, box, lineBreak, ...line });
       }
       return { chars, toPublic };
     } finally {
