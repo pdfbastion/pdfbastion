@@ -4,6 +4,7 @@
 import { annotatePlugin } from '@pdfbastion/annotate';
 import { isPdfBastionError, use } from '@pdfbastion/core';
 import { formsPlugin } from '@pdfbastion/forms';
+import { ocrPlugin } from '@pdfbastion/ocr';
 import { optimizePlugin } from '@pdfbastion/optimize';
 import { securePlugin } from '@pdfbastion/secure';
 
@@ -11,6 +12,7 @@ import packageJson from '../package.json' with { type: 'json' };
 import { compare } from './commands/compare.ts';
 import { info } from './commands/info.ts';
 import { merge } from './commands/merge.ts';
+import { ocr } from './commands/ocr.ts';
 import { redact } from './commands/redact.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
@@ -25,6 +27,7 @@ const COMMANDS: readonly Command[] = [
   split,
   rotate,
   redact,
+  ocr,
   info,
   verify,
   compare,
@@ -48,6 +51,7 @@ Examples:
   pdfbastion split big.pdf --every 10 -o parts/
   pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
   pdfbastion redact scan.pdf --detect email,iban,phone --overlay '[REDACTED]' -o clean.pdf
+  pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
   pdfbastion info report.pdf --json
   pdfbastion verify contract.pdf --trust company-root.pem
   pdfbastion compare v1.pdf v2.pdf -o differences/
@@ -100,7 +104,7 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo()): Pr
     return EXIT_CODES.ok;
   }
   // Recipes may use any official operation (registering twice is a no-op).
-  use(formsPlugin, annotatePlugin, securePlugin, optimizePlugin);
+  use(formsPlugin, annotatePlugin, securePlugin, optimizePlugin, ocrPlugin);
   const context = (quiet: boolean): CommandContext => ({
     io,
     report: (line) => {

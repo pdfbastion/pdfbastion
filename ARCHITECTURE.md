@@ -124,7 +124,7 @@ flowchart BT
   compare["@pdfbastion/compare"] --> core
   ocr["@pdfbastion/ocr"] --> core
   all[pdfbastion] --> forms & annotate & secure & optimize & compare
-  cli["@pdfbastion/cli"] --> forms & annotate & secure & optimize & compare
+  cli["@pdfbastion/cli"] --> forms & annotate & secure & optimize & compare & ocr
   docs[apps/docs] --> all
   examples[examples/*] -.->|pnpm pack tarballs| all
 ```

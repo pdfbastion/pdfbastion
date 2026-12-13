@@ -1,7 +1,7 @@
 # @pdfbastion/cli
 
-The `pdfbastion` command: merge, split, rotate, redact and inspect PDFs, and run recipes, on your own
-machine. Files are never uploaded anywhere.
+The `pdfbastion` command: merge, split, rotate, redact and inspect PDFs, read scans, and run
+recipes, on your own machine. Files are never uploaded anywhere.
 
 > Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
 
@@ -18,6 +18,7 @@ Then run `pdfbastion <command>`, or run it once without installing it:
 pdfbastion merge a.pdf b.pdf -o merged.pdf
 pdfbastion split big.pdf --every 10 -o parts/
 pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
+pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
 pdfbastion info report.pdf --json
 pdfbastion verify contract.pdf --trust company-root.pem
 pdfbastion compare v1.pdf v2.pdf -o differences/
@@ -29,17 +30,18 @@ Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's op
 
 ## Commands
 
-| Command   | What it does                                                                                                                                                                                                                                                                       |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `merge`   | Merges files in the order given; form fields and bookmarks kept (`--no-bookmarks` to drop them).                                                                                                                                                                                   |
-| `split`   | Splits into a directory: `--every <n>`, `--ranges <pages>` (repeatable), `--max-bytes 2M`, or `--by-bookmarks [--level n]`; part names from `--name "{name}-{index}"`.                                                                                                             |
-| `rotate`  | `--degrees 90` (or 180, 270, -90…) on `--pages` (`"1-3, 8"`, `odd`, `even`, `last`…; default all).                                                                                                                                                                                 |
-| `redact`  | True redaction: `--detect email,iban,phone…`, `--text` and `--pattern /regex/flags` (repeatable), `--area page:x,y,width,height` in points from the top-left, `--fill`, `--overlay '[REDACTED]'`. Fields, annotations, metadata and bookmarks are cleaned too.                     |
-| `info`    | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript, layers, page labels. `--json` for scripts.                                                                                                                                                |
-| `verify`  | Checks each digital signature: changes since signing, signer, date. `--trust <cert>` (repeatable) to check who signed, `--json` for scripts. Exits with 0 only when every signature is valid.                                                                                      |
-| `compare` | Differences between two files: changed words, added and removed pages. `-o <dir>` writes a picture of each page that looks different; `--mode visual` or `text`, `--pages`, `--dpi`, `--threshold`, `--json`. Exits with 0 only when the pages are the same.                       |
-| `xfdf`    | Annotations as an XFDF file: `xfdf export in.pdf -o comments.xfdf` (`--pages`, `--type`, repeatable) and `xfdf import in.pdf comments.xfdf -o out.pdf` (`--keep-both` to keep annotations of the same name).                                                                       |
-| `run`     | Runs a recipe saved with `toRecipe()` (forms, annotate and optimize operations included): one `--input id=file` per recipe input, `--secret name=value` for its `$secret` references. Writes a PDF, a directory of PDFs or images, or prints text / JSON, depending on the recipe. |
+| Command   | What it does                                                                                                                                                                                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `merge`   | Merges files in the order given; form fields and bookmarks kept (`--no-bookmarks` to drop them).                                                                                                                                                                                        |
+| `split`   | Splits into a directory: `--every <n>`, `--ranges <pages>` (repeatable), `--max-bytes 2M`, or `--by-bookmarks [--level n]`; part names from `--name "{name}-{index}"`.                                                                                                                  |
+| `rotate`  | `--degrees 90` (or 180, 270, -90…) on `--pages` (`"1-3, 8"`, `odd`, `even`, `last`…; default all).                                                                                                                                                                                      |
+| `redact`  | True redaction: `--detect email,iban,phone…`, `--text` and `--pattern /regex/flags` (repeatable), `--area page:x,y,width,height` in points from the top-left, `--fill`, `--overlay '[REDACTED]'`. Fields, annotations, metadata and bookmarks are cleaned too.                          |
+| `ocr`     | Makes scanned pages searchable: `--language <file>` (required, see below), `--pages`, `--pages-with-text` to read the pages that already have text too, `--dpi`.                                                                                                                        |
+| `info`    | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript, layers, page labels. `--json` for scripts.                                                                                                                                                     |
+| `verify`  | Checks each digital signature: changes since signing, signer, date. `--trust <cert>` (repeatable) to check who signed, `--json` for scripts. Exits with 0 only when every signature is valid.                                                                                           |
+| `compare` | Differences between two files: changed words, added and removed pages. `-o <dir>` writes a picture of each page that looks different; `--mode visual` or `text`, `--pages`, `--dpi`, `--threshold`, `--json`. Exits with 0 only when the pages are the same.                            |
+| `xfdf`    | Annotations as an XFDF file: `xfdf export in.pdf -o comments.xfdf` (`--pages`, `--type`, repeatable) and `xfdf import in.pdf comments.xfdf -o out.pdf` (`--keep-both` to keep annotations of the same name).                                                                            |
+| `run`     | Runs a recipe saved with `toRecipe()` (forms, annotate, optimize and ocr operations included): one `--input id=file` per recipe input, `--secret name=value` for its `$secret` references. Writes a PDF, a directory of PDFs or images, or prints text / JSON, depending on the recipe. |
 
 Common options: `-o, --output` (file or directory; `-` for stdout), `-f, --force` to replace
 existing files, `-q, --quiet`, `--password` for an encrypted input. Use `-` as an input to read
@@ -49,7 +51,7 @@ stdin:
 cat scan.pdf | pdfbastion rotate - --degrees 90 -o - > upright.pdf
 ```
 
-`merge`, `rotate`, `redact` and `xfdf import` take `--linearize`, which lets a reader show the first
+`merge`, `rotate`, `redact`, `ocr` and `xfdf import` take `--linearize`, which lets a reader show the first
 page before the rest is downloaded. In a recipe, it is the output option `"linearize": true`.
 
 Output files are written whole or not at all, and never replace an existing file without
@@ -57,6 +59,19 @@ Output files are written whole or not at all, and never replace an existing file
 
 Passwords and secrets given as arguments can be seen by other users of the same machine (process
 list, shell history).
+
+## Language files for `ocr`
+
+The command contains no language and downloads none. Get the official Tesseract file of the language
+from [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) (Apache-2.0), such as
+`eng.traineddata` or `fra.traineddata`, and give it with `--language`.
+
+Recognition is a reading, not a proof: check names, numbers and dates. To redact a scan by text, read
+it first, then look at every page of the result:
+
+```bash
+pdfbastion ocr scan.pdf --language fra.traineddata -o - | pdfbastion redact - --detect iban -o clean.pdf
+```
 
 ## Exit codes
 
@@ -81,4 +96,5 @@ const exitCode = await main(['info', 'report.pdf', '--json']);
 
 ## License
 
-MIT. Depends on [`@pdfbastion/core`](../core) and the official plugins (MIT).
+MIT. Depends on [`@pdfbastion/core`](../core) and the official plugins (MIT), and through
+[`@pdfbastion/ocr`](../ocr) on Tesseract (Apache-2.0).

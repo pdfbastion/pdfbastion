@@ -26,6 +26,8 @@ const language = await response.arrayBuffer();
 const searchable = await pdf(scan).ocr({ language }).save();
 ```
 
+Install both packages in the same version: they share the PDF engines.
+
 To get only the text, end with `toText()` instead of `save()`.
 
 ## Language files
@@ -82,6 +84,14 @@ const clean = await pdf(scan)
   A word that was read wrong is not found, so it stays in the picture. Look at each page of the
   result, and redact what was missed with `areas`.
 </Callout>
+
+## On the command line
+
+```bash
+pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
+```
+
+The [command](./cli.mdx) includes the recognition engine, not the language files.
 
 ## Limits
 

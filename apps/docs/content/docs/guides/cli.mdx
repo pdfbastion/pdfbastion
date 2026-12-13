@@ -1,6 +1,6 @@
 ---
 title: Command line
-description: The pdfbastion command for merging, splitting, rotating, redacting, inspecting and running recipes.
+description: The pdfbastion command for merging, splitting, rotating, redacting, reading scans, inspecting and running recipes.
 ---
 
 ```bash
@@ -28,6 +28,9 @@ pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 pdfbastion redact contract.pdf --detect email,iban,phone --text 'Jane Doe' \
   --area 1:72,90,200,40 --overlay '[REDACTED]' -o clean.pdf
 
+# Make a scan searchable, with a Tesseract language file (nothing is downloaded).
+pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
+
 # Inspect: pages, metadata, encryption, forms.
 pdfbastion info report.pdf --json
 
@@ -43,8 +46,10 @@ pdfbastion xfdf export reviewed.pdf -o comments.xfdf
 pdfbastion xfdf import original.pdf comments.xfdf -o commented.pdf
 ```
 
-Encrypted inputs take `--password`. `merge`, `rotate`, `redact` and `xfdf import` take `--linearize`,
+Encrypted inputs take `--password`. `merge`, `rotate`, `redact`, `ocr` and `xfdf import` take `--linearize`,
 for a [fast web view](../concepts/pipeline.mdx#fast-web-view).
+
+For `ocr`, see [where to get language files](./ocr.mdx#language-files).
 
 ## Recipes
 

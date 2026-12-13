@@ -9,8 +9,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { type DocumentInfo, pdf, type Recipe } from '@pdfbastion/core';
-import { CORPUS, corpusUrl, loadPdf, pageLabels, PERSONAL_DATA } from '@pdfbastion/test-utils';
+import { type DocumentInfo, fromImages, pdf, type Recipe } from '@pdfbastion/core';
+import {
+  CORPUS,
+  corpusUrl,
+  languageUrl,
+  loadPdf,
+  pageLabels,
+  PERSONAL_DATA,
+} from '@pdfbastion/test-utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const BIN = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
@@ -555,6 +562,41 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       new TextEncoder().encode(xml),
     );
     expect([piped.code, piped.stderr]).toEqual([0, '']);
+  });
+
+  it('reads the text of scans', async () => {
+    const french = fileURLToPath(languageUrl('fra'));
+    if (!existsSync(french)) throw new Error('Run `pnpm ocr:languages` first.');
+    // A page turned into a picture.
+    const source = await pdf(await readFile(corpus('simple.pdf')))
+      .extract('1')
+      .save();
+    const words = (await pdf(source).toText()).trim().split(/\s+/);
+    const [image] = await pdf(source).toImages({ dpi: 200 });
+    await writeFile(
+      join(dir, 'scan.pdf'),
+      await fromImages([image?.bytes ?? new Uint8Array()]).save(),
+    );
+    expect((await pdf(await readFile(join(dir, 'scan.pdf'))).toText()).trim()).toBe('');
+
+    const read = await cli(['ocr', 'scan.pdf', '--language', french, '-o', 'read.pdf']);
+    expect([read.code, read.stderr, read.stdout.toString()]).toEqual([0, '', 'Wrote read.pdf\n']);
+    const text = await pdf(await readFile(join(dir, 'read.pdf'))).toText();
+    for (const word of words) expect(text).toContain(word);
+
+    const again = await cli(['ocr', 'read.pdf', '--language', french, '-o', '-']);
+    expect([again.code, again.stderr]).toEqual([0, expect.stringContaining('OCR_PAGE_SKIPPED')]);
+    const forced = ['--pages-with-text', '--pages', '1', '--dpi', '200'];
+    const all = await cli(['ocr', 'read.pdf', '--language', french, ...forced, '-o', 'all.pdf']);
+    expect([all.code, all.stderr]).toEqual([0, expect.stringContaining('OCR_NO_TEXT')]);
+
+    const recipe = pdf(source).ocr({ language: new Uint8Array() }).toRecipe();
+    await writeFile(join(dir, 'ocr.json'), JSON.stringify(recipe));
+    const files = ['scan.pdf', french];
+    const inputs = recipe.inputs.flatMap(({ id }, i) => ['--input', `${id}=${files[i] ?? ''}`]);
+    const ran = await cli(['run', 'ocr.json', ...inputs, '-o', 'ran.pdf']);
+    expect([ran.code, ran.stderr]).toEqual([0, '']);
+    expect(await pdf(await readFile(join(dir, 'ran.pdf'))).toText()).toBe(text);
   });
 
   it('writes linearized files', async () => {
