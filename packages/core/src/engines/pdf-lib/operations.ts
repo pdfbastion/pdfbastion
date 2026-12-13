@@ -37,6 +37,7 @@ import {
 } from './content.ts';
 import { fromImages } from './from-images.ts';
 import { booklet, nUp } from './imposition.ts';
+import { crop, resize } from './page-boxes.ts';
 import { setLayers } from './layers.ts';
 import {
   defaultLabels,
@@ -47,7 +48,7 @@ import {
   writePageLabels,
 } from './page-labels.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
-import { addAttachment, removeAttachments, setBookmarks } from './structure.ts';
+import { addAttachment, addLink, removeAttachments, setBookmarks } from './structure.ts';
 
 type Context = OperationContext<PdfLibDocument>;
 
@@ -478,6 +479,8 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   insertBlank,
   nUp: implementation<'nUp'>(nUp),
   booklet: implementation<'booklet'>(booklet),
+  crop: implementation<'crop'>(crop),
+  resize: implementation<'resize'>(resize),
   setMetadata,
   addText: implementation<'addText'>(addText),
   addImage: implementation<'addImage'>(addImage),
@@ -486,6 +489,10 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   pageNumbers: implementation<'pageNumbers'>(pageNumbers),
   bates: implementation<'bates'>(bates),
   headerFooter: implementation<'headerFooter'>(headerFooter),
+  addLink: implementation<'addLink'>((ctx, args) => {
+    addLink(ctx.doc.pdf, args);
+    return Promise.resolve();
+  }),
   setBookmarks: implementation<'setBookmarks'>((ctx, args) => {
     setBookmarks(ctx.doc.pdf, args.bookmarks);
     return Promise.resolve();

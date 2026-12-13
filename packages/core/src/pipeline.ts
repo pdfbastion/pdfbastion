@@ -239,9 +239,6 @@ class Pipeline implements PdfPipeline {
   compress(options?: CompressOptions): PdfPipeline {
     return this.#with('compress', options ?? {});
   }
-  grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline {
-    return this.#with('grayscale', options ?? {});
-  }
   ocr(options: OcrOptions): PdfPipeline {
     return this.#with('ocr', options);
   }

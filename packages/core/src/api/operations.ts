@@ -1,5 +1,5 @@
 /**
- * Arguments of every pipeline operation planned up to milestone M4.
+ * Arguments of every pipeline operation.
  *
  * Core declares all of them so the fluent API is fully typed out of the box; the plugin that
  * implements an operation validates its arguments at run time (zod) and executes it. Running an
@@ -96,18 +96,28 @@ export interface BookletOptions {
   readonly gutter?: Points;
 }
 
-/** @public */
-export interface CropOptions {
-  readonly pages?: PageSelection;
-  /** Area to keep, in displayed-page coordinates; or margins to cut from every side. */
-  readonly box: Rect | { readonly margins: Margins };
-}
+/** What to keep of each page: an area, or all but some margins. @public */
+export type CropOptions = { readonly pages?: PageSelection } & (
+  | {
+      /** Area to keep. The part outside the page is ignored. */
+      readonly area: Rect;
+    }
+  | {
+      /** Widths to cut from the sides of the page. */
+      readonly margins: Margins;
+    }
+);
 
 /** @public */
 export interface ResizeOptions {
   readonly pages?: PageSelection;
+  /** New size. Named sizes are turned to landscape for a landscape page. */
   readonly size: PageSize;
-  /** `'fit'` scales content to fit, keeping proportions (default); `'none'` only changes the box. */
+  /**
+   * `'fit'` (default) enlarges or reduces what the page shows to the new size, keeping its
+   * proportions; `'none'` keeps it at its size, and cuts what goes past the edges. It is centered
+   * either way.
+   */
   readonly scale?: 'fit' | 'none';
 }
 
@@ -302,7 +312,10 @@ export interface HeaderFooterOptions extends TextStyle {
 export interface AddLinkOptions {
   readonly page: PageNumber;
   readonly area: Rect;
-  /** External URI (stored in the PDF, never opened by the library) or internal page. */
+  /**
+   * A web address (`http:`, `https:`, `mailto:` or `tel:`, never opened by the library), or a page
+   * of the document.
+   */
   readonly to: { readonly url: string } | { readonly page: PageNumber };
 }
 
@@ -681,7 +694,6 @@ export interface OperationArgs {
   sanitize: SanitizeOptions;
   compress: CompressOptions;
   ocr: OcrOptions;
-  grayscale: { readonly pages?: PageSelection };
 }
 
 /** Name of a pipeline operation, as stored in recipes. @public */

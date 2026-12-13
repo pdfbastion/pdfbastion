@@ -1,9 +1,9 @@
 /**
- * Named page sizes, in PDF points (portrait).
+ * Page sizes and margins, in PDF points.
  */
-import type { JsonPageSize } from '../recipe/schema.ts';
+import type { JsonMargins, JsonPageSize } from '../recipe/schema.ts';
 
-/** @internal */
+/** Portrait. @internal */
 export const PAGE_SIZES: Readonly<
   Record<Exclude<JsonPageSize, object>, readonly [number, number]>
 > = {
@@ -22,4 +22,22 @@ export function pageSizePoints(size: JsonPageSize): [number, number] {
     return [width, height];
   }
   return [size.width, size.height];
+}
+
+/** The margin of each side. @internal */
+export function marginSides(margin: JsonMargins | undefined): {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+} {
+  if (margin === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
+  if (typeof margin === 'number')
+    return { top: margin, right: margin, bottom: margin, left: margin };
+  return {
+    top: margin.top ?? 0,
+    right: margin.right ?? 0,
+    bottom: margin.bottom ?? 0,
+    left: margin.left ?? 0,
+  };
 }

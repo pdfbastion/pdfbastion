@@ -150,7 +150,12 @@ export interface PdfPipeline {
    * the same as for `nUp`.
    */
   booklet(options?: BookletOptions): PdfPipeline;
+  /**
+   * Show only a part of each page. What is cut is hidden, not removed: it stays in the file, and
+   * `toText()` still reads it. Use `redact()` to remove content for good.
+   */
   crop(options: CropOptions): PdfPipeline;
+  /** Change the size of pages, with their content, annotations, form fields and links. */
   resize(options: ResizeOptions): PdfPipeline;
   setMetadata(patch: MetadataPatch): PdfPipeline;
   repair(): PdfPipeline;
@@ -166,6 +171,7 @@ export interface PdfPipeline {
    */
   bates(options?: BatesOptions): PdfPipeline;
   headerFooter(options: HeaderFooterOptions): PdfPipeline;
+  /** Make an area of a page clickable. Nothing is drawn: add text or a shape to show it. */
   addLink(options: AddLinkOptions): PdfPipeline;
   // structure
   setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline;
@@ -214,7 +220,6 @@ export interface PdfPipeline {
   sanitize(options?: SanitizeOptions): PdfPipeline;
   // optimize
   compress(options?: CompressOptions): PdfPipeline;
-  grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline;
 
   // ocr
   /**

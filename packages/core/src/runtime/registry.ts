@@ -38,7 +38,6 @@ const PACKAGE_HINTS: Readonly<Record<string, string>> = {
   redact: '@pdfbastion/secure',
   sanitize: '@pdfbastion/secure',
   compress: '@pdfbastion/optimize',
-  grayscale: '@pdfbastion/optimize',
   ocr: '@pdfbastion/ocr',
 };
 
