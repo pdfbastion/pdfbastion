@@ -1,5 +1,17 @@
 # @pdfbastion/cli
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [0ad0feb]
+  - @pdfbastion/core@0.3.1
+  - @pdfbastion/secure@0.3.1
+  - @pdfbastion/annotate@0.3.1
+  - @pdfbastion/compare@0.3.1
+  - @pdfbastion/forms@0.3.1
+  - @pdfbastion/optimize@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
