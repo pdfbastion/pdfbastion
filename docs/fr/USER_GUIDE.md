@@ -81,6 +81,17 @@ sélectionnez. Elles ont vraiment disparu du nouveau fichier, elles ne sont pas 
 choisissez, dans un seul PDF ou un PDF par page. Contrairement à la division, les autres pages sont
 laissées de côté.
 
+### Comparer des PDF
+
+[Comparer des PDF](https://pdfbastion.com/fr/compare-pdf) montre ce qui a changé entre deux versions
+d'un document, page par page. Vérifiez quel fichier est l'original, inversez-les si besoin, puis
+comparez. Ce qui a été supprimé est en rouge, ce qui a été ajouté est en bleu, et les mots supprimés
+et ajoutés sont listés. Les pages annotées peuvent être téléchargées.
+
+- Les métadonnées, les pièces jointes et les liens ne sont pas comparés.
+- Deux scans d'une même page diffèrent toujours un peu, et les mots d'un scan ne sont listés que
+  s'il a été lu par OCR.
+
 ## Convertir
 
 ### PDF en JPG et PDF en PNG
@@ -115,8 +126,25 @@ convertir d'abord.
 en un clic ou téléchargez-le en fichier `.txt`. Vous obtenez du texte brut dans l'ordre de
 lecture, sans polices, mise en page ni images.
 
-Un document scanné est une photo de la page : il ne contient pas de texte à extraire (voir
-[Documents scannés](#documents-scannés)).
+Un document scanné est une photo de la page : il ne contient pas de texte à extraire. Utilisez [OCR
+PDF](#ocr-pdf) pour le lire.
+
+### OCR PDF
+
+[OCR PDF](https://pdfbastion.com/fr/ocr-pdf) lit le texte des pages scannées (OCR veut dire
+reconnaissance de texte).
+
+1. Choisissez la **langue du document** : français, anglais, espagnol, allemand, portugais ou arabe.
+2. Choisissez le résultat : un **PDF avec texte**, qui garde le même aspect mais dont le texte peut
+   être cherché et copié, ou un **fichier texte**.
+3. Vérifiez les noms, les nombres et les dates : des mots peuvent être mal lus.
+
+- Les pages imprimées et nettes sont bien lues. Les mauvais scans, les petits caractères, les
+  tableaux et les photos donnent plus d'erreurs, et l'arabe aussi. L'écriture manuscrite n'est pas
+  prise en charge.
+- Les pages qui ont déjà du texte ne sont pas lues, sauf si vous cochez l'option.
+- Le fichier de langue (2 Mo au plus) est téléchargé depuis pdfbastion.com au lancement. Votre
+  document n'est pas envoyé.
 
 ## Modifier et signer
 
@@ -215,8 +243,8 @@ noirs ou blancs, avec un texte facultatif comme `[CAVIARDÉ]`.
 Pourquoi ne pas dessiner un rectangle noir dans un autre logiciel ? Un rectangle noir ne fait que
 masquer le texte : n'importe qui peut encore le sélectionner et le copier en dessous.
 
-- Le texte contenu dans des images (scans, photos) ne peut pas encore être trouvé : dessinez une
-  zone dessus.
+- Le texte contenu dans des images (scans, photos) n'est trouvé qu'après une lecture avec [OCR
+  PDF](#ocr-pdf). Vous pouvez aussi dessiner une zone dessus.
 - **Relisez toujours un document caviardé avant de le partager, et gardez votre original.**
 
 ### Supprimer les métadonnées
@@ -263,10 +291,12 @@ aucun outil ne peut ouvrir le fichier : il n'y a aucun moyen de le contourner.
 
 ### Documents scannés
 
-Un scan est une image de la page, pas du texte. C'est pourquoi PDF en texte ne trouve rien, et
-pourquoi Caviarder un PDF ne peut pas y trouver de mots ni de données personnelles. Dessinez des
-zones dans Caviarder un PDF pour retirer des parties d'un scan. La reconnaissance de texte (OCR)
-est prévue.
+Un scan est une image de la page, pas du texte. C'est pourquoi PDF en texte n'y trouve rien, et
+pourquoi Caviarder un PDF ne peut pas y trouver de mots ni de données personnelles. Passez d'abord
+le scan dans [OCR PDF](#ocr-pdf), puis ouvrez le résultat dans ces outils.
+
+L'OCR peut mal lire un mot, et Caviarder un PDF ne trouve pas un mot mal lu : relisez chaque page
+après le caviardage, et dessinez des zones sur ce qui reste.
 
 ### Gros fichiers
 

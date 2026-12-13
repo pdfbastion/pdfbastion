@@ -80,6 +80,18 @@ sind wirklich aus der neuen Datei verschwunden, nicht nur ausgeblendet.
 wählen, in einem PDF oder in einem PDF pro Seite. Anders als beim Teilen bleiben die übrigen
 Seiten außen vor.
 
+### PDF vergleichen
+
+[PDF vergleichen](https://pdfbastion.com/de/compare-pdf) zeigt Seite für Seite, was sich zwischen
+zwei Versionen eines Dokuments geändert hat. Prüfen Sie, welche Datei das Original ist, tauschen Sie
+die Dateien bei Bedarf und vergleichen Sie. Entferntes ist rot, Hinzugefügtes blau, und die
+entfernten und hinzugefügten Wörter werden aufgelistet. Die markierten Seiten lassen sich
+herunterladen.
+
+- Metadaten, Anhänge und Links werden nicht verglichen.
+- Zwei Scans derselben Seite unterscheiden sich immer ein wenig, und die Wörter eines Scans werden
+  nur aufgelistet, wenn er mit OCR gelesen wurde.
+
 ## Konvertieren
 
 ### PDF in JPG und PDF in PNG
@@ -114,8 +126,25 @@ umwandeln.
 mit einem Klick oder laden Sie ihn als `.txt`-Datei herunter. Sie erhalten reinen Text in
 Lesereihenfolge, ohne Schriften, Layout oder Bilder.
 
-Ein gescanntes Dokument ist ein Foto der Seite: Es enthält keinen Text zum Extrahieren (siehe
-[Gescannte Dokumente](#gescannte-dokumente)).
+Ein gescanntes Dokument ist ein Foto der Seite: Es enthält keinen Text zum Extrahieren. Mit [OCR
+PDF](#ocr-pdf) können Sie es auslesen.
+
+### OCR PDF
+
+[OCR PDF](https://pdfbastion.com/de/ocr-pdf) liest den Text gescannter Seiten (OCR bedeutet
+Texterkennung).
+
+1. Wählen Sie die **Sprache des Dokuments**: Deutsch, Englisch, Französisch, Spanisch, Portugiesisch
+   oder Arabisch.
+2. Wählen Sie das Ergebnis: ein **durchsuchbares PDF**, das gleich aussieht, dessen Text Sie aber
+   durchsuchen und kopieren können, oder eine **Textdatei**.
+3. Prüfen Sie Namen, Zahlen und Daten: Einzelne Wörter können falsch gelesen sein.
+
+- Saubere, gedruckte Seiten werden gut gelesen. Schlechte Scans, kleine Schrift, Tabellen und Fotos
+  führen zu mehr Fehlern, Arabisch ebenfalls. Handschrift wird nicht unterstützt.
+- Seiten, die schon Text haben, werden nicht gelesen, außer Sie wählen die Option.
+- Die Sprachdatei (höchstens 2 MB) wird beim Start von pdfbastion.com geladen. Ihr Dokument wird
+  nicht gesendet.
 
 ## Bearbeiten und unterschreiben
 
@@ -212,8 +241,8 @@ schwarze oder weiße Kästen, optional mit einem Text wie `[GESCHWÄRZT]`.
 Warum nicht einfach in einem anderen Programm ein schwarzes Rechteck zeichnen? Ein schwarzes
 Rechteck verdeckt den Text nur: Jeder kann ihn darunter noch markieren und kopieren.
 
-- Text in Bildern (Scans, Fotos) kann noch nicht gefunden werden: Zeichnen Sie stattdessen einen
-  Bereich darüber.
+- Text in Bildern (Scans, Fotos) wird erst gefunden, nachdem [OCR PDF](#ocr-pdf) ihn gelesen hat.
+  Sie können auch einen Bereich darüber zeichnen.
 - **Prüfen Sie ein geschwärztes Dokument immer vor dem Teilen, und behalten Sie Ihr Original.**
 
 ### Metadaten entfernen
@@ -260,9 +289,12 @@ Werkzeug die Datei öffnen: Es gibt keinen Weg daran vorbei.
 
 ### Gescannte Dokumente
 
-Ein Scan ist ein Bild der Seite, kein Text. Deshalb findet PDF in Text nichts, und PDF schwärzen
-findet darin weder Wörter noch personenbezogene Daten. Zeichnen Sie in PDF schwärzen Bereiche, um
-Teile eines Scans zu entfernen. Texterkennung (OCR) ist geplant.
+Ein Scan ist ein Bild der Seite, kein Text. Deshalb findet PDF in Text darin nichts, und PDF
+schwärzen findet weder Wörter noch personenbezogene Daten. Machen Sie den Scan zuerst mit [OCR
+PDF](#ocr-pdf) durchsuchbar und öffnen Sie das Ergebnis dann in diesen Werkzeugen.
+
+OCR kann ein Wort falsch lesen, und PDF schwärzen findet ein falsch gelesenes Wort nicht: Sehen Sie
+nach dem Schwärzen jede Seite an, und zeichnen Sie Bereiche über das, was übrig ist.
 
 ### Große Dateien
 

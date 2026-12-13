@@ -75,6 +75,17 @@ Desaparecen de verdad del archivo nuevo, no solo se ocultan.
 elijas, en un solo PDF o en un PDF por página. A diferencia de dividir, las demás páginas se
 quedan fuera.
 
+### Comparar PDF
+
+[Comparar PDF](https://pdfbastion.com/es/compare-pdf) muestra qué ha cambiado entre dos versiones de
+un documento, página por página. Comprueba cuál es el original, intercambia los archivos si hace
+falta y compara. Lo eliminado aparece en rojo, lo añadido en azul, y se enumeran las palabras
+eliminadas y añadidas. Puedes descargar las páginas marcadas.
+
+- Los metadatos, los archivos adjuntos y los enlaces no se comparan.
+- Dos escaneos de la misma página siempre difieren un poco, y las palabras de un escaneo solo se
+  enumeran si se ha leído con OCR.
+
 ## Convertir
 
 ### PDF a JPG y PDF a PNG
@@ -107,8 +118,24 @@ foto de los iPhone y los iPad: añade las fotos directamente, no hace falta conv
 un clic o descárgalo como archivo `.txt`. Obtienes texto plano en orden de lectura, sin fuentes,
 diseño ni imágenes.
 
-Un documento escaneado es una foto de la página: no contiene texto que extraer (ver
-[Documentos escaneados](#documentos-escaneados)).
+Un documento escaneado es una foto de la página: no contiene texto que extraer. Usa [OCR
+PDF](#ocr-pdf) para leerlo.
+
+### OCR PDF
+
+[OCR PDF](https://pdfbastion.com/es/ocr-pdf) lee el texto de las páginas escaneadas (OCR significa
+reconocimiento de texto).
+
+1. Elige el **idioma del documento**: español, inglés, francés, alemán, portugués o árabe.
+2. Elige el resultado: un **PDF con texto**, que se ve igual pero permite buscar y copiar el texto,
+   o un **archivo de texto**.
+3. Comprueba nombres, números y fechas: algunas palabras pueden leerse mal.
+
+- Las páginas impresas y nítidas se leen bien. Los escaneos malos, la letra pequeña, las tablas y
+  las fotos dan más errores, y el árabe también. La escritura a mano no es compatible.
+- Las páginas que ya tienen texto no se leen, salvo que marques la opción.
+- El archivo de idioma (2 MB como máximo) se descarga de pdfbastion.com al empezar. Tu documento no
+  se envía.
 
 ## Editar y firmar
 
@@ -202,8 +229,8 @@ con un texto opcional como `[CENSURADO]`.
 ¿Por qué no dibujar un rectángulo negro en otro programa? Un rectángulo negro solo oculta el
 texto: cualquiera puede seleccionarlo y copiarlo por debajo.
 
-- El texto dentro de imágenes (escaneos, fotos) todavía no se puede encontrar: dibuja una zona
-  encima.
+- El texto dentro de imágenes (escaneos, fotos) solo se encuentra después de leerlo con [OCR
+  PDF](#ocr-pdf). También puedes dibujar una zona encima.
 - **Revisa siempre un documento censurado antes de compartirlo y guarda tu original.**
 
 ### Quitar metadatos
@@ -250,9 +277,12 @@ abrir el archivo: no hay forma de evitarlo.
 
 ### Documentos escaneados
 
-Un escaneo es una imagen de la página, no texto. Por eso PDF a texto no encuentra nada, y Censurar
-PDF no puede encontrar palabras ni datos personales en él. Dibuja zonas en Censurar PDF para quitar
-partes de un escaneo. El reconocimiento de texto (OCR) está previsto.
+Un escaneo es una imagen de la página, no texto. Por eso PDF a texto no encuentra nada en él, y
+Censurar PDF no puede encontrar palabras ni datos personales. Pasa primero el escaneo por [OCR
+PDF](#ocr-pdf) y abre después el resultado en estas herramientas.
+
+El OCR puede leer mal una palabra, y Censurar PDF no encuentra una palabra mal leída: revisa cada
+página después de censurar y dibuja zonas sobre lo que quede.
 
 ### Archivos grandes
 
