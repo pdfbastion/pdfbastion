@@ -14,6 +14,7 @@ import type {
   SecretRef,
 } from '../api/recipe.ts';
 import { PdfBastionError } from '../errors.ts';
+import { checkOptions } from './explain.ts';
 import { isBinaryInput } from '../runtime/read-input.ts';
 
 /** A step as recorded by the builder, before compilation. @internal */
@@ -126,6 +127,7 @@ class Compiler {
 
   pdfSource(source: unknown, path: string): JsonValue {
     if (isPlainObject(source) && 'input' in source) {
+      checkOptions(path, source, ['input', 'id', 'password']);
       const named = source as unknown as NamedPdfInput;
       const options: { id?: string; password?: string } = {};
       if (named.id !== undefined) options.id = named.id;
@@ -213,7 +215,7 @@ class Compiler {
   step(step: LiveStep, index: number): RecipeStep {
     const path = `steps[${index}].${step.op}`;
     if (!isPlainObject(step.args)) {
-      throw new PdfBastionError('INVALID_ARGUMENT', `${path}: arguments must be an object.`);
+      throw new PdfBastionError('INVALID_ARGUMENT', `"${step.op}" needs an object of options.`);
     }
     const args: Record<string, JsonValue> = {};
     const secretFields = SECRET_FIELDS[step.op] ?? [];
@@ -277,7 +279,10 @@ export function compile(
   includeSecrets: boolean,
 ): CompiledRecipe {
   const compiler = new Compiler(includeSecrets);
-  if (main) compiler.input(main.input, 'pdf', main.options, 'pdf(input)');
+  if (main) {
+    checkOptions('pdf()', main.options, ['id', 'password']);
+    compiler.input(main.input, 'pdf', main.options, 'pdf(input)');
+  }
   const recipeSteps = steps.map((s, i) => compiler.step(s, i));
   const { inputs, files } = compiler.inputs();
   return {

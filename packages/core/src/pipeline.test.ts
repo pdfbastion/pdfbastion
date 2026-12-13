@@ -302,7 +302,7 @@ describe('encrypted inputs', () => {
   it('never drops encryption silently', async () => {
     const locked = await encryptedPdf({ userPassword: 'open', ownerPassword: 'owner' });
     expect(await rejection(pdf(locked, { password: 'open' }).rotate({ degrees: 90 }).save())).toBe(
-      'INVALID_ARGUMENT',
+      'ENCRYPTION_CHOICE_REQUIRED',
     );
   });
 
