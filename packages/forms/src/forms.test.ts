@@ -192,6 +192,30 @@ describe('addFormField', () => {
     for (const other of sizes) expect(other).toEqual(sizes[0]);
   });
 
+  it('flattens fields where they are shown on a resized page', async () => {
+    const form = pdf(
+      await pdf(await samplePdf({ pages: 1, size: [500, 500] }))
+        .addFormField(
+          { type: 'text', name: 'a', ...at(100), value: 'Short' },
+          {
+            type: 'checkbox',
+            name: 'b',
+            page: 1,
+            area: { x: 60, y: 150, width: 20, height: 20 },
+            checked: true,
+          },
+          { type: 'checkbox', name: 'c', page: 1, area: { x: 90, y: 150, width: 20, height: 20 } },
+        )
+        .save(),
+    );
+    for (const side of [250, 1000]) {
+      const resized = form.resize({ size: { width: side, height: side } });
+      const [live] = await resized.toImages({ dpi: 72 });
+      const [flat] = await resized.flattenForm().toImages({ dpi: 72 });
+      expect(flat?.bytes).toEqual(live?.bytes);
+    }
+  });
+
   it('fits each new value in the field', async () => {
     const size = async (value: string): Promise<number | undefined> => {
       const form = pdf(await samplePdf({ pages: 1 })).addFormField({

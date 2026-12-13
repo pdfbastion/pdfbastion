@@ -3,6 +3,7 @@
  */
 import {
   PDFCheckBox,
+  type PDFContext,
   PDFDict,
   PDFDropdown,
   type PDFField,
@@ -11,7 +12,9 @@ import {
   PDFName,
   PDFOptionList,
   PDFRadioGroup,
+  PDFRef,
   PDFSignature,
+  PDFStream,
   PDFTextField,
 } from '@cantoo/pdf-lib';
 import {
@@ -20,7 +23,14 @@ import {
   PdfBastionError,
 } from '@pdfbastion/core';
 import type { FormsArgs } from '@pdfbastion/core/internal';
-import type { PdfLibDocument } from '@pdfbastion/core/internal/pdf-lib';
+import {
+  appearancePlacement,
+  arrayOf,
+  type Matrix,
+  multiply,
+  numberOf,
+  type PdfLibDocument,
+} from '@pdfbastion/core/internal/pdf-lib';
 
 type Context = OperationContext<PdfLibDocument>;
 type Value = FormsArgs<'fillForm'>['values'][string];
@@ -133,6 +143,50 @@ export function updateAppearance(field: PDFField, name: string, formFont: () => 
 }
 
 /**
+ * pdf-lib draws the appearances of flattened fields at their own size, from the corner of the
+ * field. When that is not where a reader shows them (a page that was resized, files of other
+ * tools), give the field a copy whose matrix places it.
+ */
+function fitAppearances(context: PDFContext, widget: PDFDict): void {
+  const appearances = widget.lookupMaybe(PDFName.of('AP'), PDFDict);
+  const normal = appearances?.get(PDFName.of('N'));
+  if (!appearances || !normal) return;
+  const rect = arrayOf(context, widget.get(PDFName.of('Rect')))?.asArray() ?? [];
+  const [x = 0, y = 0] = rect.map((value) => numberOf(context, value));
+
+  const fit = (ref: PDFRef): PDFRef => {
+    const stream = context.lookup(ref);
+    const placement = stream instanceof PDFStream && appearancePlacement(widget, stream);
+    if (!placement) return ref;
+    const own = arrayOf(context, stream.dict.get(PDFName.of('Matrix')))?.asArray();
+    const matrix = (own?.map((value) => numberOf(context, value) ?? 0) ?? [
+      1, 0, 0, 1, 0, 0,
+    ]) as unknown as Matrix;
+    const fitted = multiply(multiply(matrix, placement), [1, 0, 0, 1, -x, -y]);
+    if (fitted.every((value, i) => Math.abs(value - (matrix[i] ?? 0)) < 0.001)) return ref;
+    const copy = stream.clone(context);
+    copy.dict.set(PDFName.of('Matrix'), context.obj([...fitted]));
+    return context.register(copy);
+  };
+
+  let fitted: PDFRef | PDFDict;
+  if (normal instanceof PDFRef && context.lookup(normal) instanceof PDFStream) {
+    fitted = fit(normal);
+  } else {
+    const states = context.lookup(normal);
+    if (!(states instanceof PDFDict)) return;
+    const copy = states.clone(context);
+    for (const [state, value] of states.entries()) {
+      if (value instanceof PDFRef) copy.set(state, fit(value));
+    }
+    fitted = copy;
+  }
+  const own = appearances.clone(context);
+  own.set(PDFName.of('N'), fitted);
+  widget.set(PDFName.of('AP'), own);
+}
+
+/**
  * Flatten the form: field appearances become page content and the fields are removed. Fields
  * without an appearance (forms that rely on the viewer's NeedAppearances) get one first.
  */
@@ -148,6 +202,9 @@ function flatten(ctx: Context, form: PDFForm, font: () => PDFFont): void {
     if (!(field instanceof PDFSignature) && field.needsAppearancesUpdate()) {
       updateAppearance(field, field.getName(), font);
     }
+  }
+  for (const field of fields) {
+    for (const { dict } of field.acroField.getWidgets()) fitAppearances(ctx.doc.pdf.context, dict);
   }
   form.flatten({ updateFieldAppearances: false });
 }

@@ -17,11 +17,14 @@ import {
   type PDFDocument,
   type PDFFont,
   type PDFImage,
+  PDFArray,
   PDFDict,
   PDFName,
+  PDFNumber,
   type PDFOperator,
   type PDFPage,
   type PDFRef,
+  type PDFStream,
   popGraphicsState,
   pushGraphicsState,
   rgb,
@@ -350,6 +353,50 @@ export function userBounds(
     right: Math.max(...xs) + margin,
     top: Math.max(...ys) + margin,
   };
+}
+
+// ─── appearances ───────────────────────────────────────────────────────────────────────────
+
+function numbers(array: PDFArray | undefined, count: number): number[] | undefined {
+  if (array?.size() !== count) return undefined;
+  const values = array.asArray().map((item) => (item instanceof PDFNumber ? item.asNumber() : NaN));
+  return values.every(Number.isFinite) ? values : undefined;
+}
+
+/**
+ * Matrix placing an appearance on the page (PDF 32000-1, 12.5.5): its bounding box, transformed
+ * by its own matrix, is fitted into the annotation rectangle.
+ *
+ * @internal
+ */
+export function appearancePlacement(annotation: PDFDict, form: PDFStream): Matrix | undefined {
+  const rect = numbers(annotation.lookupMaybe(PDFName.of('Rect'), PDFArray), 4);
+  const bbox = numbers(form.dict.lookupMaybe(PDFName.of('BBox'), PDFArray), 4);
+  if (!rect || !bbox) return undefined;
+  const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] =
+    numbers(form.dict.lookupMaybe(PDFName.of('Matrix'), PDFArray), 6) ?? [];
+  const [bx1 = 0, by1 = 0, bx2 = 0, by2 = 0] = bbox;
+  const transformed = [
+    [bx1, by1],
+    [bx2, by1],
+    [bx1, by2],
+    [bx2, by2],
+  ].map(([x = 0, y = 0]) => [a * x + c * y + e, b * x + d * y + f] as const);
+  const xs = transformed.map(([x]) => x);
+  const ys = transformed.map(([, y]) => y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const boxWidth = Math.max(...xs) - minX;
+  const boxHeight = Math.max(...ys) - minY;
+  const [rx1 = 0, ry1 = 0, rx2 = 0, ry2 = 0] = rect;
+  const left = Math.min(rx1, rx2);
+  const bottom = Math.min(ry1, ry2);
+  const width = Math.abs(rx2 - rx1);
+  const height = Math.abs(ry2 - ry1);
+  if (boxWidth <= 0 || boxHeight <= 0 || width <= 0 || height <= 0) return undefined;
+  const sx = width / boxWidth;
+  const sy = height / boxHeight;
+  return [sx, 0, 0, sy, left - minX * sx, bottom - minY * sy];
 }
 
 // ─── fonts ─────────────────────────────────────────────────────────────────────────────────
