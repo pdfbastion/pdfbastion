@@ -17,12 +17,12 @@ import {
 } from './protocol.ts';
 
 /** A started worker, whatever the platform. @internal */
-export interface WorkerHandle {
-  post(message: ToWorkerMessage, transfer: ArrayBuffer[]): void;
+export interface WorkerHandle<In = ToWorkerMessage, Out = WorkerMessage> {
+  post(message: In, transfer: ArrayBuffer[]): void;
   terminate(): void;
   /** Node: let the process exit while the worker is idle. */
   idle(isIdle: boolean): void;
-  onMessage: (message: WorkerMessage) => void;
+  onMessage: (message: Out) => void;
   onFailure: (error: unknown) => void;
 }
 

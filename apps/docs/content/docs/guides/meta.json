@@ -6,6 +6,7 @@
     "xfdf",
     "compress",
     "redact",
+    "ocr",
     "forms",
     "sign",
     "verify",

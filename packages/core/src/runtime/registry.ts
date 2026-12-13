@@ -39,6 +39,7 @@ const PACKAGE_HINTS: Readonly<Record<string, string>> = {
   sanitize: '@pdfbastion/secure',
   compress: '@pdfbastion/optimize',
   grayscale: '@pdfbastion/optimize',
+  ocr: '@pdfbastion/ocr',
 };
 
 function isPlugin(value: unknown): value is PdfBastionPlugin {

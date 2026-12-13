@@ -27,4 +27,33 @@ export default defineConfig({
 If you install `@pdfbastion/core` directly instead of `pdfbastion`, the `include` entries start
 with `@pdfbastion/core > `.
 
+## With plugins you register yourself
+
+Operations of a plugin added with `use()`, such as [`ocr()`](../guides/ocr.mdx), run on the page and
+not in the library's worker. The development server must then serve the library as it is too: add it,
+and the plugin, to `exclude`.
+
+```ts title="vite.config.ts"
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  optimizeDeps: {
+    exclude: [
+      'pdfbastion',
+      '@pdfbastion/core',
+      '@pdfbastion/ocr',
+      '@embedpdf/pdfium',
+      '@jsquash/png',
+      '@jsquash/jpeg',
+      '@jsquash/webp',
+    ],
+    include: [
+      'pdfbastion > @pdfbastion/core > @cantoo/pdf-lib',
+      'pdfbastion > @pdfbastion/core > @cantoo/fontkit',
+    ],
+  },
+  worker: { format: 'es' },
+});
+```
+
 Then use the library as in [the browser guide](./browser.mdx).

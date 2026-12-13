@@ -6,6 +6,18 @@
  * @packageDocumentation
  * @internal
  */
-export { serveWorker } from './runtime/serve-worker.ts';
-export { shutdownWorkerPool, useWorkerScript, workerPoolStats } from './runtime/run.ts';
-export type { WorkerScript } from './runtime/pool.ts';
+export { getConfig } from './config.ts';
+export { wasmBytes } from './engines/wasm.ts';
+export { detectSpawner, READY_TIMEOUT_MS } from './runtime/pool.ts';
+export type { WorkerHandle, WorkerScript } from './runtime/pool.ts';
+export { deserializeError, serializeError, transferable } from './runtime/protocol.ts';
+export type { SerializedError, WasmSettings } from './runtime/protocol.ts';
+export {
+  resolveWasm,
+  shutdownWorkerPool,
+  useWorkerScript,
+  wasmSettings,
+  workerPoolStats,
+} from './runtime/run.ts';
+export { connect, serveWorker } from './runtime/serve-worker.ts';
+export type { Port } from './runtime/serve-worker.ts';

@@ -102,8 +102,8 @@ A warning (`REDACTED_OUTSIDE_PAGES`) lists what was removed or cut there.
 
 Limits:
 
-- **Text inside images** (scans, screenshots) cannot be found: run OCR first or redact the area.
-  In a scan that OCR software has already read, matches are removed from the picture too, where the
+- **Text inside images** (scans, screenshots) cannot be found: run `ocr` first, from
+  [`@pdfbastion/ocr`](../ocr), or redact the area. In a scan that was read, by it or by other software, matches are removed from the picture too, where the
   software placed the words: check that each one is fully covered.
   `redact` warns with `TEXT_IN_IMAGES` when it searched pages that hold images.
 - Text is found as PDFium extracts it: a word split by unusual spacing or drawn with a font

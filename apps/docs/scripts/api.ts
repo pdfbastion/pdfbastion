@@ -19,6 +19,7 @@ const PACKAGES = [
   { dir: 'secure', name: '@pdfbastion/secure', text: 'Protect, unlock, redact, sanitize.' },
   { dir: 'optimize', name: '@pdfbastion/optimize', text: 'Compress.' },
   { dir: 'compare', name: '@pdfbastion/compare', text: 'Compare two PDFs.' },
+  { dir: 'ocr', name: '@pdfbastion/ocr', text: 'Make scans searchable. Not in `pdfbastion`.' },
   { dir: 'cli', name: '@pdfbastion/cli', text: 'The `pdfbastion` command, as a module.' },
 ] as const;
 
@@ -50,9 +51,9 @@ await writeFile(
   join(OUT, 'index.mdx'),
   frontmatter('API reference', 'Every export of the packages, generated from their TSDoc.') +
     [
-      'Generated from the source with TypeDoc. The `pdfbastion` package re-exports all of',
-      'these, and registers the plugins: `import { pdf } from "pdfbastion"` is all most',
-      'projects need.',
+      'Generated from the source with TypeDoc. The `pdfbastion` package re-exports these, except',
+      '`@pdfbastion/ocr` and `@pdfbastion/cli`, and registers the plugins:',
+      '`import { pdf } from "pdfbastion"` is all most projects need.',
       '',
       ...PACKAGES.map((p) => `- [${p.name}](./${p.dir}.mdx): ${p.text}`),
       '',

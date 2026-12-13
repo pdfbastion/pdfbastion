@@ -22,22 +22,24 @@ import {
 /** Answers to this worker's `wasm` requests, by asset. */
 const wasmRequests = new Map<string, (reply: WasmReply) => void>();
 
-interface Port {
-  post(message: WorkerMessage, transfer?: ArrayBuffer[]): void;
-  listen(handler: (message: ToWorkerMessage) => void): void;
+/** A worker's link to the thread that started it. @internal */
+export interface Port<In = ToWorkerMessage, Out = WorkerMessage> {
+  post(message: Out, transfer?: ArrayBuffer[]): void;
+  listen(handler: (message: In) => void): void;
 }
 
 interface NodePort {
   postMessage(message: unknown, transfer?: readonly ArrayBuffer[]): void;
-  on(event: 'message', handler: (message: ToWorkerMessage) => void): void;
+  on(event: 'message', handler: (message: never) => void): void;
 }
 
 interface WorkerScope {
   postMessage(message: unknown, transfer?: ArrayBuffer[]): void;
-  addEventListener(type: 'message', handler: (event: { data: ToWorkerMessage }) => void): void;
+  addEventListener(type: 'message', handler: (event: { data: never }) => void): void;
 }
 
-async function connect(): Promise<Port> {
+/** The link, in a Web Worker or a Node `worker_threads` one. @internal */
+export async function connect<In = ToWorkerMessage, Out = WorkerMessage>(): Promise<Port<In, Out>> {
   const proc = (globalThis as { process?: { versions?: { node?: string } } }).process;
   if (typeof proc?.versions?.node === 'string') {
     const specifier = 'node:worker_threads';

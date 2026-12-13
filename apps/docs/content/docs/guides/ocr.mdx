@@ -1,0 +1,103 @@
+---
+title: Make scans searchable
+description: Read the text of scanned pages with OCR, on the device, then search, copy or redact it.
+---
+
+A scanned page is a picture: nothing in it can be searched or copied. `ocr()` reads the words in the
+picture and writes them over it as invisible text. What the page shows does not change.
+
+It is a separate package, because the recognition engine is large (about 730 kB compressed):
+
+```bash
+npm install pdfbastion @pdfbastion/ocr
+```
+
+```ts
+import { ocrPlugin } from '@pdfbastion/ocr';
+import { pdf, use } from 'pdfbastion';
+
+declare const scan: Blob;
+
+use(ocrPlugin);
+
+const response = await fetch('/languages/fra.traineddata');
+const language = await response.arrayBuffer();
+
+const searchable = await pdf(scan).ocr({ language }).save();
+```
+
+To get only the text, end with `toText()` instead of `save()`.
+
+## Language files
+
+The library contains no language and downloads none: you give it the content of a Tesseract language
+file. The official files are in
+[tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) (Apache-2.0), one per language, such
+as `eng.traineddata` or `ara.traineddata`. Host those you need with your application, so that no one
+else learns what your visitors read.
+
+An `ArrayBuffer` is emptied by the run that uses it. To read several files, keep a `Uint8Array` or a
+`Blob`.
+
+One step reads one language. When pages are in different languages, use one step for each:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const scan: Blob;
+declare const french: Blob;
+declare const arabic: Blob;
+
+const bytes = await pdf(scan)
+  .ocr({ language: french, pages: '1-3' })
+  .ocr({ language: arabic, pages: '4-6' })
+  .save();
+```
+
+## Pages that already have text
+
+They are skipped, with an `OCR_PAGE_SKIPPED` warning. With `force: true`, they are read too, and only
+the words that are not there yet are added: useful for a page of text with a scanned stamp.
+
+A page where nothing is read gives an `OCR_NO_TEXT` warning.
+
+## Redact a scan
+
+Once read, a scan can be redacted by text. The words are removed from the invisible text and from the
+picture:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const scan: Blob;
+declare const language: Blob;
+
+const clean = await pdf(scan)
+  .ocr({ language })
+  .redact({ text: ['Jane Doe'], detect: ['iban', 'email'] })
+  .save();
+```
+
+<Callout type="warn" title="Check every page">
+  A word that was read wrong is not found, so it stays in the picture. Look at each page of the
+  result, and redact what was missed with `areas`.
+</Callout>
+
+## Limits
+
+- **Recognition is a reading, not a proof.** Check names, numbers and dates, above all on poor scans.
+- It reads printed text, not handwriting. Below 150 dpi, expect more mistakes.
+- Arabic is read and can be searched, with more mistakes than Latin scripts.
+- Pages scanned sideways or upside down are read in the right direction, but not turned: use
+  `rotate()`.
+
+## In the browser
+
+Pages are read in workers, several at once, so the page does not freeze while they are read. The other
+steps of a pipeline that has `ocr()` run on the calling thread, as for any plugin added with `use()`.
+With Vite, the development server needs
+[a few settings](../getting-started/vite.mdx#with-plugins-you-register-yourself).
+
+The engine's WebAssembly files are in the package's `dist/wasm/` folder, and load as
+[those of the core](../getting-started/browser.mdx#webassembly-files). If you set `wasm.baseUrl`, put
+`tesseract-core.wasm` and `tesseract-core-fallback.wasm` in the same folder as the others.
