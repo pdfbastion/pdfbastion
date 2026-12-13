@@ -197,7 +197,7 @@ export async function watermark(ctx: Context, args: CoreArgs<'watermark'>): Prom
     const loaded = await loadFont(ctx, args.font);
     assertDrawable(loaded, args.text, 'watermark');
     const block = layoutText(loaded.font, args.text, args.size ?? WATERMARK_SIZE);
-    const rotate = args.rotate ?? 45;
+    const rotate = args.rotate ?? -45;
     await eachPage(
       ctx,
       args.pages,
