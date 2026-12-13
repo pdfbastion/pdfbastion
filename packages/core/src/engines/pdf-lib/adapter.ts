@@ -9,6 +9,7 @@ import type { InfoCapableAdapter } from '../../runtime/execute.ts';
 import type { PdfLibDocument } from './document.ts';
 import { documentInfo, encryptionInfo } from './info.ts';
 import { scanJavaScript } from './javascript.ts';
+import { encryptStrings } from './encrypt-strings.ts';
 import { collectGarbage } from './pages.ts';
 
 function isWrongPassword(error: unknown): boolean {
@@ -52,7 +53,14 @@ async function open(bytes: Uint8Array, options: EngineOpenOptions): Promise<PdfL
   }
   const attempt = async (password: string): Promise<PDFDocument | undefined> => {
     try {
-      return await load(bytes, false, password);
+      const pdf = await load(bytes, false, password);
+      // pdf-lib tries to decrypt cross-reference streams, which never are encrypted, and so loses
+      // what their trailer says. Reading the file without a password got it right.
+      const { trailerInfo } = pdf.context;
+      const { Info: info, ID: id } = probe.context.trailerInfo;
+      if (info) trailerInfo.Info ??= info;
+      if (id) trailerInfo.ID ??= id;
+      return pdf;
     } catch (cause) {
       if (isWrongPassword(cause)) return undefined;
       if (cause instanceof EncryptedPDFError) {
@@ -104,6 +112,7 @@ async function save(doc: PdfLibDocument, options: EngineSaveOptions): Promise<Ui
       return linearize(pdf);
     }
     collectGarbage(pdf);
+    encryptStrings(pdf);
   }
   return pdf.save({
     useObjectStreams: !incremental,
