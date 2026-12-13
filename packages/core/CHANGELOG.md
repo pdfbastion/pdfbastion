@@ -1,5 +1,25 @@
 # @pdfbastion/core
 
+## 0.3.0
+
+### Minor Changes
+
+- f0c8db4: Add `doc.layers()`, which lists the layers of a document with their groups and whether they show, and
+  `setLayers({ show, hide })`, which chooses the ones shown when the file is opened and in `toImages()`.
+  Hidden content stays in the file: `sanitize()` removes it. `pdfbastion info` lists the layers.
+  
+  `sanitize()` now also removes the layers that hide themselves on screen through an automatic state.
+- 1b23d73: Add `save({ linearize: true })`, which orders the file so that a reader can show its first page before
+  the rest is downloaded ("fast web view"). On the command line: `--linearize` on `merge`, `rotate`,
+  `redact` and `xfdf import`.
+- 658fca0: Add `setPageLabels(ranges)`, which sets the page numbers readers show next to the pages (i, ii, 1, 2,
+  A-1), and `doc.pageLabels()`, which reads them. `pdfbastion info` shows them when they differ from
+  1, 2, 3…
+- 161c6a9: Exchange annotations with other PDF applications through XFDF files: `exportXfdf(file)` writes them,
+  `importXfdf({ xfdf })` adds them to a document and draws each one. Authors, dates and answers are
+  kept, and an annotation imported again replaces the one of the same name. On the command line:
+  `pdfbastion xfdf export` and `pdfbastion xfdf import`.
+
 ## 0.2.2
 
 ### Patch Changes

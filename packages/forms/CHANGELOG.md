@@ -1,5 +1,15 @@
 # @pdfbastion/forms
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [f0c8db4]
+- Updated dependencies [1b23d73]
+- Updated dependencies [658fca0]
+- Updated dependencies [161c6a9]
+  - @pdfbastion/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
