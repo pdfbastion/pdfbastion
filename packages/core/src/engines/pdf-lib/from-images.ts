@@ -15,34 +15,16 @@ import {
 import type { OperationContext } from '../../api/plugin.ts';
 import { PdfBastionError } from '../../errors.ts';
 import type { CoreArgs } from '../../operations/core-schemas.ts';
-import type { JsonMargins } from '../../recipe/schema.ts';
-import { pageSizePoints } from '../page-sizes.ts';
+import { marginSides, pageSizePoints } from '../page-sizes.ts';
 import type { PdfLibDocument } from './document.ts';
 import { embedImage, orientationMatrix, POINTS_PER_PIXEL } from './images.ts';
 
 type Args = CoreArgs<'fromImages'>;
 
-function margins(margin: JsonMargins | undefined): {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-} {
-  if (margin === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
-  if (typeof margin === 'number')
-    return { top: margin, right: margin, bottom: margin, left: margin };
-  return {
-    top: margin.top ?? 0,
-    right: margin.right ?? 0,
-    bottom: margin.bottom ?? 0,
-    left: margin.left ?? 0,
-  };
-}
-
 /** @internal */
 export async function fromImages(ctx: OperationContext<PdfLibDocument>, args: Args): Promise<void> {
   const pdf = ctx.doc.pdf;
-  const margin = margins(args.margin);
+  const margin = marginSides(args.margin);
   for (const [index, ref] of args.images.entries()) {
     if (ctx.signal.aborted) return;
     const { image, orientation, width, height } = await embedImage(pdf, await ctx.readInput(ref), {

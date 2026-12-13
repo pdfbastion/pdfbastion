@@ -39,7 +39,7 @@
       "dist/assets/remove-*.js",
       "dist/assets/annotations-*.js"
     ],
-    "limit": "255 kB",
+    "limit": "260 kB",
     "gzip": true
   },
   {

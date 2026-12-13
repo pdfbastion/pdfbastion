@@ -24,7 +24,7 @@
       "packages/core/dist/wasm-*.js",
       "packages/core/dist/outline-*.js"
     ],
-    "limit": "34 kB",
+    "limit": "38 kB",
     "gzip": true
   },
   {

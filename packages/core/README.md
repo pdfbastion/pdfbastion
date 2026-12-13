@@ -196,6 +196,23 @@ JPEG, PNG and WebP are accepted, detected from their content. JPEG files are emb
 needs the optional HEIC plugin. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
 
+### Crop, resize and links
+
+```ts
+const bytes = await pdf(file)
+  .crop({ margins: 20 }) // or { area: { x, y, width, height } }
+  .resize({ size: 'A4' })
+  .addLink({
+    page: 1,
+    area: { x: 72, y: 72, width: 100, height: 14 },
+    to: { url: 'https://example.com' },
+  })
+  .save();
+```
+
+`crop` hides what it cuts and does not remove it: use `redact` for that. `resize` moves
+annotations, form fields, links and bookmarks with the content.
+
 ### Text, images and shapes
 
 ```ts

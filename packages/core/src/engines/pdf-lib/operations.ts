@@ -37,6 +37,7 @@ import {
 } from './content.ts';
 import { fromImages } from './from-images.ts';
 import { booklet, nUp } from './imposition.ts';
+import { crop, resize } from './page-boxes.ts';
 import { setLayers } from './layers.ts';
 import {
   defaultLabels,
@@ -47,7 +48,7 @@ import {
   writePageLabels,
 } from './page-labels.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
-import { addAttachment, removeAttachments, setBookmarks } from './structure.ts';
+import { addAttachment, addLink, removeAttachments, setBookmarks } from './structure.ts';
 
 type Context = OperationContext<PdfLibDocument>;
 
@@ -364,6 +365,9 @@ const duplicate = implementation<'duplicate'>((ctx, args) => {
         const value = original.node.getInheritableAttribute(PDFName.of(key));
         if (value !== undefined && !leaf.has(PDFName.of(key))) leaf.set(PDFName.of(key), value);
       }
+      // Drawing on a page adds to this list: shared, it would also draw on the copy.
+      const contents = arrayOf(context, original.node.get(name('Contents')));
+      if (contents) leaf.set(name('Contents'), contents.clone(context));
       const ref = context.register(leaf);
       const annots = arrayOf(context, original.node.get(name('Annots')));
       if (annots) {
@@ -475,6 +479,8 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   insertBlank,
   nUp: implementation<'nUp'>(nUp),
   booklet: implementation<'booklet'>(booklet),
+  crop: implementation<'crop'>(crop),
+  resize: implementation<'resize'>(resize),
   setMetadata,
   addText: implementation<'addText'>(addText),
   addImage: implementation<'addImage'>(addImage),
@@ -483,6 +489,10 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   pageNumbers: implementation<'pageNumbers'>(pageNumbers),
   bates: implementation<'bates'>(bates),
   headerFooter: implementation<'headerFooter'>(headerFooter),
+  addLink: implementation<'addLink'>((ctx, args) => {
+    addLink(ctx.doc.pdf, args);
+    return Promise.resolve();
+  }),
   setBookmarks: implementation<'setBookmarks'>((ctx, args) => {
     setBookmarks(ctx.doc.pdf, args.bookmarks);
     return Promise.resolve();

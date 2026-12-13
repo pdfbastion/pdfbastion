@@ -5,7 +5,7 @@ import { isPdfBastionError } from '../errors.ts';
 import { pdf } from '../pipeline.ts';
 import { use } from './registry.ts';
 
-function plugin(name: string, version: string, op: 'grayscale' | 'merge'): PdfBastionPlugin {
+function plugin(name: string, version: string, op: 'compress' | 'merge'): PdfBastionPlugin {
   return {
     name,
     version,
@@ -22,13 +22,13 @@ function plugin(name: string, version: string, op: 'grayscale' | 'merge'): PdfBa
 
 describe('use', () => {
   it('registers a plugin once and refuses conflicting implementations', () => {
-    const gray = plugin('@example/gray', '1.0.0', 'grayscale');
+    const gray = plugin('@example/gray', '1.0.0', 'compress');
     use(gray);
     expect(() => {
-      use(gray, plugin('@example/gray', '1.0.0', 'grayscale'));
+      use(gray, plugin('@example/gray', '1.0.0', 'compress'));
     }).not.toThrow();
     for (const conflict of [
-      plugin('@example/gray', '2.0.0', 'grayscale'),
+      plugin('@example/gray', '2.0.0', 'compress'),
       plugin('@example/other', '1.0.0', 'merge'),
     ]) {
       let error: unknown;
@@ -47,7 +47,7 @@ describe('use', () => {
   it('runs operations from registered plugins', async () => {
     const { samplePdf } = await import('@pdfbastion/test-utils');
     const out = await pdf(await samplePdf({ pages: 1 }))
-      .grayscale()
+      .compress()
       .save();
     expect(out.byteLength).toBeGreaterThan(0);
   });
