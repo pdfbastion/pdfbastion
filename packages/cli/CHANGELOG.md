@@ -1,5 +1,22 @@
 # @pdfbastion/cli
 
+## 0.7.0
+
+### Minor Changes
+
+- ea10dfd: New commands: `protect` and `unlock`, `compress`, `repair`, `text`, and `images`, which draws the pages or takes out the images inside a PDF with `--extract`. They needed a recipe before.
+
+### Patch Changes
+
+- Updated dependencies [40b892b]
+  - @pdfbastion/core@0.7.0
+  - @pdfbastion/annotate@0.7.0
+  - @pdfbastion/compare@0.7.0
+  - @pdfbastion/forms@0.7.0
+  - @pdfbastion/ocr@0.7.0
+  - @pdfbastion/optimize@0.7.0
+  - @pdfbastion/secure@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
