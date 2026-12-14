@@ -1,5 +1,43 @@
 # @pdfbastion/cli
 
+## 0.5.0
+
+### Minor Changes
+
+- b95fa53: **Breaking:** Node.js 22 or later is required. Node.js 20 has had no security updates since April 2026. The tests now run on Node.js 22 as well as on the current version.
+- 42cc827: **Breaking:** one name for each thing in the API.
+  
+  - Areas of a page are `area` and `areas` everywhere: `redact({ areas: [{ page, area }] })` (was `rect`), form fields and annotations that are read (was `rect`), text runs (was `box`), search and personal data hits (was `boxes`), and `compare()` results (was `regions`, also in `pdfbastion compare --json`).
+  - `extract(pages)` is now `extractPages(pages)`.
+  - `addAnnotation(a, b)` and `addFormField(a, b)` are now `addAnnotations([a, b])` and `addFormFields([a, b])`.
+  - `pageNumbers({ startAt })` is now `start`, `sanitize({ embeddedFiles })` is now `attachments`, and `signVisual({ page })` is now `pages`, which takes any page selection.
+  - An open document is read with `doc.formFields()`, `doc.formValues()`, `doc.annotations({ pages })`, `doc.attachments()` and `doc.attachment(name)`. All its methods accept `signal`. `onProgress` and `onWarning`, which they never called, are no longer accepted.
+  - The error `FIELD_EXISTS` is now `FORM_FIELD_EXISTS`, and the type `PiiDetector` is now `PersonalDataType`.
+- 36e263a: Recipes are now in version 2 of the format, with the new names. Recipes made by PDF Bastion 0.1 to 0.4 (version 1) keep running, in `runRecipe()` and `pdfbastion run`: they are converted when they are read, the direction of rotation included. A recipe of version 2 does not run on 0.4 or older.
+- bf49716: Warnings have an official list, like errors: `WARNING_CODES` and the type `WarningCode`, which `warning.code` now uses instead of `string`. A new warning, `JAVASCRIPT_REMOVED`, says when saving removed the JavaScript of a document, so a form that stops calculating is no longer a surprise. The documentation explains every error and every warning.
+
+### Patch Changes
+
+- Updated dependencies [f4481dc]
+- Updated dependencies [45c762a]
+- Updated dependencies [d0d0ed9]
+- Updated dependencies [40a8527]
+- Updated dependencies [29ae062]
+- Updated dependencies [b95fa53]
+- Updated dependencies [42cc827]
+- Updated dependencies [b411d0c]
+- Updated dependencies [36e263a]
+- Updated dependencies [3928a14]
+- Updated dependencies [2b750be]
+- Updated dependencies [bf49716]
+  - @pdfbastion/core@0.5.0
+  - @pdfbastion/forms@0.5.0
+  - @pdfbastion/annotate@0.5.0
+  - @pdfbastion/secure@0.5.0
+  - @pdfbastion/optimize@0.5.0
+  - @pdfbastion/compare@0.5.0
+  - @pdfbastion/ocr@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
