@@ -63,6 +63,13 @@ export function integer(name: string, value: string, min = 1): number {
   return Number(value);
 }
 
+/** A quality, 1 to 100. @internal */
+export function percent(name: string, value: string): number {
+  const number = integer(name, value);
+  if (number > 100) throw new UsageError(`--${name} must be at most 100 (got "${value}").`);
+  return number;
+}
+
 /** A size with an optional unit: `500000`, `500k`, `2M`. @internal */
 export function byteSize(name: string, value: string): number {
   const match = /^(\d+(?:\.\d+)?)\s*([kmg]?)b?$/i.exec(value.trim());

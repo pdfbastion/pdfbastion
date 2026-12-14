@@ -158,3 +158,14 @@ export async function writeAll(
 export function stem(path: string): string {
   return basename(path, extname(path));
 }
+
+const EXTENSIONS: Readonly<Record<string, string>> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+};
+
+/** Extension of an image file. @internal */
+export function imageExtension(mimeType: string): string {
+  return EXTENSIONS[mimeType] ?? 'img';
+}
