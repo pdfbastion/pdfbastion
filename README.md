@@ -85,7 +85,7 @@ error code.
 
 ### Where it runs
 
-Current versions of Chrome, Edge, Firefox and Safari, and Node.js 20 or later. Bundlers that
+Current versions of Chrome, Edge, Firefox and Safari, and Node.js 22 or later. Bundlers that
 understand `new Worker(new URL(…, import.meta.url))` work without plugins: Vite, webpack, Rollup,
 Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/getting-started/browser),
 [Vite](https://docs.pdfbastion.com/docs/getting-started/vite),
