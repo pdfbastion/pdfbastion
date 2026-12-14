@@ -125,6 +125,23 @@ describe('page operations', () => {
     ]);
   });
 
+  it('keeps keywords of several words apart', async () => {
+    const main = await samplePdf();
+    for (const keywords of [
+      ['annual report', 'finance', 'year 2026'],
+      ['annual report'],
+      ['one'],
+      [],
+    ]) {
+      const saved = await pdf(main).setMetadata({ keywords }).save();
+      expect((await pdf(saved).info()).metadata.keywords ?? []).toEqual(keywords);
+    }
+    const saved = await pdf(main)
+      .setMetadata({ keywords: ['annual report', 'finance'] })
+      .save();
+    expect((await loadPdf(saved)).getKeywords()).toBe('annual report, finance');
+  });
+
   it('sets and removes metadata, reported by info()', async () => {
     const main = await samplePdf({ title: 'Old' });
     const info = await pdf(main)

@@ -458,7 +458,12 @@ const setMetadata = implementation<'setMetadata'>((ctx, args) => {
   apply('title', (v) => pdf.setTitle(v));
   apply('author', (v) => pdf.setAuthor(v));
   apply('subject', (v) => pdf.setSubject(v));
-  apply('keywords', (v) => pdf.setKeywords([...v]));
+  // One text with commas: pdf-lib would join them with spaces, and lose where each one ends. A
+  // single keyword of several words needs a comma too, or it reads as several.
+  apply('keywords', (v) => {
+    const joined = v.join(', ');
+    pdf.setKeywords([v.length === 1 && /\s/.test(joined) ? `${joined},` : joined]);
+  });
   apply('creator', (v) => pdf.setCreator(v));
   apply('producer', (v) => pdf.setProducer(v));
   apply('creationDate', (v) => pdf.setCreationDate(new Date(v)));

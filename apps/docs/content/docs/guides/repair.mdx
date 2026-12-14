@@ -9,7 +9,13 @@ import { isPdfBastionError, pdf } from 'pdfbastion';
 declare const damaged: Blob;
 
 try {
-  const repaired = await pdf(damaged).repair().save();
+  const repaired = await pdf(damaged)
+    .repair()
+    .save({
+      onWarning: ({ code, message }) => {
+        if (code === 'REPAIR_INCOMPLETE') console.log(message); // some pages or content are lost
+      },
+    });
   console.log(repaired.byteLength);
 } catch (error) {
   if (isPdfBastionError(error, 'CORRUPT_FILE')) console.log('This file cannot be repaired.');
@@ -24,11 +30,14 @@ the file. `repair()` looks for the parts again and writes a clean file.
 
 - A wrong or missing table, or a wrong pointer to it.
 - Extra data before or after the PDF, such as a header left by a download.
+- **A file cut before its end**, for example by an interrupted download. You get the pages that are
+  left, with a `REPAIR_INCOMPLETE` warning that says how many: download the file again if you can.
 
 ## What it does not
 
-- **A file cut before its end**, for example by an interrupted download, fails with `CORRUPT_FILE`.
-  Download it again.
-- Content that is lost, such as a damaged image or font, does not come back.
+- Content that is lost, such as a page, an image or a font after the cut, does not come back.
+- Some files keep the list of their pages at the end. Once cut, they fail with `CORRUPT_FILE`.
+- An encrypted file that was cut also fails, even with its password: what is needed to decrypt it is
+  usually at the end.
 
 Open the result and look at its pages before you delete the original.

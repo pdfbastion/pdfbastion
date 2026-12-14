@@ -126,6 +126,7 @@ export interface MetadataPatch {
   readonly title?: string | null;
   readonly author?: string | null;
   readonly subject?: string | null;
+  /** A keyword may hold spaces. A comma or a semicolon separates two keywords. */
   readonly keywords?: readonly string[] | null;
   readonly creator?: string | null;
   readonly producer?: string | null;

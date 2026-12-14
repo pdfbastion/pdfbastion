@@ -173,8 +173,9 @@ follow their page when pages are moved, removed or copied. `doc.pageLabels()` re
 ### Repair
 
 `repair()` rewrites a damaged file: PDFium rebuilds a broken cross-reference table when it opens
-the file, and saving writes a clean one. Other steps can follow it. A file that is not a PDF at
-all still fails with `CORRUPT_FILE`.
+the file, and saving writes a clean one. Of a file cut before its end, it keeps the pages that can
+still be read, with a `REPAIR_INCOMPLETE` warning. Other steps can follow it. A file with no page
+left, or encrypted and cut, fails with `CORRUPT_FILE`.
 
 ```ts
 const fixed = await pdf(damaged).repair().save();
