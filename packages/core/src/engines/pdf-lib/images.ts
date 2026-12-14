@@ -41,7 +41,7 @@ export function detectImageFormat(bytes: Uint8Array, source: ImageSource): Image
   ) {
     throw new PdfBastionError(
       'UNSUPPORTED_FEATURE',
-      `${source.label} is HEIC/AVIF: decode it with the optional HEIC plugin first.`,
+      `${source.label} is HEIC or AVIF, which is not supported: convert it to JPEG, PNG or WebP first.`,
       position,
     );
   }

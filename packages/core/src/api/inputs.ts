@@ -14,7 +14,7 @@ export type BinaryInput = Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8
 /** A PDF file. @public */
 export type PdfInput = BinaryInput;
 
-/** A raster image file (JPEG, PNG, WebP; HEIC through an optional plugin). @public */
+/** A raster image file (JPEG, PNG or WebP). @public */
 export type ImageInput = BinaryInput;
 
 /** A TrueType/OpenType font file to embed (subset on save). @public */

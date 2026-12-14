@@ -191,7 +191,7 @@ describe('fromImages', () => {
     expect(result.kind).toBe('pdf');
   });
 
-  it('rejects files that are not images, and HEIC without its plugin', async () => {
+  it('rejects files that are not images, HEIC included', async () => {
     const notImage = await rejection(fromImages([new Uint8Array([1, 2, 3, 4])]).save());
     expect(notImage.code).toBe('INVALID_INPUT');
     const heic = new Uint8Array(16);

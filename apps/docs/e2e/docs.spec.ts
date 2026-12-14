@@ -24,6 +24,7 @@ const PAGES = [
   '/docs/concepts/recipes',
   '/docs/guides/redact',
   '/docs/api/core',
+  '/docs/upgrade',
   '/docs/changelog',
   '/playground',
 ];
