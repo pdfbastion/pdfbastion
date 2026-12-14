@@ -50,7 +50,8 @@ copy. Only the user password keeps the content secret.
 
 Removes the encryption, with a password only: the file must have been opened with one of its
 passwords (`pdf(file, { password })`). A file that opens without a password but restricts changes
-needs its owner password. There is no other way, by design.
+needs its owner password. There is no other way, by design. The same goes for files added with
+`merge()`, whose encryption is removed: `merge([{ input: file, password: 'secret' }])`.
 
 ## redact
 

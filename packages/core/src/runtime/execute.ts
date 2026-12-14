@@ -607,7 +607,18 @@ export async function execute(
       openInput: async (ref: InputRef) => {
         const input = recipe.inputs.find((i) => i.id === ref.$input);
         if (!input) throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
-        return open(activeEngine, await readBytes(input.id), inputPassword(input, secrets), false);
+        const password = inputPassword(input, secrets);
+        const added = await open(activeEngine, await readBytes(input.id), password, false);
+        // As for the main input: what opens without a password may restrict changes, and only
+        // its owner password lifts that. Its pages would lose the restrictions.
+        if (activeEngine.wasEncrypted(added) && !password) {
+          throw new PdfBastionError(
+            'PASSWORD_REQUIRED',
+            `The added file "${names.get(ref.$input) ?? ref.$input}" is protected by an owner password: pass it with the file.`,
+            { details: { input: ref.$input } },
+          );
+        }
+        return added;
       },
       inputName: (ref: InputRef) => names.get(ref.$input),
       readInput: async (ref: InputRef) => {

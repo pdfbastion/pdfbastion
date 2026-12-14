@@ -24,7 +24,8 @@ const book = await pdf(cover)
 ```
 
 Insert them elsewhere with `at`: `'start'`, `'end'`, or `{ after: 3 }`. An encrypted input takes
-its password: `merge([{ input: annex, password: 'secret' }])`.
+its password: `merge([{ input: annex, password: 'secret' }])`. A file that opens without a password but
+restricts changes needs its owner password: without it, `merge` fails with `PASSWORD_REQUIRED`.
 
 Form fields come along with their pages. When two files have a field with the same name, the
 later one is renamed (`name_2`…) so that both keep their own value. An encrypted input is saved
