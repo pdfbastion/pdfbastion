@@ -54,6 +54,16 @@ cat scan.pdf | pdfbastion rotate - --degrees 90 -o - > upright.pdf
 `merge`, `rotate`, `redact`, `ocr` and `xfdf import` take `--linearize`, which lets a reader show the first
 page before the rest is downloaded. In a recipe, it is the output option `"linearize": true`.
 
+A result is never saved without the encryption of its input by accident: `merge`, `split`, `rotate`,
+`redact`, `ocr` and `xfdf import` refuse an encrypted file unless you add `--unlock`. It needs the
+password, and the owner password for a file that opens without one but restricts changes. In a
+recipe, it is the `unlock` step. For `merge`, both options are about the first file; give the
+passwords of the others with a recipe.
+
+```bash
+pdfbastion rotate locked.pdf --degrees 90 --password secret --unlock -o open.pdf
+```
+
 Output files are written whole or not at all, and never replace an existing file without
 `--force`. JavaScript in the inputs is removed from the outputs, with a warning.
 
