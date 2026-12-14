@@ -18,7 +18,7 @@ import { compare } from '@pdfbastion/compare'; // needs no `use()`
 
 const { identical, pages } = await compare(before, after);
 for (const page of pages) {
-  console.log(page.a, page.b, page.status, page.textChanges, page.regions);
+  console.log(page.a, page.b, page.status, page.textChanges, page.areas);
 }
 ```
 

@@ -193,7 +193,7 @@ const bytes = await fromImages([photo1, photo2, scan], {
 
 JPEG, PNG and WebP are accepted, detected from their content. JPEG files are embedded as they are
 (no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG. HEIC
-needs the optional HEIC plugin. `fromImages()` starts a pipeline like `pdf()`, so other operations
+and AVIF are not supported: convert them first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
 
 ### Crop, resize and links
