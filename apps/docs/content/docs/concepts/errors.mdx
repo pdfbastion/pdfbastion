@@ -63,6 +63,7 @@ These matter for the safety or the content of the document.
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TEXT_IN_IMAGES`           | `redact()` searched pages that hold images, and cannot read text inside them. Check these pages, or run [`ocr()`](../guides/ocr.mdx) first.               |
 | `ATTACHMENTS_NOT_REDACTED` | The document has attached files, which `redact()` does not open. Remove them with `removeAttachments()` or `sanitize()`.                                  |
+| `REPAIR_INCOMPLETE`        | `repair()` read what is left of a damaged file. Pages or content may be missing: the message says how many pages were read.                               |
 | `REDACTED_OUTSIDE_PAGES`   | `redact()` also removed or cut something outside the page content. The message lists it: fields, annotations, metadata.                                   |
 | `IMAGES_REMOVED`           | An image in a redacted area was too large to be cleaned, and was removed whole.                                                                           |
 | `ENCRYPTION_REMOVED`       | A merged file was encrypted. Its pages are not, in the result.                                                                                            |

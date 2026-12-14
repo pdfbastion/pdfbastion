@@ -23,7 +23,8 @@ function pdfLibOperation<K extends CoreOp>(op: K): OperationDefinition {
 
 /**
  * `repair`: PDFium rebuilds what it can of a damaged file (cross-reference table, offsets) when it
- * opens it; saving writes a clean file. The step itself has nothing left to do.
+ * opens it; saving writes a clean file. A file PDFium refuses goes through `rescue()` first (see
+ * `runtime/execute.ts`). The step itself has nothing left to do.
  */
 const repair: OperationDefinition = {
   op: 'repair',

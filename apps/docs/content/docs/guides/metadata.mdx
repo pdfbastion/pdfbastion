@@ -17,7 +17,8 @@ const titled = await pdf(report).setMetadata({ title: 'Annual report 2026', auth
 ```
 
 `setMetadata` changes the fields you name and leaves the others: `title`, `author`, `subject`,
-`keywords`, `creator`, `producer`, `creationDate` and `modificationDate`. `null` removes one. Saving sets
+`keywords`, `creator`, `producer`, `creationDate` and `modificationDate`. `null` removes one. A keyword may
+hold spaces, but not a comma, which separates two keywords. Saving sets
 the modification date to now, unless you set it.
 
 Some files keep a second copy of their metadata, in XMP. `setMetadata` does not change it, and gives an
