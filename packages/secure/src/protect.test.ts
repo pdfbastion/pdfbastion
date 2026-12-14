@@ -198,6 +198,45 @@ describe('unlock', () => {
     expect((await pdf(out).info()).encryption).toBeNull();
   });
 
+  it('is asked of merged files too, which lose their restrictions', async () => {
+    const annex = await corpus('owner-restricted.pdf');
+    const first = await samplePdf({ pages: 1 });
+    for (const source of [annex, { input: annex, password: '' }]) {
+      const error = await rejection(pdf(first).merge([source]).save());
+      expect(error.code).toBe('PASSWORD_REQUIRED');
+      expect(error.message).toContain('"input-2" is protected by an owner password');
+      expect(error.details).toMatchObject({ input: 'input-2' });
+    }
+    expect(
+      (
+        await rejection(
+          pdf(first)
+            .merge([{ input: annex, password: 'guess' }])
+            .save(),
+        )
+      ).code,
+    ).toBe('WRONG_PASSWORD');
+
+    const warnings: string[] = [];
+    const onWarning = ({ code }: { code: string }): void => {
+      warnings.push(code);
+    };
+    const out = await pdf(first)
+      .merge([{ input: annex, password: 'owner' }])
+      .save({ onWarning });
+    expect(await pdf(out).info()).toMatchObject({ pageCount: 2, encryption: null });
+    expect(warnings).toEqual(['ENCRYPTION_REMOVED']);
+
+    // A file with a user password opens with either of its passwords, as for unlock().
+    const locked = await corpus('encrypted-aes256.pdf');
+    for (const password of ['user', 'owner']) {
+      const merged = await pdf(first)
+        .merge([{ input: locked, password }])
+        .save();
+      expect((await pdf(merged).info()).pageCount).toBe(3);
+    }
+  });
+
   it('is never implied', async () => {
     const input = await corpus('encrypted-aes256.pdf');
     expect(
