@@ -53,7 +53,9 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
   digital signatures valid. `protect()` and `sanitize()` cannot be saved this way: encryption
   covers every object, and removed data would stay in the original bytes.
 - An encrypted input is never saved without its encryption by accident: the pipeline needs
-  `unlock()` or `protect()` (from `@pdfbastion/secure`).
+  `unlock()` or `protect()` (from `@pdfbastion/secure`). Reading its text, images or info needs
+  neither, also after other steps.
+- `split(…).saveAll()` takes the same options, except `incremental`.
 
 ### Progress, warnings, abort
 
@@ -329,6 +331,9 @@ import { configure } from '@pdfbastion/core';
 
 configure({ limits: { maxPages: 2000, maxInputBytes: 100 * 1024 * 1024, timeoutMs: 30_000 } });
 ```
+
+Each call changes only the settings it names; `undefined` gives a default back:
+`configure({ limits: { timeoutMs: undefined } })`.
 
 ### WASM files
 

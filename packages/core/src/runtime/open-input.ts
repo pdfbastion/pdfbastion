@@ -27,8 +27,8 @@ export interface OpenedInput {
   close(): void;
 }
 
-/** A source as `{ input, password }`. `readInput` refuses what is not a file. */
-function named(source: PdfSource): NamedPdfInput {
+/** A source as `{ input, password }`. `readInput` refuses what is not a file. @internal */
+export function named(source: PdfSource): NamedPdfInput {
   if (isBinaryInput(source) || typeof source !== 'object' || source === null) {
     return { input: source };
   }

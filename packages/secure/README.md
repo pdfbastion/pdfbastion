@@ -145,7 +145,7 @@ import { verifySignatures } from '@pdfbastion/secure'; // needs no `use()`
 const reports = await verifySignatures(file, { trusted: [companyRoot] });
 ```
 
-One report per digital signature:
+For an encrypted file, pass `{ input: file, password }`. One report per digital signature:
 
 - `status`: `'valid'`, `'invalid'` (proven wrong) or `'unknown'` (not confirmed), and `problems`;
 - `intact`: the signed bytes are unchanged; `coversWholeFile`: nothing was added after signing;

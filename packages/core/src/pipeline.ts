@@ -48,6 +48,7 @@ import type {
   ExtractImagesOptions,
   PdfPipeline,
   RunOptions,
+  SaveAllOptions,
   SaveOptions,
   SplitPipeline,
   ToImagesOptions,
@@ -325,9 +326,12 @@ class Split implements SplitPipeline {
     this.#pipeline = pipeline;
   }
 
-  async saveAll(options?: RunOptions): Promise<OutputFile[]> {
-    checkOptions('saveAll()', options, RUN_OPTIONS);
-    const result = await this.#pipeline.runFor({ kind: 'pdfs' }, options);
+  async saveAll(options?: SaveAllOptions): Promise<OutputFile[]> {
+    const output = withOptions(
+      'pdfs',
+      outputOptions('saveAll()', options, ['deterministic', 'linearize', 'keepJavaScript']),
+    );
+    const result = await this.#pipeline.runFor(output, options);
     if (result.kind !== 'pdfs') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     return [...result.files];
   }

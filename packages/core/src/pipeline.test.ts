@@ -1,7 +1,8 @@
+import { PDFName, PDFString } from '@cantoo/pdf-lib';
 import { encryptedPdf, loadPdf, pageLabels, samplePdf } from '@pdfbastion/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { Progress } from './api/pipeline.ts';
+import type { PdfPipeline, Progress, SaveAllOptions } from './api/pipeline.ts';
 import type { PdfBastionWarning } from './api/results.ts';
 import { configure, resetConfig } from './config.ts';
 import { isPdfBastionError, type ErrorCode } from './errors.ts';
@@ -290,6 +291,49 @@ describe('split', () => {
   });
 });
 
+describe('options of saveAll()', () => {
+  /** Page 1 has a field with a calculation script. */
+  async function withFieldScript(): Promise<Uint8Array> {
+    const doc = await loadPdf(await samplePdf({ pages: 2, fields: [{ name: 'total', page: 1 }] }));
+    const script = doc.context.obj({ S: 'JavaScript', JS: PDFString.of('event.value = 1;') });
+    doc
+      .getForm()
+      .getTextField('total')
+      .acroField.dict.set(PDFName.of('AA'), doc.context.obj({ C: script }));
+    return doc.save();
+  }
+  const parts = async (input: Uint8Array, options?: SaveAllOptions): Promise<Uint8Array[]> =>
+    (await pdf(input).split({ every: 1 }).saveAll(options)).map((part) => part.bytes);
+  const head = (bytes: Uint8Array): string => new TextDecoder().decode(bytes.subarray(0, 200));
+
+  it('keeps the scripts of fields only when asked to', async () => {
+    const input = await withFieldScript();
+    const scripted = async (options?: SaveAllOptions): Promise<boolean[]> =>
+      Promise.all(
+        (await parts(input, options)).map(async (bytes) => (await pdf(bytes).info()).hasJavaScript),
+      );
+    expect(await scripted()).toEqual([false, false]);
+    expect(await scripted({ keepJavaScript: true })).toEqual([true, false]);
+  });
+
+  it('linearizes every part, with the same bytes every time when deterministic', async () => {
+    const input = await samplePdf({ pages: 2 });
+    const options = { linearize: true, deterministic: true };
+    const first = await parts(input, options);
+    expect(first.map((bytes) => head(bytes).includes('/Linearized'))).toEqual([true, true]);
+    expect(await parts(input, options)).toEqual(first);
+    expect((await parts(input)).some((bytes) => head(bytes).includes('/Linearized'))).toBe(false);
+  });
+
+  it('refuses incremental, which makes no sense for new files', async () => {
+    const error = await parts(await samplePdf(), { incremental: true } as never).catch(
+      (e: unknown) => e,
+    );
+    expect(isPdfBastionError(error, 'INVALID_ARGUMENT')).toBe(true);
+    expect((error as Error).message).toContain('incremental');
+  });
+});
+
 describe('encrypted inputs', () => {
   it('needs the right password', async () => {
     const locked = await encryptedPdf({ userPassword: 'open', ownerPassword: 'owner' });
@@ -304,6 +348,35 @@ describe('encrypted inputs', () => {
     expect(await rejection(pdf(locked, { password: 'open' }).rotate({ degrees: 90 }).save())).toBe(
       'ENCRYPTION_CHOICE_REQUIRED',
     );
+  });
+
+  it('reads an encrypted file after steps: no PDF is given back', async () => {
+    const locked = await encryptedPdf({ userPassword: 'open', ownerPassword: 'owner' });
+    const opened = (): PdfPipeline => pdf(locked, { password: 'open' });
+    const text = await opened().toText();
+    expect(text.trim()).not.toBe('');
+    expect(await opened().rotate({ degrees: 90 }).toText()).toBe(text);
+    // Two engines: the document goes from one to the other through saved bytes.
+    expect(await opened().repair().rotate({ degrees: 90 }).toText()).toBe(text);
+    const [before] = await opened().toImages({ pages: [1] });
+    const [after] = await opened()
+      .rotate({ degrees: 90 })
+      .toImages({ pages: [1] });
+    expect([after?.width, after?.height]).toEqual([before?.height, before?.width]);
+    const all = await opened().info();
+    const first = await opened().extractPages([1]).info();
+    expect([first.pageCount, first.encryption]).toEqual([1, all.encryption]);
+    expect(await rejection(opened().split({ every: 1 }).saveAll())).toBe(
+      'ENCRYPTION_CHOICE_REQUIRED',
+    );
+    expect(await rejection(pdf(locked).rotate({ degrees: 90 }).toText())).toBe('PASSWORD_REQUIRED');
+  });
+
+  it('reads merged files that only restrict changes, without their owner password', async () => {
+    const restricted = await encryptedPdf({ ownerPassword: 'owner' });
+    const merged = pdf(await samplePdf({ pages: 1 })).merge([restricted]);
+    expect((await merged.toText()).length).toBeGreaterThan(0);
+    expect(await rejection(merged.save())).toBe('PASSWORD_REQUIRED');
   });
 
   it('reports owner-only encryption without a user password', async () => {

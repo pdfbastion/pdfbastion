@@ -115,6 +115,18 @@ describe('valid signatures', () => {
     expect(report).toMatchObject({ page: 1, status: 'valid', trusted: true });
   });
 
+  it('takes the password with the file, as compare() does', async () => {
+    const input = await file('encrypted.pdf');
+    const [report] = await verifySignatures({ input, password: 'secret' });
+    expect(report).toMatchObject({ page: 1, intact: true });
+    await expect(
+      verifySignatures({ input, password: 'nope' }, { password: 'secret' }),
+    ).rejects.toMatchObject({ code: 'WRONG_PASSWORD' });
+    await expect(verifySignatures({ input, pasword: 'x' } as never)).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+  });
+
   it('gives an empty list for a file without signature', async () => {
     expect(await verifySignatures(await samplePdf({ pages: 1 }))).toEqual([]);
     const unsigned = await samplePdf({ pages: 1, fields: [{ name: 'name', page: 1 }] });
