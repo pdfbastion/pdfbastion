@@ -18,14 +18,14 @@ import { compare } from '@pdfbastion/compare'; // needs no `use()`
 
 const { identical, pages } = await compare(before, after);
 for (const page of pages) {
-  console.log(page.a, page.b, page.status, page.textChanges, page.regions);
+  console.log(page.a, page.b, page.status, page.textChanges, page.areas);
 }
 ```
 
 Each page is `'same'`, `'changed'`, `'added'` or `'removed'`. For a changed page:
 
 - `textChanges`: the words deleted and inserted, in reading order;
-- `regions`: the areas that look different, in points from the top-left corner;
+- `areas`: the areas that look different, in points from the top-left corner;
 - `visualDiff`: the share of pixels that differ, 0 to 1;
 - `image`: a PNG of the page with what was removed in red and what was added in blue.
 

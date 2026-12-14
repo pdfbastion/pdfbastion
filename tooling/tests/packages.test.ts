@@ -49,7 +49,7 @@ describe('published packages', () => {
     expect(pkg.type).toBe('module');
     expect(pkg.sideEffects).toBeDefined();
     expect(pkg.files).toEqual(['dist']);
-    expect(pkg.engines?.node).toBe('>=20');
+    expect(pkg.engines?.node).toBe('>=22');
     expect(pkg.publishConfig).toEqual({ access: 'public', provenance: true });
     expect(pkg.repository?.directory).toBe(`packages/${dir}`);
     expect(pkg.exports?.['.']).toEqual({

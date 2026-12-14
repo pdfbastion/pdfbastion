@@ -45,7 +45,7 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
 ### Saving
 
-- JavaScript is removed unless `save({ keepJavaScript: true })`.
+- JavaScript is removed, with a `JAVASCRIPT_REMOVED` warning, unless `save({ keepJavaScript: true })`.
 - `save({ deterministic: true })` gives byte-identical output for identical input and steps.
 - `save({ linearize: true })` orders the file so that a reader can show the first page before the
   rest is downloaded ("fast web view"). Not possible with `incremental`.
@@ -59,7 +59,7 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
 ```ts
 await pdf(file)
-  .extract('1-3')
+  .extractPages('1-3')
   .save({
     signal: controller.signal,
     onProgress: ({ percent, stage }) => {},
@@ -193,8 +193,25 @@ const bytes = await fromImages([photo1, photo2, scan], {
 
 JPEG, PNG and WebP are accepted, detected from their content. JPEG files are embedded as they are
 (no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG. HEIC
-needs the optional HEIC plugin. `fromImages()` starts a pipeline like `pdf()`, so other operations
+and AVIF are not supported: convert them first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
+
+### Crop, resize and links
+
+```ts
+const bytes = await pdf(file)
+  .crop({ margins: 20 }) // or { area: { x, y, width, height } }
+  .resize({ size: 'A4' })
+  .addLink({
+    page: 1,
+    area: { x: 72, y: 72, width: 100, height: 14 },
+    to: { url: 'https://example.com' },
+  })
+  .save();
+```
+
+`crop` hides what it cuts and does not remove it: use `redact` for that. `resize` moves
+annotations, form fields, links and bookmarks with the content.
 
 ### Text, images and shapes
 
@@ -222,7 +239,9 @@ const bytes = await pdf(file)
 - Images: JPEG, PNG or WebP. The same image on many pages is stored once.
 - Each drawing goes into its own content stream: the page's existing content is not rewritten,
   and `behind: true` (watermarks) draws under it.
-- Defaults: text size 12, margin 36 points; watermark text size 60, rotated 45°, opacity 0.3.
+- Defaults: text size 12, margin 36 points; watermark text size 60, rising at 45° (`rotate: -45`), opacity
+  0.3.
+- `rotate` turns text, watermarks and pages clockwise, in degrees.
 
 ## Reading a document
 
@@ -238,12 +257,12 @@ doc.pageCount;
 const page = await doc.getPage(1); // { number, width, height, rotation }
 const thumbnail = await page.render({ dpi: 72, format: 'webp' });
 const text = await page.text(); // or page.text({ withPositions: true })
-const hits = await doc.search('total due'); // [{ page, text, boxes: one per line }]
+const hits = await doc.search('total due'); // [{ page, text, areas: one per line }]
 const personal = await doc.findPersonalData(['email', 'iban']); // hits with their `detector`
-const values = await doc.form.values(); // ready for fillForm(values)
-const fields = await doc.form.fields(); // name, type, value, options, page, rect…
-const notes = await doc.annotations.list(1); // ids as removeAnnotations takes them
-const files = await doc.attachments.list(); // [{ name, size }]; get(name) gives the bytes
+const values = await doc.formValues(); // ready for fillForm(values)
+const fields = await doc.formFields(); // name, type, value, options, page, area…
+const notes = await doc.annotations({ pages: [1] }); // ids as removeAnnotations takes them
+const files = await doc.attachments(); // [{ name, size }]; doc.attachment(name) gives the bytes
 const outline = await doc.bookmarks(); // [{ title, page, children }]
 const layers = await doc.layers(); // [{ id, name, visible, path }]
 const labels = await doc.pageLabels(); // ['i', 'ii', '1', '2', 'A-1']
@@ -253,8 +272,9 @@ const info = await doc.info();
 - **Search**: a string matches without regard to case, and any white space matches any white
   space, line breaks included. A `RegExp` is used as given.
 - **Personal data**: the same detectors as `redact({ detect })`, on the page text only (not
-  fields or metadata, which `redact` also cleans). Show the hits, then redact the chosen ones with
-  `redact({ areas })`.
+  fields or metadata, which `redact` also cleans). Show the hits, then redact the chosen ones:
+  `redact({ areas: hits.flatMap(({ page, areas }) => areas.map((area) => ({ page, area }))) })`.
+- Every method takes `{ signal }` as its last argument. Giving up leaves the document open.
 - **Annotations**: popups are left out (they only show their parent's text).
 - **Engines**: PDFium opens the document; pdf-lib is loaded the first time the info, form,
   annotations, attachments, bookmarks, layers or page labels are read.
@@ -290,7 +310,8 @@ emit both scripts; only `pdfbastion`'s is loaded by the pool, and `openDocument(
 
 `toRecipe()` turns a pipeline into JSON without file bytes or passwords: inputs are referenced
 by id (`{ "$input": "input-2" }`), passwords by name (`{ "$secret": "input-1.password" }`).
-`runRecipe` runs it, with the same result as the pipeline it came from.
+`runRecipe` runs it, with the same result as the pipeline it came from. Recipes made by older versions
+keep running.
 
 ```ts
 import { runRecipe } from '@pdfbastion/core';
@@ -350,10 +371,16 @@ Every failure is a `PdfBastionError` with a stable `code` (`INVALID_ARGUMENT`,
 `PASSWORD_REQUIRED`, `WRONG_PASSWORD`, `PAGE_OUT_OF_RANGE`, `LIMIT_EXCEEDED`, `ABORTED`…). Use
 `isPdfBastionError(error, code)` to test it.
 
+All error and warning codes, also in `ERROR_CODES` and `WARNING_CODES`, are explained in
+[Errors and warnings](https://docs.pdfbastion.com/docs/concepts/errors).
+
 ## Plugins
 
 `use(plugin)` registers a plugin. The plugin authoring types (`PdfBastionPlugin`,
-`OperationDefinition`, `EngineAdapter`…) are `@beta` and may change before 1.0. An operation can
+`OperationDefinition`, `EngineAdapter`…) are `@beta`: they may change in any minor version, after
+1.0 too, because they hand over the document objects of pdf-lib and PDFium. `use()` itself and the
+official plugins are stable. All official packages must have the same version: `use()` refuses a
+plugin of another one, and says what to install. An operation can
 run in two phases on two engines (`finish: { engine, load }`), as `redact` does.
 
 ## Documentation

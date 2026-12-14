@@ -23,7 +23,7 @@ const bytes = await pdf(file)
   .fillForm({ name: 'Ann Smith', agree: true, size: 'M', languages: ['fr', 'en'] })
   .signVisual({
     signature: { text: 'Ann Smith' }, // or { image: pngOrJpegBytes }
-    page: 'last',
+    pages: 'last',
     area: { x: 350, y: 700, width: 180, height: 50 },
     date: { locale: 'fr-FR' },
     initials: { text: 'AS' },
@@ -34,14 +34,14 @@ const bytes = await pdf(file)
 
 The plugin's operations run on the calling thread, not in a worker, and load on first use.
 
-## addFormField
+## addFormFields
 
 Adds fields to existing pages: `text`, `checkbox`, `radio`, `dropdown`, `listbox` and `signature`
 (an empty field, to be signed in a PDF reader).
 
 ```ts
 const form = await pdf(file)
-  .addFormField(
+  .addFormFields([
     { type: 'text', name: 'fullName', page: 1, area: { x: 72, y: 120, width: 220, height: 22 } },
     {
       type: 'dropdown',
@@ -50,12 +50,12 @@ const form = await pdf(file)
       area: { x: 72, y: 160, width: 220, height: 22 },
       options: ['France', 'Morocco'],
     },
-  )
+  ])
   .save();
 ```
 
 - Every field takes `required`, `readOnly` and `tooltip`.
-- A name already in the form fails with `FIELD_EXISTS`. Dots make groups: `address.city`.
+- A name already in the form fails with `FORM_FIELD_EXISTS`. Dots make groups: `address.city`.
 - Initial values follow the rules of `fillForm` below.
 
 ## fillForm
@@ -91,7 +91,7 @@ A visible signature: an image (JPEG, PNG or WebP, fitted in `area` and centered)
 (Times-Italic by default, sized to fill `area` unless `size` is given). It is **not** a digital
 signature: nothing certifies who signed or that the file was not changed afterwards.
 
-- `page`: a page number, `'last'` or `'all'`.
+- `pages`: the pages to sign, such as `'last'`, `'all'` or `[1, 3]`.
 - `date`: today's date under the area, as `Intl.DateTimeFormat` writes it (default locale
   `'en-US'`, style `'long'`).
 - `initials`: text on every other page, at `position` (default `'bottom-right'`).

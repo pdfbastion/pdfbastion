@@ -118,7 +118,7 @@ describe('sanitize', () => {
     expect(annotationTypes(noLinks)).toEqual([]);
 
     const kept = await pdf(input)
-      .sanitize({ metadata: false, hiddenLayers: false, embeddedFiles: false })
+      .sanitize({ metadata: false, hiddenLayers: false, attachments: false })
       .save();
     const info = await pdf(kept).info();
     expect(info.metadata.author).toBe('Jane Secret');
@@ -187,7 +187,7 @@ describe('sanitize', () => {
       .sanitize()
       .save({ incremental: true })
       .catch((e: unknown) => e);
-    expect(isPdfBastionError(error, 'INVALID_RECIPE')).toBe(true);
+    expect(isPdfBastionError(error, 'INVALID_ARGUMENT')).toBe(true);
   });
 });
 

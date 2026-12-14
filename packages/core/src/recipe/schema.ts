@@ -5,6 +5,8 @@ import * as z from 'zod/mini';
 
 import type { Recipe } from '../api/recipe.ts';
 import { PdfBastionError } from '../errors.ts';
+import { explain, problemText } from './explain.ts';
+import { upgradeStep } from './upgrade.ts';
 
 const id = z.string().check(z.minLength(1), z.maxLength(200));
 
@@ -18,7 +20,7 @@ export const inputRefSchema: z.core.$ZodType<{ $input: string }> = z.strictObjec
 const jsonOptions = z.optional(z.record(z.string(), z.unknown()));
 
 const recipeSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal([1, 2]),
   inputs: z
     .array(
       z.strictObject({
@@ -43,23 +45,18 @@ const recipeSchema = z.strictObject({
   ]),
 });
 
-function issues(error: z.core.$ZodError): { path: string; message: string }[] {
-  return error.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message }));
-}
-
-/** @internal */
+/** Checks the shape of a recipe. Version 1 is converted to version 2. @internal */
 export function parseRecipe(value: unknown): Recipe {
   const result = recipeSchema.safeParse(value);
   if (!result.success) {
-    throw new PdfBastionError(
-      'INVALID_RECIPE',
-      `Invalid recipe: ${z.prettifyError(result.error)}`,
-      {
-        details: { issues: issues(result.error) },
-      },
-    );
+    const issues = explain(result.error, value);
+    throw new PdfBastionError('INVALID_RECIPE', `Invalid recipe: ${problemText(issues)}`, {
+      details: { issues },
+    });
   }
-  return result.data as Recipe;
+  const recipe = result.data;
+  const steps = recipe.version === 1 ? recipe.steps.map(upgradeStep) : recipe.steps;
+  return { ...recipe, version: 2, steps } as Recipe;
 }
 
 /**
@@ -71,10 +68,11 @@ export function argsParser<T>(op: string, schema: z.core.$ZodType<T>): (args: un
   return (args) => {
     const result = z.safeParse(schema, args);
     if (!result.success) {
+      const issues = explain(result.error, args);
       throw new PdfBastionError(
         'INVALID_ARGUMENT',
-        `Invalid arguments for "${op}": ${z.prettifyError(result.error)}`,
-        { details: { op, issues: issues(result.error) } },
+        `Invalid arguments for "${op}": ${problemText(issues)}`,
+        { details: { op, issues } },
       );
     }
     return result.data;

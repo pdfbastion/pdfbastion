@@ -26,6 +26,7 @@ import {
   marginSchema,
   opacitySchema,
   pointSchema,
+  rectSchema,
   rectShape,
   textSchema,
   textStyleShape,
@@ -56,7 +57,7 @@ export interface CoreArgsMap {
     | ({ every: number } & Naming)
     | ({ maxBytes: number } & Naming)
     | ({ byBookmarks: { level?: Opt<number> } } & Naming);
-  extract: { pages: JsonPageSelection };
+  extractPages: { pages: JsonPageSelection };
   removePages: { pages: JsonPageSelection };
   reorder: { order: number[] };
   rotate: { pages?: Opt<JsonPageSelection>; degrees: 90 | 180 | 270 | -90 | -180 | -270 };
@@ -76,6 +77,8 @@ export interface CoreArgsMap {
     margin?: Opt<number>;
     gutter?: Opt<number>;
   };
+  crop: Pages & { area?: Opt<JsonRect>; margins?: Opt<JsonMargins> };
+  resize: Pages & { size: JsonPageSize; scale?: Opt<'fit' | 'none'> };
   setMetadata: {
     title?: NullableText;
     author?: NullableText;
@@ -123,7 +126,7 @@ export interface CoreArgsMap {
     Pages & {
       format?: Opt<string>;
       position?: Opt<Anchor>;
-      startAt?: Opt<number>;
+      start?: Opt<number>;
       margin?: Opt<number>;
     };
   bates: JsonTextStyle &
@@ -141,6 +144,7 @@ export interface CoreArgsMap {
       footer?: Opt<Slots>;
       margin?: Opt<number>;
     };
+  addLink: { page: number; area: JsonRect; to: { url: string } | { page: number } };
   setBookmarks: { bookmarks: JsonBookmark[] };
   setLayers: { show?: Opt<string[]>; hide?: Opt<string[]> };
   setPageLabels: { ranges: JsonPageLabelRange[] };
@@ -197,6 +201,16 @@ const batesAffix = z.optional(
     .check(z.maxLength(100), z.regex(/^[^\r\n]*$/, { message: 'Expected a text on one line' })),
 );
 
+const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'];
+
+/** Addresses a link may open: a script or a local file has no place in a document link. */
+const linkUrlSchema = z.string().check(
+  z.maxLength(2000),
+  z.refine((url) => URL.canParse(url) && LINK_PROTOCOLS.includes(new URL(url).protocol), {
+    message: 'Expected a full http:, https:, mailto: or tel: address',
+  }),
+);
+
 const slotsSchema = z.strictObject({
   left: z.optional(z.string()),
   center: z.optional(z.string()),
@@ -236,7 +250,7 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
       ...fileName,
     }),
   ]),
-  extract: z.strictObject({ pages: pageSelectionSchema }),
+  extractPages: z.strictObject({ pages: pageSelectionSchema }),
   removePages: z.strictObject({ pages: pageSelectionSchema }),
   reorder: z.strictObject({ order: z.array(pageNumberSchema).check(z.minLength(1)) }),
   rotate: z.strictObject({
@@ -265,6 +279,15 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     binding: z.optional(z.enum(['left', 'right'])),
     margin: z.optional(marginSchema),
     gutter: z.optional(marginSchema),
+  }),
+  crop: z.union([
+    z.strictObject({ pages: z.optional(pageSelectionSchema), area: rectSchema }),
+    z.strictObject({ pages: z.optional(pageSelectionSchema), margins: marginsSchema }),
+  ]),
+  resize: z.strictObject({
+    pages: z.optional(pageSelectionSchema),
+    size: pageSizeSchema,
+    scale: z.optional(z.enum(['fit', 'none'])),
   }),
   setMetadata: z.strictObject({
     title: nullableText,
@@ -322,7 +345,7 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     pages: z.optional(pageSelectionSchema),
     format: z.optional(textSchema),
     position: z.optional(anchorSchema),
-    startAt: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
+    start: z.optional(z.int().check(z.gte(-1_000_000), z.lte(1_000_000))),
     margin: z.optional(marginSchema),
     ...textStyleShape,
   }),
@@ -349,6 +372,14 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
         message: 'Give a header or a footer text',
       }),
     ),
+  addLink: z.strictObject({
+    page: pageNumberSchema,
+    area: rectSchema,
+    to: z.union([
+      z.strictObject({ url: linkUrlSchema }),
+      z.strictObject({ page: pageNumberSchema }),
+    ]),
+  }),
   setBookmarks: z.strictObject({ bookmarks: z.array(bookmarkSchema).check(z.maxLength(10_000)) }),
   setPageLabels: z.strictObject({
     ranges: z

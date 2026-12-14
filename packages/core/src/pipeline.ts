@@ -53,11 +53,12 @@ import type {
   ToImagesOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
-import type { JsonValue, Recipe, RecipeOutput, ToRecipeOptions } from './api/recipe.ts';
+import type { JsonValue, Recipe, RecipeOutput, RecipeV1, ToRecipeOptions } from './api/recipe.ts';
 import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './api/results.ts';
 import type { RecipeResult, RunRecipeOptions } from './api/run.ts';
 import { PdfBastionError } from './errors.ts';
 import { compile, type LiveStep } from './recipe/compile.ts';
+import { checkOptions, RUN_OPTIONS } from './recipe/explain.ts';
 import { run } from './runtime/run.ts';
 
 /** The PDF given to `pdf()`; `undefined` for pipelines started by `fromImages()`. */
@@ -72,9 +73,11 @@ function runOptions(options: RunOptions | undefined): RunOptions {
 }
 
 function outputOptions(
+  method: string,
   options: object | undefined,
   keys: readonly string[],
 ): { readonly [key: string]: JsonValue } | undefined {
+  checkOptions(method, options, [...keys, ...RUN_OPTIONS]);
   if (!options) return undefined;
   const out: Record<string, JsonValue> = {};
   for (const key of keys) {
@@ -125,8 +128,8 @@ class Pipeline implements PdfPipeline {
   split(options: SplitOptions & SplitNaming): SplitPipeline {
     return new Split(this.#with('split', options));
   }
-  extract(pages: PageSelection): PdfPipeline {
-    return this.#with('extract', { pages });
+  extractPages(pages: PageSelection): PdfPipeline {
+    return this.#with('extractPages', { pages });
   }
   removePages(pages: PageSelection): PdfPipeline {
     return this.#with('removePages', { pages });
@@ -200,8 +203,8 @@ class Pipeline implements PdfPipeline {
   removeAttachments(names?: readonly string[]): PdfPipeline {
     return this.#with('removeAttachments', names === undefined ? {} : { names });
   }
-  addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline {
-    return this.#with('addAnnotation', { annotations });
+  addAnnotations(annotations: readonly AnnotationInput[]): PdfPipeline {
+    return this.#with('addAnnotations', { annotations });
   }
   removeAnnotations(filter?: AnnotationFilter): PdfPipeline {
     return this.#with('removeAnnotations', filter ?? {});
@@ -212,8 +215,8 @@ class Pipeline implements PdfPipeline {
   importXfdf(options: ImportXfdfOptions): PdfPipeline {
     return this.#with('importXfdf', options);
   }
-  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline {
-    return this.#with('addFormField', { fields });
+  addFormFields(fields: readonly FormFieldInput[]): PdfPipeline {
+    return this.#with('addFormFields', { fields });
   }
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline {
     return this.#with('fillForm', { ...options, values });
@@ -239,15 +242,15 @@ class Pipeline implements PdfPipeline {
   compress(options?: CompressOptions): PdfPipeline {
     return this.#with('compress', options ?? {});
   }
-  grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline {
-    return this.#with('grayscale', options ?? {});
-  }
   ocr(options: OcrOptions): PdfPipeline {
     return this.#with('ocr', options);
   }
   op<K extends OpName>(name: K, args: OperationArgs[K]): PdfPipeline {
     if (typeof name !== 'string' || (name as string) === '') {
       throw new PdfBastionError('INVALID_ARGUMENT', 'op() needs an operation name.');
+    }
+    if (name === 'split' || name === 'fromImages') {
+      throw new PdfBastionError('INVALID_ARGUMENT', `op() cannot run "${name}": use ${name}().`);
     }
     return this.#with(name, args);
   }
@@ -259,7 +262,12 @@ class Pipeline implements PdfPipeline {
   async save(options?: SaveOptions): Promise<Uint8Array<ArrayBuffer>> {
     const output = withOptions(
       'pdf',
-      outputOptions(options, ['incremental', 'deterministic', 'linearize', 'keepJavaScript']),
+      outputOptions('save()', options, [
+        'incremental',
+        'deterministic',
+        'linearize',
+        'keepJavaScript',
+      ]),
     );
     const result = await this.#run(output, options);
     if (result.kind !== 'pdf') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
@@ -269,7 +277,7 @@ class Pipeline implements PdfPipeline {
   async toImages(options?: ToImagesOptions): Promise<RenderedPage[]> {
     const output = withOptions(
       'images',
-      outputOptions(options, ['pages', 'format', 'dpi', 'quality', 'background']),
+      outputOptions('toImages()', options, ['pages', 'format', 'dpi', 'quality', 'background']),
     );
     const result = await this.#run(output, options);
     if (result.kind !== 'images') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
@@ -281,14 +289,20 @@ class Pipeline implements PdfPipeline {
   async toText(
     options?: ToTextOptions & { readonly withPositions?: boolean },
   ): Promise<string | TextRun[]> {
-    const output = withOptions('text', outputOptions(options, ['pages', 'withPositions']));
+    const output = withOptions(
+      'text',
+      outputOptions('toText()', options, ['pages', 'withPositions']),
+    );
     const result = await this.#run(output, options);
     if (result.kind !== 'text') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     return typeof result.text === 'string' ? result.text : [...result.text];
   }
 
   async extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {
-    const output = withOptions('imageFiles', outputOptions(options, ['pages', 'minSize']));
+    const output = withOptions(
+      'imageFiles',
+      outputOptions('extractImages()', options, ['pages', 'minSize']),
+    );
     const result = await this.#run(output, options);
     if (result.kind !== 'imageFiles') {
       throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
@@ -297,6 +311,7 @@ class Pipeline implements PdfPipeline {
   }
 
   async info(options?: RunOptions): Promise<DocumentInfo> {
+    checkOptions('info()', options, RUN_OPTIONS);
     const result = await this.#run({ kind: 'info' }, options);
     if (result.kind !== 'info') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     return result.info;
@@ -311,6 +326,7 @@ class Split implements SplitPipeline {
   }
 
   async saveAll(options?: RunOptions): Promise<OutputFile[]> {
+    checkOptions('saveAll()', options, RUN_OPTIONS);
     const result = await this.#pipeline.runFor({ kind: 'pdfs' }, options);
     if (result.kind !== 'pdfs') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     return [...result.files];
@@ -348,10 +364,21 @@ export function fromImages(
 }
 
 /**
- * Validate then execute a recipe.
+ * Validate then execute a recipe. Recipes made by older versions keep running.
  *
  * @public
  */
-export function runRecipe(recipe: Recipe, options: RunRecipeOptions): Promise<RecipeResult> {
+export async function runRecipe(
+  recipe: Recipe | RecipeV1,
+  options: RunRecipeOptions,
+): Promise<RecipeResult> {
+  checkOptions('runRecipe()', options, ['inputs', 'secrets', ...RUN_OPTIONS]);
+  const inputs: unknown = (options as Partial<RunRecipeOptions> | undefined)?.inputs;
+  if (typeof inputs !== 'object' || inputs === null) {
+    throw new PdfBastionError(
+      'INVALID_ARGUMENT',
+      'runRecipe() needs "inputs": the file of each recipe input, by id.',
+    );
+  }
   return run(recipe, options);
 }

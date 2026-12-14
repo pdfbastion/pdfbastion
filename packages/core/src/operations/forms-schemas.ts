@@ -6,7 +6,12 @@
 import * as z from 'zod/mini';
 
 import type { Anchor } from '../api/geometry.ts';
-import { inputRefSchema, pageNumberSchema } from '../recipe/schema.ts';
+import {
+  inputRefSchema,
+  type JsonPageSelection,
+  pageNumberSchema,
+  pageSelectionSchema,
+} from '../recipe/schema.ts';
 import {
   anchorSchema,
   type JsonRect,
@@ -59,7 +64,7 @@ export type JsonFormField = FieldCommon &
 
 /** Validated arguments of the forms operations. @internal */
 export interface FormsArgsMap {
-  addFormField: { fields: JsonFormField[] };
+  addFormFields: { fields: JsonFormField[] };
   fillForm: {
     values: Record<string, string | boolean | string[]>;
     ignoreUnknownFields?: Opt<boolean>;
@@ -68,7 +73,7 @@ export interface FormsArgsMap {
   flattenForm: Record<never, never>;
   signVisual: {
     signature: { image: { $input: string } } | ({ text: string } & JsonTextStyle);
-    page: number | 'all' | 'last';
+    pages: JsonPageSelection;
     area: JsonRect;
     date?: Opt<boolean | { locale?: Opt<string>; style?: Opt<'short' | 'long'> }>;
     initials?: Opt<{ text: string; position?: Opt<Anchor> } & JsonTextStyle>;
@@ -153,7 +158,7 @@ const formFieldSchema: z.core.$ZodType<JsonFormField> = z.discriminatedUnion('ty
 
 /** @internal */
 export const formsSchemas: { readonly [K in FormsOp]: z.core.$ZodType<FormsArgsMap[K]> } = {
-  addFormField: z.strictObject({
+  addFormFields: z.strictObject({
     fields: z.array(formFieldSchema).check(z.minLength(1), z.maxLength(5000)),
   }),
   fillForm: z.strictObject({
@@ -170,7 +175,7 @@ export const formsSchemas: { readonly [K in FormsOp]: z.core.$ZodType<FormsArgsM
       z.strictObject({ image: inputRefSchema }),
       z.strictObject({ text: textSchema, ...textStyleShape }),
     ]),
-    page: z.union([pageNumberSchema, z.literal('all'), z.literal('last')]),
+    pages: pageSelectionSchema,
     area: rectSchema,
     date: z.optional(
       z.union([

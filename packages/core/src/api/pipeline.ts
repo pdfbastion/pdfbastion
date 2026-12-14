@@ -132,7 +132,7 @@ export interface PdfPipeline {
   // pages
   merge(inputs: readonly PdfSource[], options?: MergeOptions): PdfPipeline;
   split(options: SplitOptions & SplitNaming): SplitPipeline;
-  extract(pages: PageSelection): PdfPipeline;
+  extractPages(pages: PageSelection): PdfPipeline;
   removePages(pages: PageSelection): PdfPipeline;
   reorder(order: readonly PageNumber[]): PdfPipeline;
   rotate(options: RotateOptions): PdfPipeline;
@@ -150,7 +150,12 @@ export interface PdfPipeline {
    * the same as for `nUp`.
    */
   booklet(options?: BookletOptions): PdfPipeline;
+  /**
+   * Show only a part of each page. What is cut is hidden, not removed: it stays in the file, and
+   * `toText()` still reads it. Use `redact()` to remove content for good.
+   */
   crop(options: CropOptions): PdfPipeline;
+  /** Change the size of pages, with their content, annotations, form fields and links. */
   resize(options: ResizeOptions): PdfPipeline;
   setMetadata(patch: MetadataPatch): PdfPipeline;
   repair(): PdfPipeline;
@@ -166,6 +171,7 @@ export interface PdfPipeline {
    */
   bates(options?: BatesOptions): PdfPipeline;
   headerFooter(options: HeaderFooterOptions): PdfPipeline;
+  /** Make an area of a page clickable. Nothing is drawn: add text or a shape to show it. */
   addLink(options: AddLinkOptions): PdfPipeline;
   // structure
   setBookmarks(bookmarks: readonly BookmarkInput[]): PdfPipeline;
@@ -183,7 +189,7 @@ export interface PdfPipeline {
   addAttachment(attachment: AttachmentInput): PdfPipeline;
   removeAttachments(names?: readonly string[]): PdfPipeline;
   // annotate
-  addAnnotation(...annotations: readonly AnnotationInput[]): PdfPipeline;
+  addAnnotations(annotations: readonly AnnotationInput[]): PdfPipeline;
   removeAnnotations(filter?: AnnotationFilter): PdfPipeline;
   /**
    * Draw each annotation's appearance into its page and remove the annotation. Form fields,
@@ -202,7 +208,7 @@ export interface PdfPipeline {
    * Add form fields to existing pages. Their values can be changed with `fillForm` or in any PDF
    * reader.
    */
-  addFormField(...fields: readonly FormFieldInput[]): PdfPipeline;
+  addFormFields(fields: readonly FormFieldInput[]): PdfPipeline;
   fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
   flattenForm(): PdfPipeline;
   signVisual(options: SignVisualOptions): PdfPipeline;
@@ -214,7 +220,6 @@ export interface PdfPipeline {
   sanitize(options?: SanitizeOptions): PdfPipeline;
   // optimize
   compress(options?: CompressOptions): PdfPipeline;
-  grayscale(options?: { readonly pages?: PageSelection }): PdfPipeline;
 
   // ocr
   /**

@@ -53,14 +53,14 @@ const bytes = await pdf(file)
 
 Aborting rejects with an `ABORTED` error and frees the worker. Warnings report what was done
 differently from what you asked without failing the run, such as an annotation that could not be
-flattened.
+flattened. [Errors and warnings](./errors.mdx) lists them all.
 
 ## Saving
 
 `save()` rewrites the whole file. `save({ incremental: true })` appends the changes instead, which
 keeps existing digital signatures valid. `save({ deterministic: true })` gives byte-identical
-output for identical input. Document JavaScript is removed on save unless you pass
-`keepJavaScript: true`.
+output for identical input. Document JavaScript is removed on save, with a `JAVASCRIPT_REMOVED`
+warning, unless you pass `keepJavaScript: true`.
 
 ### Fast web view
 
@@ -83,14 +83,19 @@ pages, 10 % for a long text, and up to 45 % for files of a few kilobytes. `linea
 
 Open them with their password: `pdf(file, { password })`. Reading (`info()`, `toText()`,
 `toImages()`) works as is. To write the file, say what happens to the encryption: `unlock()`
-removes it, `protect()` sets a new one. Otherwise the run fails with `INVALID_ARGUMENT`, so an
+removes it, `protect()` sets a new one. Otherwise the run fails with `ENCRYPTION_CHOICE_REQUIRED`, so an
 encrypted file is never saved unprotected by accident.
 
 ## Errors
 
 The library throws or rejects only with `PdfBastionError`, which has a stable `code`
 (`PASSWORD_REQUIRED`, `WRONG_PASSWORD`, `CORRUPT_FILE`, `PAGE_OUT_OF_RANGE`, `LIMIT_EXCEEDED`,
-`ABORTED`…). `ERROR_CODES` lists them all.
+`ABORTED`…). [Errors and warnings](./errors.mdx) lists them all.
+
+A wrong option fails with `INVALID_ARGUMENT`, and the message names it: `Invalid arguments for
+"rotate": "degrees" must be 90, 180, 270, -90, -180 or -270.` Unknown options are refused too, so a
+typing mistake is never ignored. `INVALID_RECIPE` is for a [recipe](./recipes.mdx) that cannot be
+read.
 
 ```ts
 import { isPdfBastionError, pdf } from 'pdfbastion';

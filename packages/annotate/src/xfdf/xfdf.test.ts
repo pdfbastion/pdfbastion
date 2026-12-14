@@ -204,13 +204,13 @@ describe('round trip', () => {
     expect(await exportXfdf(again.bytes)).toBe(first);
   });
 
-  it('keeps what addAnnotation makes', async () => {
+  it('keeps what addAnnotations makes', async () => {
     const source = await pdf(await page())
-      .addAnnotation(
+      .addAnnotations([
         { type: 'highlight', page: 1, areas: [{ x: 10, y: 10, width: 50, height: 10 }] },
         { type: 'note', page: 1, at: { x: 100, y: 10 }, text: 'A note' },
         { type: 'freeText', page: 1, area: { x: 10, y: 70, width: 80, height: 30 }, text: 'Free' },
-      )
+      ])
       .save();
     const { bytes } = await importInto(await page(), await exportXfdf(source));
     const [before, after] = await Promise.all([render(source), render(bytes)]);
@@ -227,12 +227,12 @@ describe('round trip', () => {
     const rotated = await fs.readFile(corpusUrl('rotated.pdf'));
     const area = { x: 0, y: 0, width: 60, height: 40 };
     const source = await pdf(rotated)
-      .addAnnotation(
+      .addAnnotations([
         ...[1, 2, 3, 4].flatMap((number) => [
           { type: 'highlight' as const, page: number, areas: [area] },
           { type: 'freeText' as const, page: number, area: { ...area, y: 60 }, text: 'Upright' },
         ]),
-      )
+      ])
       .save();
     const { bytes } = await importInto(rotated, await exportXfdf(source));
     const draw = async (input: Uint8Array): Promise<Pixels[]> =>
@@ -264,12 +264,14 @@ describe('exportXfdf', () => {
   it('warns about what XFDF does not carry', async () => {
     const image = (await pdf(await page()).toImages({ dpi: 10 }))[0]?.bytes ?? new Uint8Array();
     const stamped = await pdf(await page())
-      .addAnnotation({
-        type: 'stamp',
-        page: 1,
-        area: { x: 0, y: 0, width: 20, height: 20 },
-        image,
-      })
+      .addAnnotations([
+        {
+          type: 'stamp',
+          page: 1,
+          area: { x: 0, y: 0, width: 20, height: 20 },
+          image,
+        },
+      ])
       .save();
     const warnings: PdfBastionWarning[] = [];
     const xfdf = await exportXfdf(stamped, { onWarning: (warning) => warnings.push(warning) });
@@ -335,10 +337,10 @@ describe('importXfdf', () => {
 
   it('gives annotations without a name a stable one, so a second import adds nothing', async () => {
     const source = await pdf(await page())
-      .addAnnotation(
+      .addAnnotations([
         { type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Same' },
         { type: 'note', page: 1, at: { x: 10, y: 10 }, text: 'Same' },
-      )
+      ])
       .save();
     const xfdf = await exportXfdf(source);
     expect(new Set([...xfdf.matchAll(/ name="([^"]+)"/g)].map((m) => m[1])).size).toBe(2);

@@ -39,7 +39,7 @@ type Options = { readonly [K in keyof SecureArgs<'sanitize'>]-?: boolean };
 export const SANITIZE_DEFAULTS: Options = {
   metadata: true,
   javascript: true,
-  embeddedFiles: true,
+  attachments: true,
   hiddenLayers: true,
   formActions: true,
   links: false,
@@ -180,16 +180,16 @@ export function sanitizeDocument(doc: PdfLibDocument, options: Options): void {
       stack.push(...(arrayOf(context, node.get(name('Kids')))?.asArray() ?? []));
     }
   }
-  if (options.embeddedFiles || options.links) {
+  if (options.attachments || options.links) {
     removeAnnotations(pdf, (annot) => {
       const subtype = nameOf(context, annot.get(name('Subtype'))) ?? '';
       return (
-        (options.embeddedFiles && FILE_ANNOTATIONS.has(subtype)) ||
+        (options.attachments && FILE_ANNOTATIONS.has(subtype)) ||
         (options.links && subtype === 'Link')
       );
     });
   }
-  if (options.embeddedFiles) {
+  if (options.attachments) {
     names?.delete(name('EmbeddedFiles'));
     catalog.delete(name('Collection'));
     deleteKeys(allDicts(context), ['AF']);

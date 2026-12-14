@@ -1,5 +1,5 @@
 /**
- * `addAnnotation`: markup annotations with appearances drawn by the library, so every viewer
+ * `addAnnotations`: markup annotations with appearances drawn by the library, so every viewer
  * shows them the same way. Coordinates are those of the content operations: points from the
  * top-left corner of the displayed page.
  */
@@ -199,7 +199,7 @@ function note(pdf: PDFDocument, page: PDFPage, a: Of<'note'>): void {
 async function freeText(ctx: Context, page: PDFPage, a: Of<'freeText'>): Promise<void> {
   const pdf = ctx.doc.pdf;
   const loaded = await loadFont(ctx, a.font);
-  assertDrawable(loaded, a.text, 'addAnnotation freeText');
+  assertDrawable(loaded, a.text, 'addAnnotations freeText');
   const size = a.size ?? FREE_TEXT_SIZE;
   const block = layoutText(loaded.font, a.text, size, {
     maxWidth: Math.max(1, a.area.width - 2 * FREE_TEXT_PADDING),
@@ -287,10 +287,10 @@ async function stamp(ctx: Context, page: PDFPage, a: Of<'stamp'>): Promise<void>
 }
 
 /** @internal */
-export const addAnnotation: OperationImplementation = {
+export const addAnnotations: OperationImplementation = {
   run: async (ctx, raw) => {
     const context = ctx as Context;
-    const args = raw as AnnotateArgs<'addAnnotation'>;
+    const args = raw as AnnotateArgs<'addAnnotations'>;
     const pdf = context.doc.pdf;
     const pages = pdf.getPages();
     for (const a of args.annotations) {

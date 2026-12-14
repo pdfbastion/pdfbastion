@@ -1,0 +1,80 @@
+---
+title: Crop, resize and link pages
+description: Cut margins, change the paper size, and add links to a PDF.
+---
+
+## Crop
+
+Keep an area of each page, or cut its margins. Areas are in points, from the top-left corner of the
+page as displayed:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const scan: Blob;
+
+const header = await pdf(scan)
+  .crop({ pages: [1], area: { x: 0, y: 0, width: 595, height: 200 } })
+  .save();
+
+const trimmed = await pdf(scan)
+  .crop({ margins: { top: 20, bottom: 20, left: 36, right: 36 } })
+  .save();
+```
+
+`margins` also takes one number for the four sides. An area that goes past the page is cut at its
+edge; one entirely outside fails with `INVALID_ARGUMENT`.
+
+**Cropping hides, it does not remove.** What was cut stays in the file: `toText()` and `search()`
+still find it, and any reader can show it again. To remove content for good, use
+[`redact()`](./redact.mdx).
+
+## Resize
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const plan: Blob;
+
+const a4 = await pdf(plan).resize({ size: 'A4' }).save();
+```
+
+The content is enlarged or reduced to the new size, keeps its proportions, and is centered. A
+landscape page gives a landscape A4. `{ width, height }` is used as given. Annotations, form fields,
+links and bookmarks follow the content, and text stays text.
+
+`scale: 'none'` changes the paper and not the content, for example to add room around a page. On a
+smaller page, what goes past the edges is hidden, as with `crop`:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const drawing: Blob;
+
+const withRoom = await pdf(drawing)
+  .resize({ size: { width: 700, height: 900 }, scale: 'none' })
+  .save();
+```
+
+## Links
+
+`addLink` makes an area of a page clickable. It draws nothing, so add text to show it:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const linked = await pdf(report)
+  .addText({ text: 'Our website', at: { x: 72, y: 72 }, color: '#0e7490' })
+  .addLink({
+    page: 1,
+    area: { x: 72, y: 72, width: 65, height: 14 },
+    to: { url: 'https://example.com' },
+  })
+  .addLink({ page: 2, area: { x: 72, y: 100, width: 200, height: 14 }, to: { page: 5 } })
+  .save();
+```
+
+Addresses start with `http:`, `https:`, `mailto:` or `tel:`. A link to a page follows it when pages
+are moved, and is removed with it.

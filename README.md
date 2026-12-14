@@ -73,8 +73,8 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, linearized files, incremental save that keeps signatures | `@pdfbastion/core`                         |
 | Convert            | `fromImages`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                                                        | `@pdfbastion/core`                         |
 | Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels                           | `@pdfbastion/core`                         |
-| Forms & signatures | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                                                                      | `@pdfbastion/forms`                        |
-| Annotations        | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                       | `@pdfbastion/annotate`                     |
+| Forms & signatures | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                                     | `@pdfbastion/forms`                        |
+| Annotations        | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                      | `@pdfbastion/annotate`                     |
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures`                              | `@pdfbastion/secure`                       |
 | Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                    | `@pdfbastion/compare`                      |
 | Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                            | `@pdfbastion/ocr`                          |
@@ -85,7 +85,7 @@ error code.
 
 ### Where it runs
 
-Current versions of Chrome, Edge, Firefox and Safari, and Node.js 20 or later. Bundlers that
+Current versions of Chrome, Edge, Firefox and Safari, and Node.js 22 or later. Bundlers that
 understand `new Worker(new URL(…, import.meta.url))` work without plugins: Vite, webpack, Rollup,
 Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/getting-started/browser),
 [Vite](https://docs.pdfbastion.com/docs/getting-started/vite),

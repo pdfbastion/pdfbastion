@@ -3,11 +3,11 @@
  * candidates with a pattern and keeps those that pass its checks (checksums, lengths, a birth
  * label before a date). Spaces, dots and dashes inside numbers are allowed, as people write them.
  */
-import type { PiiDetector } from '../api/operations.ts';
+import type { PersonalDataType } from '../api/operations.ts';
 import { regexMatcher, type Span, type TextMatcher } from './text-pattern.ts';
 
 /** Every built-in detector. @internal */
-export const PII_DETECTORS: readonly PiiDetector[] = [
+export const PERSONAL_DATA_TYPES: readonly PersonalDataType[] = [
   'email',
   'phone',
   'iban',
@@ -417,7 +417,7 @@ const dateOfBirth = regexMatcher(
   { group: 'date' },
 );
 
-const MATCHERS: Readonly<Record<PiiDetector, TextMatcher>> = {
+const MATCHERS: Readonly<Record<PersonalDataType, TextMatcher>> = {
   email,
   phone,
   iban,
@@ -429,13 +429,13 @@ const MATCHERS: Readonly<Record<PiiDetector, TextMatcher>> = {
 };
 
 /** The matcher of a detector. @internal */
-export function piiMatcher(detector: PiiDetector): TextMatcher {
+export function piiMatcher(detector: PersonalDataType): TextMatcher {
   return MATCHERS[detector];
 }
 
 /** A detection in a text. @internal */
 export interface PiiSpan extends Span {
-  readonly detector: PiiDetector;
+  readonly detector: PersonalDataType;
 }
 
 /**
@@ -444,7 +444,7 @@ export interface PiiSpan extends Span {
  *
  * @internal
  */
-export function findPii(text: string, detectors: readonly PiiDetector[]): PiiSpan[] {
+export function findPii(text: string, detectors: readonly PersonalDataType[]): PiiSpan[] {
   const spans = [...new Set(detectors)]
     .flatMap((detector) => MATCHERS[detector].find(text).map((span) => ({ ...span, detector })))
     .sort((a, b) => a.index - b.index || b.text.length - a.text.length);

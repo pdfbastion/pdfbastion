@@ -1,5 +1,5 @@
 /**
- * Document structure on pdf-lib: the outline (`setBookmarks`) and embedded files
+ * Document structure on pdf-lib: links (`addLink`), the outline (`setBookmarks`) and embedded files
  * (`addAttachment`, `removeAttachments`).
  */
 import {
@@ -8,13 +8,55 @@ import {
   PDFNumber,
   type PDFObject,
   type PDFRef,
+  PDFString,
 } from '@cantoo/pdf-lib';
 
 import { PdfBastionError } from '../../errors.ts';
-import type { JsonBookmark } from '../../operations/core-schemas.ts';
+import type { CoreArgs, JsonBookmark } from '../../operations/core-schemas.ts';
+import { pageIndex } from '../../runtime/pages.ts';
 import type { PdfLibDocument } from './document.ts';
-import { dictOf, name } from './objects.ts';
+import { pageFrame, userBounds } from './draw.ts';
+import { arrayOf, dictOf, name } from './objects.ts';
 import { attachmentEntries } from './reads.ts';
+
+/**
+ * Adds a link without a border over an area of a page.
+ *
+ * @internal
+ */
+export function addLink(pdf: PDFDocument, args: CoreArgs<'addLink'>): void {
+  const { context } = pdf;
+  const pages = pdf.getPages();
+  const page = pdf.getPage(pageIndex(args.page, pages.length));
+  const { x, y, width, height } = args.area;
+  const rect = userBounds(pageFrame(page), [
+    { x, y },
+    { x: x + width, y: y + height },
+  ]);
+  const link = context.obj({
+    Type: 'Annot',
+    Subtype: 'Link',
+    Rect: [rect.left, rect.bottom, rect.right, rect.top],
+    Border: [0, 0, 0],
+    // Printed: some readers hide what is not.
+    F: 4,
+    P: page.ref,
+  });
+  if ('url' in args.to) {
+    // PDF wants ASCII here: accents and international domain names are encoded.
+    const action = context.obj({ S: 'URI' });
+    action.set(name('URI'), PDFString.of(escapeLiteral(new URL(args.to.url).href)));
+    link.set(name('A'), action);
+  } else {
+    const target = pdf.getPage(pageIndex(args.to.page, pages.length));
+    link.set(name('Dest'), context.obj([target.ref, 'Fit']));
+  }
+  // A new array: copies of a page may share theirs.
+  const annots = arrayOf(context, page.node.get(name('Annots')))?.asArray() ?? [];
+  page.node.set(name('Annots'), context.obj([...annots, context.register(link)]));
+}
+
+const escapeLiteral = (text: string): string => text.replace(/[\\()]/g, '\\$&');
 
 /** Deepest outline accepted: readers stop well before. */
 const MAX_DEPTH = 32;

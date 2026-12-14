@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import type { BastionConfig, WasmAsset } from './api/config.ts';
 import { PdfBastionError } from './errors.ts';
+import { explain, problemText } from './recipe/explain.ts';
 
 /** Fully resolved configuration used at run time. @internal */
 export interface ResolvedConfig {
@@ -76,18 +77,10 @@ let current: ResolvedConfig = DEFAULTS;
 export function configure(config: BastionConfig): void {
   const parsed = configSchema.safeParse(config);
   if (!parsed.success) {
-    throw new PdfBastionError(
-      'INVALID_ARGUMENT',
-      `Invalid configuration: ${z.prettifyError(parsed.error)}`,
-      {
-        details: {
-          issues: parsed.error.issues.map((i) => ({
-            path: i.path.map(String),
-            message: i.message,
-          })),
-        },
-      },
-    );
+    const issues = explain(parsed.error, config);
+    throw new PdfBastionError('INVALID_ARGUMENT', `Invalid configuration: ${problemText(issues)}`, {
+      details: { issues },
+    });
   }
   const c = parsed.data;
   current = {

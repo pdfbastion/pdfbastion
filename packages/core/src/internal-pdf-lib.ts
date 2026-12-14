@@ -14,6 +14,7 @@ export type { PdfLibDocument } from './engines/pdf-lib/document.ts';
 export {
   anchorAlign,
   anchorBox,
+  appearancePlacement,
   AppearanceCanvas,
   Canvas,
   assertDrawable,
@@ -22,6 +23,7 @@ export {
   drawTextBlock,
   layoutText,
   loadFont,
+  multiply,
   PageCanvas,
   pageFrame,
   pdfColor,
@@ -47,6 +49,7 @@ export {
   name,
   nameOf,
   nameTreeEntries,
+  numberOf,
   resolve,
   walkFields,
 } from './engines/pdf-lib/objects.ts';

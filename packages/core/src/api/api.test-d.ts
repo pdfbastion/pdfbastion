@@ -11,6 +11,7 @@ import type {
   PdfFunction,
   PdfPipeline,
   Recipe,
+  RecipeV1,
   RecipeResult,
   RenderedPage,
   RunRecipeFunction,
@@ -35,7 +36,7 @@ export async function pipelineUsage(): Promise<void> {
     .fillForm({ fullName: 'Ibrahim', agree: true })
     .signVisual({
       signature: { image: signaturePng },
-      page: 'last',
+      pages: 'last',
       area: { x: 400, y: 700, width: 160, height: 60 },
     })
     .redact({ detect: ['email', 'iban', 'phone', 'fr-nir'] })
@@ -79,9 +80,19 @@ export async function recipeUsage(): Promise<void> {
   expectTypeOf(result).toEqualTypeOf<RecipeResult>();
 }
 
+export async function oldRecipeUsage(): Promise<void> {
+  const old: RecipeV1 = {
+    version: 1,
+    inputs: [{ id: 'main', kind: 'pdf' }],
+    steps: [{ op: 'extract', args: { pages: [1] } }],
+    output: { kind: 'pdf' },
+  };
+  expectTypeOf(await runRecipe(old, { inputs: { main: fileA } })).toEqualTypeOf<RecipeResult>();
+}
+
 export async function documentUsage(): Promise<void> {
   await using doc = await openDocument(fileA, { password: 'secret' });
   const page = await doc.getPage(1);
   expectTypeOf((await page.render({ dpi: 144 })).bytes).toEqualTypeOf<Uint8Array<ArrayBuffer>>();
-  expectTypeOf(await doc.search('invoice')).items.toHaveProperty('boxes');
+  expectTypeOf(await doc.search('invoice')).items.toHaveProperty('areas');
 }

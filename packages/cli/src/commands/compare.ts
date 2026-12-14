@@ -25,10 +25,10 @@ function describe(page: PageComparison): string {
   const name = page.a === page.b ? `Page ${page.b}` : `Page ${page.a} → ${page.b}`;
   if (page.status === 'same') return `${name}: same`;
   const lines = [`${name}: changed`];
-  if (page.visualDiff !== undefined && page.regions) {
+  if (page.visualDiff !== undefined && page.areas) {
     const share = page.visualDiff * 100;
     const percent = share > 0 && share < 0.01 ? 'under 0.01' : share.toFixed(2);
-    lines.push(`  ${percent}% of the page looks different, in ${page.regions.length} area(s)`);
+    lines.push(`  ${percent}% of the page looks different, in ${page.areas.length} area(s)`);
   }
   for (const { type, text } of page.textChanges ?? []) {
     lines.push(`  ${type === 'insert' ? '+' : '-'} ${plain(text)}`);

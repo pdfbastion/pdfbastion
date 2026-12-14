@@ -125,7 +125,7 @@ describe('toText', () => {
       [4, 'Page p4, /Rotate 270', 14],
     ]);
     // The text sits 72 pt from the left edge and about 70 pt from the top of the unrotated page.
-    const [p1, p2, p3, p4] = runs.map((run) => run.box);
+    const [p1, p2, p3, p4] = runs.map((run) => run.area);
     expect(p1?.x).toBeCloseTo(73, 0);
     expect(p1?.y).toBeGreaterThan(55);
     expect(p1?.y).toBeLessThan(75);
@@ -148,7 +148,7 @@ describe('toText', () => {
     const bytes = await turnedPdf(angle);
     const runs = await pdf(bytes).toText({ withPositions: true });
     expect(runs.map((run) => run.text).sort()).toEqual(TURNED_LINES);
-    const box = runs.find((run) => run.text === TURNED_LINES[0])?.box;
+    const box = runs.find((run) => run.text === TURNED_LINES[0])?.area;
     for (const key of ['x', 'y', 'width', 'height'] as const) {
       expect(box?.[key], key).toBeCloseTo(expected[key], 1);
     }
@@ -156,9 +156,9 @@ describe('toText', () => {
     // A match has the same box, and one per line when it spans lines.
     await using doc = await openDocument(bytes);
     const [hit] = await doc.search(TURNED_LINES[0]);
-    expect(hit?.boxes).toEqual([box]);
+    expect(hit?.areas).toEqual([box]);
     const [both] = await doc.search(runs.map((run) => run.text).join(' '));
-    expect(both?.boxes).toEqual(runs.map((run) => run.box));
+    expect(both?.areas).toEqual(runs.map((run) => run.area));
   });
 
   it.each([
@@ -185,7 +185,7 @@ describe('toText', () => {
     const stamps = runs.filter((run) => run.text === 'X000002');
     expect(stamps.map((run) => run.page)).toEqual([1, 2, 3, 4]);
     // Upright on the displayed page.
-    for (const { box } of stamps) expect(box.width).toBeGreaterThan(box.height * 3);
+    for (const { area } of stamps) expect(area.width).toBeGreaterThan(area.height * 3);
     expect(runs).toHaveLength(8);
   });
 
@@ -262,7 +262,7 @@ describe.each([
     expect(hits).toHaveLength(1);
     expect(hits[0]?.page).toBe(3);
     expect(hits[0]?.text).toBe('Page p3,');
-    expect(hits[0]?.boxes).toHaveLength(1);
+    expect(hits[0]?.areas).toHaveLength(1);
     const rotate = await doc.search(/Rotate (\d+)/, { pages: [2, 4] });
     expect(rotate.map((hit) => [hit.page, hit.text])).toEqual([
       [2, 'Rotate 90'],
@@ -270,10 +270,10 @@ describe.each([
     ]);
     // The match box lies inside the line's box.
     const [line] = await (await doc.getPage(2)).text({ withPositions: true });
-    const [box] = rotate[0]?.boxes ?? [];
-    expect(box?.y).toBeGreaterThanOrEqual((line?.box.y ?? 0) - 0.01);
+    const [box] = rotate[0]?.areas ?? [];
+    expect(box?.y).toBeGreaterThanOrEqual((line?.area.y ?? 0) - 0.01);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-      (line?.box.y ?? 0) + (line?.box.height ?? 0) + 0.01,
+      (line?.area.y ?? 0) + (line?.area.height ?? 0) + 0.01,
     );
     expect((await rejection(doc.search('  '))).code).toBe('INVALID_ARGUMENT');
   });
@@ -296,8 +296,8 @@ describe.each([
     );
     for (const hit of hits) {
       expect(hit.page).toBe(1);
-      expect(hit.boxes).toHaveLength(1);
-      expect(hit.boxes[0]?.x).toBeGreaterThan(72);
+      expect(hit.areas).toHaveLength(1);
+      expect(hit.areas[0]?.x).toBeGreaterThan(72);
     }
     const emails = await doc.findPersonalData(['email']);
     expect(emails.map((hit) => hit.text)).toEqual([PERSONAL_DATA.found.email]);
@@ -309,7 +309,7 @@ describe.each([
   it('reads the form fields and their values', async () => {
     setup();
     await using doc = await openDocument(await corpus('form-fields.pdf'));
-    const fields = await doc.form.fields();
+    const fields = await doc.formFields();
     expect(fields.map((field) => [field.name, field.type])).toEqual([
       ['name', 'text'],
       ['code', 'text'],
@@ -324,8 +324,8 @@ describe.each([
     expect(size?.value).toBeNull();
     const name = fields.find((field) => field.name === 'name');
     expect(name?.page).toBe(1);
-    expect(name?.rect?.width).toBeGreaterThan(0);
-    expect(await doc.form.values()).toEqual({
+    expect(name?.area?.width).toBeGreaterThan(0);
+    expect(await doc.formValues()).toEqual({
       name: '',
       code: '',
       notes: '',
@@ -334,28 +334,48 @@ describe.each([
       languages: [],
     });
     await using plain = await openDocument(await corpus('simple.pdf'));
-    expect(await plain.form.fields()).toEqual([]);
-    expect(await plain.form.values()).toEqual({});
+    expect(await plain.formFields()).toEqual([]);
+    expect(await plain.formValues()).toEqual({});
   });
 
   it('lists annotations with their ids, in displayed-page coordinates', async () => {
     setup();
     await using doc = await openDocument(await annotatedPdf());
-    const annotations = await doc.annotations.list();
+    const annotations = await doc.annotations();
     expect(annotations).toEqual([
       {
         id: expect.stringMatching(/^\d+-0$/) as string,
         type: 'note',
         page: 1,
         // Rotated 90°: user (x, y) shows at (y, x) from the top-left corner.
-        rect: { x: 20, y: 10, width: 20, height: 20 },
+        area: { x: 20, y: 10, width: 20, height: 20 },
         contents: 'Check this',
         author: 'Ann',
       },
-      { id: 'p1-2', type: 'highlight', page: 1, rect: { x: 50, y: 100, width: 10, height: 50 } },
+      { id: 'p1-2', type: 'highlight', page: 1, area: { x: 50, y: 100, width: 10, height: 50 } },
     ]);
-    expect(await doc.annotations.list(1)).toHaveLength(2);
-    expect((await rejection(doc.annotations.list(2))).code).toBe('PAGE_OUT_OF_RANGE');
+    expect(await doc.annotations({ pages: 'first' })).toHaveLength(2);
+    expect((await rejection(doc.annotations({ pages: [2] }))).code).toBe('PAGE_OUT_OF_RANGE');
+  });
+
+  it('stops any read on abort, and stays open', async () => {
+    setup();
+    await using doc = await openDocument(await samplePdf({ pages: 1 }));
+    const signal = AbortSignal.abort();
+    for (const read of [
+      doc.info({ signal }),
+      doc.formFields({ signal }),
+      doc.formValues({ signal }),
+      doc.annotations({ signal }),
+      doc.attachments({ signal }),
+      doc.attachment('a', { signal }),
+      doc.bookmarks({ signal }),
+      doc.layers({ signal }),
+      doc.pageLabels({ signal }),
+    ]) {
+      expect((await rejection(read)).code).toBe('ABORTED');
+    }
+    expect(await doc.annotations()).toEqual([]);
   });
 
   it('reads attachments and bookmarks', async () => {
@@ -394,11 +414,11 @@ describe.each([
     withFile.catalog.set(PDFName.of('Outlines'), root);
     const input = await withFile.save();
     await using doc = await openDocument(input);
-    expect(await doc.attachments.list()).toEqual([{ name: 'data.csv', size: file.length }]);
-    const attachment = await doc.attachments.get('data.csv');
+    expect(await doc.attachments()).toEqual([{ name: 'data.csv', size: file.length }]);
+    const attachment = await doc.attachment('data.csv');
     expect([attachment.name, attachment.mimeType]).toEqual(['data.csv', 'text/csv']);
     expect(new TextDecoder().decode(attachment.bytes)).toBe('id,total\n1,42\n');
-    expect((await rejection(doc.attachments.get('nope.txt'))).code).toBe('INVALID_ARGUMENT');
+    expect((await rejection(doc.attachment('nope.txt'))).code).toBe('INVALID_ARGUMENT');
     expect(await doc.bookmarks()).toEqual([
       { title: 'One', page: 1, children: [{ title: 'One.a', page: 2, children: [] }] },
       { title: 'Three', page: 3, children: [] },

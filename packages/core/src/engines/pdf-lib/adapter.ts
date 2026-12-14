@@ -101,7 +101,7 @@ async function open(bytes: Uint8Array, options: EngineOpenOptions): Promise<PdfL
 
 async function save(doc: PdfLibDocument, options: EngineSaveOptions): Promise<Uint8Array> {
   const { pdf } = doc;
-  if (!options.keepJavaScript) scanJavaScript(pdf, true);
+  if (!options.keepJavaScript && scanJavaScript(pdf, true)) options.onJavaScriptRemoved?.();
   if (!options.deterministic && !doc.modificationDateSet) pdf.setModificationDate(new Date());
   const incremental = options.incremental && doc.incremental;
   if (!incremental) {

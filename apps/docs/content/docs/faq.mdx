@@ -13,7 +13,7 @@ No. The packages make no network requests at all. See the [security model](./sec
 
 ## Which runtimes does it support?
 
-Current versions of Chrome, Edge, Firefox and Safari, and Node.js 20 or later. Bundlers that
+Current versions of Chrome, Edge, Firefox and Safari, and Node.js 22 or later. Bundlers that
 understand `new Worker(new URL(…, import.meta.url))` work: Vite, webpack, Rollup, Turbopack.
 
 ## How large are the downloads?
@@ -45,5 +45,6 @@ A pipeline is not a promise: it records steps. Call a terminal method such as `s
 
 ## How do I keep a digital signature valid?
 
-Save with `save({ incremental: true })`: the changes are appended to the original file of rewriting it. The signature stays intact, and readers (like
+Save with `save({ incremental: true })`: the changes are added at the end of the original file instead of
+rewriting it. The signature stays intact, and readers (like
 [`verifySignatures`](./guides/verify.mdx)) report that something was added after it.

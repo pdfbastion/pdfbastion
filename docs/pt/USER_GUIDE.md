@@ -73,6 +73,17 @@ selecionar. Elas saem mesmo do arquivo novo, não ficam só escondidas.
 escolher, em um único PDF ou em um PDF por página. Diferente de dividir, as outras páginas ficam de
 fora.
 
+### Comparar PDF
+
+[Comparar PDF](https://pdfbastion.com/pt/compare-pdf) mostra o que mudou entre duas versões de um
+documento, página por página. Confira qual arquivo é o original, troque-os se precisar e compare. O
+que foi removido fica em vermelho, o que foi adicionado fica em azul, e as palavras removidas e
+adicionadas são listadas. As páginas marcadas podem ser baixadas.
+
+- Metadados, anexos e links não são comparados.
+- Duas digitalizações da mesma página sempre diferem um pouco, e as palavras de um documento
+  escaneado só são listadas se ele tiver sido lido com OCR.
+
 ## Converter
 
 ### PDF para JPG e PDF para PNG
@@ -106,8 +117,24 @@ iPhones e iPads: adicione as fotos diretamente, não precisa convertê-las antes
 clique ou baixe como arquivo `.txt`. Você recebe texto simples na ordem de leitura, sem fontes,
 layout nem imagens.
 
-Um documento escaneado é uma foto da página: não tem texto para extrair (veja
-[Documentos escaneados](#documentos-escaneados)).
+Um documento escaneado é uma foto da página: não tem texto para extrair. Use [OCR PDF](#ocr-pdf)
+para ler.
+
+### OCR PDF
+
+[OCR PDF](https://pdfbastion.com/pt/ocr-pdf) lê o texto das páginas escaneadas (OCR significa
+reconhecimento de texto).
+
+1. Escolha o **idioma do documento**: português, inglês, espanhol, francês, alemão ou árabe.
+2. Escolha o resultado: um **PDF pesquisável**, com a mesma aparência, mas com texto que pode ser
+   pesquisado e copiado, ou um **arquivo de texto**.
+3. Confira nomes, números e datas: algumas palavras podem ser lidas errado.
+
+- Páginas impressas e nítidas são bem lidas. Digitalizações ruins, letras pequenas, tabelas e fotos
+  geram mais erros, e o árabe também. Escrita à mão não é compatível.
+- As páginas que já têm texto não são lidas, a menos que você marque a opção.
+- O arquivo de idioma (2 MB no máximo) é baixado de pdfbastion.com ao iniciar. Seu documento não é
+  enviado.
 
 ## Editar e assinar
 
@@ -202,8 +229,8 @@ opcional como `[OCULTO]`.
 Por que não desenhar um retângulo preto em outro programa? Um retângulo preto só esconde o texto:
 qualquer pessoa ainda pode selecioná-lo e copiá-lo por baixo.
 
-- Texto dentro de imagens (documentos escaneados, fotos) ainda não pode ser encontrado: desenhe uma
-  área sobre ele.
+- Texto dentro de imagens (documentos escaneados, fotos) só é encontrado depois de lido com [OCR
+  PDF](#ocr-pdf). Você também pode desenhar uma área sobre ele.
 - **Sempre revise um documento com dados ocultados antes de compartilhar e guarde o original.**
 
 ### Remover metadados
@@ -249,10 +276,12 @@ não há como contornar isso.
 
 ### Documentos escaneados
 
-Um documento escaneado é uma imagem da página, não texto. Por isso PDF para texto não encontra
-nada, e Ocultar dados em PDF não encontra palavras nem dados pessoais nele. Desenhe áreas em
-Ocultar dados em PDF para remover partes de um documento escaneado. O reconhecimento de texto
-(OCR) está previsto.
+Um documento escaneado é uma imagem da página, não texto. Por isso PDF para texto não encontra nada
+nele, e Ocultar dados em PDF não encontra palavras nem dados pessoais. Passe primeiro o documento
+pelo [OCR PDF](#ocr-pdf) e depois abra o resultado nessas ferramentas.
+
+O OCR pode ler uma palavra errado, e Ocultar dados em PDF não encontra uma palavra lida errado:
+confira cada página depois de ocultar os dados e desenhe áreas sobre o que sobrou.
 
 ### Arquivos grandes
 

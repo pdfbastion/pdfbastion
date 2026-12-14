@@ -24,7 +24,7 @@ gives:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "inputs": [
     { "id": "contract", "kind": "pdf", "password": { "$secret": "contract.password" } },
     { "id": "annex", "kind": "pdf" }
@@ -60,5 +60,22 @@ The result depends on the recipe's `output.kind`: `pdf`, `pdfs` (after `split`),
 `text`, `imageFiles` or `info`. The same recipe runs in the browser, in Node.js, in the
 [playground](/playground) and with `pdfbastion run` on the command line.
 
+## Versions of the format
+
 The format has a `version`. It changes only for incompatible changes, and older versions keep
 running.
+
+| Version | Made by             |
+| ------- | ------------------- |
+| 2       | PDF Bastion 0.5     |
+| 1       | PDF Bastion 0.1–0.4 |
+
+`runRecipe` converts a recipe of version 1 when it reads it: names that changed, and angles of
+texts and watermarks, which used to be counter-clockwise. You have nothing to do for the recipes
+you stored. If you edit one by hand, either keep the names of its version or change `version` to
+2 and use today's names.
+
+A recipe of version 2 does not run on PDF Bastion 0.4 or older.
+
+Only the recipe is converted. The results have today's names: the positions given by a `text`
+output are in `area`, not `box`.

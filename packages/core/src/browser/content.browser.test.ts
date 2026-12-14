@@ -29,4 +29,18 @@ describe('content operations in the browser', () => {
       .map(([, object]) => object.toString());
     expect(objects.filter((text) => text.includes('/FontFile2'))).toHaveLength(1);
   });
+
+  it('crop, resize and link a page', async () => {
+    const out = await core
+      .pdf(await samplePdf({ pages: 1 }))
+      .crop({ margins: 20 })
+      .resize({ size: { width: 300, height: 400 } })
+      .addLink({ page: 1, area: { x: 10, y: 10, width: 50, height: 10 }, to: { page: 1 } })
+      .save();
+    const [page] = await core.pdf(out).toImages({ dpi: 72 });
+    expect([page?.width, page?.height]).toEqual([300, 400]);
+    const doc = await core.openDocument(out);
+    expect(await doc.annotations()).toMatchObject([{ type: 'link', page: 1 }]);
+    await doc.close();
+  });
 });

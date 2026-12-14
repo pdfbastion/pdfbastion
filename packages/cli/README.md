@@ -26,7 +26,7 @@ pdfbastion xfdf export reviewed.pdf -o comments.xfdf
 pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 ```
 
-Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's options.
+Requires Node.js 22 or later. `pdfbastion <command> --help` lists a command's options.
 
 ## Commands
 
@@ -55,7 +55,7 @@ cat scan.pdf | pdfbastion rotate - --degrees 90 -o - > upright.pdf
 page before the rest is downloaded. In a recipe, it is the output option `"linearize": true`.
 
 Output files are written whole or not at all, and never replace an existing file without
-`--force`. JavaScript in the inputs is removed from the outputs.
+`--force`. JavaScript in the inputs is removed from the outputs, with a warning.
 
 Passwords and secrets given as arguments can be seen by other users of the same machine (process
 list, shell history).

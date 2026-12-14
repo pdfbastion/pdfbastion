@@ -1,5 +1,5 @@
 /**
- * Arguments of every pipeline operation planned up to milestone M4.
+ * Arguments of every pipeline operation.
  *
  * Core declares all of them so the fluent API is fully typed out of the box; the plugin that
  * implements an operation validates its arguments at run time (zod) and executes it. Running an
@@ -96,18 +96,28 @@ export interface BookletOptions {
   readonly gutter?: Points;
 }
 
-/** @public */
-export interface CropOptions {
-  readonly pages?: PageSelection;
-  /** Area to keep, in displayed-page coordinates; or margins to cut from every side. */
-  readonly box: Rect | { readonly margins: Margins };
-}
+/** What to keep of each page: an area, or all but some margins. @public */
+export type CropOptions = { readonly pages?: PageSelection } & (
+  | {
+      /** Area to keep. The part outside the page is ignored. */
+      readonly area: Rect;
+    }
+  | {
+      /** Widths to cut from the sides of the page. */
+      readonly margins: Margins;
+    }
+);
 
 /** @public */
 export interface ResizeOptions {
   readonly pages?: PageSelection;
+  /** New size. Named sizes are turned to landscape for a landscape page. */
   readonly size: PageSize;
-  /** `'fit'` scales content to fit, keeping proportions (default); `'none'` only changes the box. */
+  /**
+   * `'fit'` (default) enlarges or reduces what the page shows to the new size, keeping its
+   * proportions; `'none'` keeps it at its size, and cuts what goes past the edges. It is centered
+   * either way.
+   */
   readonly scale?: 'fit' | 'none';
 }
 
@@ -188,7 +198,7 @@ export interface AddTextOptions extends TextStyle {
   readonly lineHeight?: number;
   /** Default `'left'`. */
   readonly align?: 'left' | 'center' | 'right';
-  /** Degrees, counter-clockwise, around `at`. */
+  /** Degrees, clockwise, around `at`. */
   readonly rotate?: number;
 }
 
@@ -237,7 +247,7 @@ export type WatermarkOptions = (
   readonly pages?: PageSelection;
   /** Default `'center'`. */
   readonly position?: Anchor;
-  /** Degrees, counter-clockwise. Default 45 for text, 0 for images. */
+  /** Degrees, clockwise. Default -45 for text, so that it rises to the right; 0 for images. */
   readonly rotate?: number;
   /** Default 0.3. */
   readonly opacity?: number;
@@ -257,7 +267,7 @@ export interface PageNumbersOptions extends TextStyle {
   /** Default `'bottom'`. */
   readonly position?: Anchor;
   /** Number shown on the first selected page. Default: its real page number. */
-  readonly startAt?: number;
+  readonly start?: number;
   /** Distance from the page edges. Default 36 (half an inch). */
   readonly margin?: Points;
 }
@@ -302,7 +312,10 @@ export interface HeaderFooterOptions extends TextStyle {
 export interface AddLinkOptions {
   readonly page: PageNumber;
   readonly area: Rect;
-  /** External URI (stored in the PDF, never opened by the library) or internal page. */
+  /**
+   * A web address (`http:`, `https:`, `mailto:` or `tel:`, never opened by the library), or a page
+   * of the document.
+   */
   readonly to: { readonly url: string } | { readonly page: PageNumber };
 }
 
@@ -371,7 +384,7 @@ export interface AnnotationFilter {
    */
   readonly types?: readonly string[];
   /**
-   * Ids from `PdfDocument.annotations.list()`: `<object number>-<generation>`, or
+   * Ids from `PdfDocument.annotations()`: `<object number>-<generation>`, or
    * `p<page>-<index>` for an annotation stored inside its page. Ids not found give the
    * `ANNOTATION_NOT_FOUND` warning.
    */
@@ -400,7 +413,7 @@ export interface ImportXfdfOptions {
 export type FormFieldInput = {
   /**
    * Unique name; dots make groups (`'address.city'`). A name already in the form fails with
-   * `FIELD_EXISTS`.
+   * `FORM_FIELD_EXISTS`.
    */
   readonly name: string;
   /** Must be filled before the form is submitted. Default `false`. */
@@ -483,7 +496,8 @@ export interface SignVisualOptions {
    * Times-Italic by default and sized to fill the area unless `size` is given.
    */
   readonly signature: { readonly image: ImageInput } | ({ readonly text: string } & TextStyle);
-  readonly page: PageNumber | 'all' | 'last';
+  /** Pages to sign. */
+  readonly pages: PageSelection;
   readonly area: Rect;
   /**
    * Today's date, centered under the area in Helvetica 10, as `Intl.DateTimeFormat` writes it.
@@ -521,33 +535,39 @@ export interface ProtectOptions {
   readonly algorithm?: 'aes-256' | 'aes-128';
 }
 
-/** Built-in personal-data detectors. @public */
-export type PiiDetector =
+/** Kinds of personal data the library can find. @public */
+export type PersonalDataType =
   'email' | 'phone' | 'iban' | 'credit-card' | 'fr-nir' | 'fr-siret' | 'fr-siren' | 'date-of-birth';
 
 /** @public */
 export interface RedactOptions {
   /** Areas to remove, per page. */
-  readonly areas?: readonly { readonly page: PageNumber; readonly rect: Rect }[];
+  readonly areas?: readonly { readonly page: PageNumber; readonly area: Rect }[];
   /** Exact strings to remove wherever they appear. */
   readonly text?: readonly string[];
   /** Patterns to remove (JavaScript RegExp, serialized as source + flags in recipes). */
   readonly patterns?: readonly RegExp[];
   /** Personal data to detect and remove. */
-  readonly detect?: readonly PiiDetector[];
+  readonly detect?: readonly PersonalDataType[];
   /** Fill color of the redaction boxes. Default `'#000000'`. */
   readonly fill?: Color;
   /** Text drawn in each box, e.g. `'[REDACTED]'`. */
   readonly overlayText?: string;
 }
 
-/** What `sanitize()` removes. Every flag defaults to `true`. @public */
+/**
+ * What `sanitize()` removes. Every flag defaults to `true`, except `links`: links are a visible part
+ * of the document.
+ *
+ * @public
+ */
 export interface SanitizeOptions {
   readonly metadata?: boolean;
   readonly javascript?: boolean;
-  readonly embeddedFiles?: boolean;
+  readonly attachments?: boolean;
   readonly hiddenLayers?: boolean;
   readonly formActions?: boolean;
+  /** Default `false`. */
   readonly links?: boolean;
   readonly thumbnails?: boolean;
   readonly privateData?: boolean;
@@ -642,7 +662,7 @@ export interface OperationArgs {
   fromImages: { readonly images: readonly ImageInput[] } & FromImagesOptions;
   merge: { readonly inputs: readonly PdfSource[] } & MergeOptions;
   split: SplitOptions & SplitNaming;
-  extract: { readonly pages: PageSelection };
+  extractPages: { readonly pages: PageSelection };
   removePages: { readonly pages: PageSelection };
   reorder: { readonly order: readonly PageNumber[] };
   rotate: RotateOptions;
@@ -667,11 +687,11 @@ export interface OperationArgs {
   setPageLabels: { readonly ranges: readonly PageLabelRange[] };
   addAttachment: AttachmentInput;
   removeAttachments: { readonly names?: readonly string[] };
-  addAnnotation: { readonly annotations: readonly AnnotationInput[] };
+  addAnnotations: { readonly annotations: readonly AnnotationInput[] };
   removeAnnotations: AnnotationFilter;
   flattenAnnotations: { readonly pages?: PageSelection };
   importXfdf: ImportXfdfOptions;
-  addFormField: { readonly fields: readonly FormFieldInput[] };
+  addFormFields: { readonly fields: readonly FormFieldInput[] };
   fillForm: { readonly values: FormValues } & FillFormOptions;
   flattenForm: Record<string, never>;
   signVisual: SignVisualOptions;
@@ -681,7 +701,6 @@ export interface OperationArgs {
   sanitize: SanitizeOptions;
   compress: CompressOptions;
   ocr: OcrOptions;
-  grayscale: { readonly pages?: PageSelection };
 }
 
 /** Name of a pipeline operation, as stored in recipes. @public */

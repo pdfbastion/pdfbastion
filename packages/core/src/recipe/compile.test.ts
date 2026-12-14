@@ -13,7 +13,7 @@ describe('toRecipe', () => {
       .rotate({ degrees: 90 })
       .toRecipe();
     expect(recipe).toEqual({
-      version: 1,
+      version: 2,
       inputs: [
         { id: 'input-1', kind: 'pdf' },
         { id: 'input-2', kind: 'pdf' },
@@ -67,10 +67,10 @@ describe('toRecipe', () => {
 
   it('is immutable: branching a pipeline does not change the original', () => {
     const base = pdf(a).rotate({ degrees: 90 });
-    const left = base.extract([1]);
+    const left = base.extractPages([1]);
     const right = base.removePages([1]);
     expect(base.toRecipe().steps).toHaveLength(1);
-    expect(left.toRecipe().steps[1]?.op).toBe('extract');
+    expect(left.toRecipe().steps[1]?.op).toBe('extractPages');
     expect(right.toRecipe().steps[1]?.op).toBe('removePages');
   });
 

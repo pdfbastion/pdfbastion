@@ -41,7 +41,7 @@ describe('compare', { timeout: 30_000 }, () => {
         b: page,
         status: 'same',
         visualDiff: 0,
-        regions: [],
+        areas: [],
         textChanges: [],
       })),
     });
@@ -65,8 +65,8 @@ describe('compare', { timeout: 30_000 }, () => {
     expect(page?.visualDiff).toBeGreaterThan(0);
     expect(page?.visualDiff).toBeLessThan(0.002);
     // "100" is drawn at x ≈ 40 + 85, on the line whose baseline is 90 points from the top.
-    expect(page?.regions).toHaveLength(1);
-    const [region] = page?.regions ?? [];
+    expect(page?.areas).toHaveLength(1);
+    const [region] = page?.areas ?? [];
     expect(region?.x).toBeGreaterThan(115);
     expect((region?.x ?? 0) + (region?.width ?? 0)).toBeLessThan(160);
     expect(region?.y).toBeGreaterThan(74);
@@ -81,7 +81,7 @@ describe('compare', { timeout: 30_000 }, () => {
     const [a, b] = [await doc([[]]), await doc([[]], square(200))];
     for (const dpi of [72, 144, 200]) {
       const { pages } = await compare(a, b, { dpi });
-      const [region] = pages[0]?.regions ?? [];
+      const [region] = pages[0]?.areas ?? [];
       expect(region?.x).toBeCloseTo(200, -0.5);
       expect(region?.y).toBeCloseTo(170, -0.5);
       expect(region?.width).toBeCloseTo(50, -0.5);
@@ -93,7 +93,7 @@ describe('compare', { timeout: 30_000 }, () => {
   it('separates changes that are far apart', async () => {
     const b = ['Contract for services', 'The price is 900 euros', 'Paid on Friday'];
     const { pages } = await compare(await doc([CONTRACT]), await doc([b]));
-    expect(pages[0]?.regions).toHaveLength(2);
+    expect(pages[0]?.areas).toHaveLength(2);
   });
 
   it('ignores colors closer than the threshold', async () => {
@@ -152,7 +152,7 @@ describe('compare', { timeout: 30_000 }, () => {
     const text = (await compare(a, b, { modes: ['text'] })).pages[0];
     expect(Object.keys(text ?? {}).sort()).toEqual(['a', 'b', 'status', 'textChanges']);
     const visual = (await compare(a, b, { modes: ['visual'], images: false })).pages[0];
-    expect(Object.keys(visual ?? {}).sort()).toEqual(['a', 'b', 'regions', 'status', 'visualDiff']);
+    expect(Object.keys(visual ?? {}).sort()).toEqual(['a', 'areas', 'b', 'status', 'visualDiff']);
   });
 
   it('opens encrypted files, and says which password is missing', async () => {

@@ -24,6 +24,7 @@ import { pageIndex, resolvePages } from '../../runtime/pages.ts';
 import { pageSizePoints } from '../page-sizes.ts';
 import type { PdfLibDocument } from './document.ts';
 import { normalizedRotation } from './info.ts';
+import { scanJavaScript } from './javascript.ts';
 import { arrayOf, dictOf, name, nameOf } from './objects.ts';
 import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } from './outline.ts';
 import {
@@ -37,6 +38,7 @@ import {
 } from './content.ts';
 import { fromImages } from './from-images.ts';
 import { booklet, nUp } from './imposition.ts';
+import { crop, resize } from './page-boxes.ts';
 import { setLayers } from './layers.ts';
 import {
   defaultLabels,
@@ -47,7 +49,7 @@ import {
   writePageLabels,
 } from './page-labels.ts';
 import { dropRemovedPageReferences, importPages } from './pages.ts';
-import { addAttachment, removeAttachments, setBookmarks } from './structure.ts';
+import { addAttachment, addLink, removeAttachments, setBookmarks } from './structure.ts';
 
 type Context = OperationContext<PdfLibDocument>;
 
@@ -281,12 +283,18 @@ const split = implementation<'split'>(async (ctx, args) => {
     used.add(fileName);
     outputs.push({ name: fileName, doc: await buildPart(ctx.doc, part.indexes, ctx.warn) });
   }
+  // Scripts of the document itself stay with none of the parts; those of fields follow them, and
+  // the save deals with them.
+  const scripted = (doc: PdfLibDocument): boolean => scanJavaScript(doc.pdf, false);
+  if (scripted(ctx.doc) && !outputs.some((part) => scripted(part.doc))) {
+    ctx.warn('JAVASCRIPT_REMOVED', 'The parts do not have the JavaScript of the document.');
+  }
   return outputs;
 });
 
 // ─── page structure ──────────────────────────────────────────────────────────────────────────
 
-const extract = implementation<'extract'>((ctx, args) => {
+const extractPages = implementation<'extractPages'>((ctx, args) => {
   const count = ctx.doc.pdf.getPageCount();
   const keep = new Set(resolvePages(args.pages, count));
   removeIndexes(
@@ -315,7 +323,7 @@ const reorder = implementation<'reorder'>((ctx, args) => {
   if (order.length !== count || new Set(order).size !== count) {
     throw new PdfBastionError(
       'INVALID_ARGUMENT',
-      `reorder() needs every page exactly once (${count} pages); use extract() or removePages() to drop pages.`,
+      `reorder() needs every page exactly once (${count} pages); use extractPages() or removePages() to drop pages.`,
       { details: { pageCount: count, orderLength: order.length } },
     );
   }
@@ -364,6 +372,9 @@ const duplicate = implementation<'duplicate'>((ctx, args) => {
         const value = original.node.getInheritableAttribute(PDFName.of(key));
         if (value !== undefined && !leaf.has(PDFName.of(key))) leaf.set(PDFName.of(key), value);
       }
+      // Drawing on a page adds to this list: shared, it would also draw on the copy.
+      const contents = arrayOf(context, original.node.get(name('Contents')));
+      if (contents) leaf.set(name('Contents'), contents.clone(context));
       const ref = context.register(leaf);
       const annots = arrayOf(context, original.node.get(name('Annots')));
       if (annots) {
@@ -467,7 +478,7 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   fromImages: implementation<'fromImages'>(fromImages),
   merge,
   split,
-  extract,
+  extractPages,
   removePages,
   reorder,
   rotate,
@@ -475,6 +486,8 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   insertBlank,
   nUp: implementation<'nUp'>(nUp),
   booklet: implementation<'booklet'>(booklet),
+  crop: implementation<'crop'>(crop),
+  resize: implementation<'resize'>(resize),
   setMetadata,
   addText: implementation<'addText'>(addText),
   addImage: implementation<'addImage'>(addImage),
@@ -483,6 +496,10 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   pageNumbers: implementation<'pageNumbers'>(pageNumbers),
   bates: implementation<'bates'>(bates),
   headerFooter: implementation<'headerFooter'>(headerFooter),
+  addLink: implementation<'addLink'>((ctx, args) => {
+    addLink(ctx.doc.pdf, args);
+    return Promise.resolve();
+  }),
   setBookmarks: implementation<'setBookmarks'>((ctx, args) => {
     setBookmarks(ctx.doc.pdf, args.bookmarks);
     return Promise.resolve();

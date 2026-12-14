@@ -9,11 +9,14 @@ export { openDocument } from './document.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
 export { fromImages, pdf, runRecipe } from './pipeline.ts';
 export { use } from './runtime/registry.ts';
+export { WARNING_CODES } from './warnings.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
+export type { WarningCode } from './warnings.ts';
 
 export type { BastionConfig, ConfigureFunction, WasmAsset } from './api/config.ts';
 export type {
   Annotation,
+  AttachmentInfo,
   Bookmark,
   FormField,
   Layer,
@@ -21,6 +24,8 @@ export type {
   PdfDocument,
   PdfPage,
   PersonalDataHit,
+  ReadOptions,
+  RenderOptions,
   SearchHit,
 } from './api/document.ts';
 export type {
@@ -76,6 +81,7 @@ export type {
   RecipeInput,
   RecipeOutput,
   RecipeStep,
+  RecipeV1,
   SecretRef,
   ToRecipeOptions,
 } from './api/recipe.ts';

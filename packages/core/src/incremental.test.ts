@@ -84,7 +84,7 @@ describe('incremental save', () => {
     expect(out.subarray(0, input.length)).toEqual(input);
     await using doc = await openDocument(out);
     expect(await doc.bookmarks()).toEqual([{ title: 'Two', page: 2, children: [] }]);
-    expect(await doc.attachments.list()).toEqual([{ name: 'data.txt', size: 4 }]);
+    expect(await doc.attachments()).toEqual([{ name: 'data.txt', size: 4 }]);
 
     const removed = await pdf(out).removeAttachments().save({ incremental: true });
     expect(removed.subarray(0, out.length)).toEqual(out);

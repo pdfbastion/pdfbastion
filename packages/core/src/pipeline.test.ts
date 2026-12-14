@@ -59,7 +59,7 @@ describe('page operations', () => {
 
   it('extracts, removes and reorders pages', async () => {
     const main = await labelled(['p1', 'p2', 'p3', 'p4']);
-    expect(await pageLabels(await pdf(main).extract('2-3').save())).toEqual(['p2', 'p3']);
+    expect(await pageLabels(await pdf(main).extractPages('2-3').save())).toEqual(['p2', 'p3']);
     expect(await pageLabels(await pdf(main).removePages([1, -1]).save())).toEqual(['p2', 'p3']);
     expect(await pageLabels(await pdf(main).reorder([4, 3, 2, 1]).save())).toEqual([
       'p4',
@@ -69,19 +69,30 @@ describe('page operations', () => {
     ]);
     expect(await rejection(pdf(main).removePages('all').save())).toBe('INVALID_ARGUMENT');
     expect(await rejection(pdf(main).reorder([1, 2]).save())).toBe('INVALID_ARGUMENT');
-    expect(await rejection(pdf(main).extract([5]).save())).toBe('PAGE_OUT_OF_RANGE');
+    expect(await rejection(pdf(main).extractPages([5]).save())).toBe('PAGE_OUT_OF_RANGE');
   });
 
   it('page numbers refer to the document as it is at each step', async () => {
     const main = await labelled(['p1', 'p2', 'p3', 'p4']);
-    const out = await pdf(main).removePages([1]).extract([1]).save();
+    const out = await pdf(main).removePages([1]).extractPages([1]).save();
     expect(await pageLabels(out)).toEqual(['p2']);
   });
 
   it('does not write removed pages', async () => {
     const main = await samplePdf({ pages: 20 });
-    const out = await pdf(main).extract([1]).save();
+    const out = await pdf(main).extractPages([1]).save();
     expect(out.byteLength).toBeLessThan(main.byteLength / 4);
+  });
+
+  it('draws on a page without drawing on its copy', async () => {
+    const out = await pdf(await samplePdf({ pages: 1 }))
+      .addText({ text: 'Both', at: { x: 50, y: 50 } })
+      .duplicate({ pages: [1] })
+      .addText({ text: 'Original', at: { x: 50, y: 90 }, pages: [1] })
+      .save();
+    const copy = await pdf(out).toText({ pages: [2] });
+    expect(copy).toContain('Both');
+    expect(copy).not.toContain('Original');
   });
 
   it('rotates, duplicates and inserts blank pages', async () => {
@@ -208,7 +219,7 @@ describe('forms and bookmarks', () => {
         { name: 'second', page: 2 },
       ],
     });
-    const out = await pdf(main).extract([2]).save();
+    const out = await pdf(main).extractPages([2]).save();
     expect(
       (await loadPdf(out))
         .getForm()
@@ -263,7 +274,7 @@ describe('split', () => {
 
   it('splits by size', async () => {
     const main = await samplePdf({ pages: 6 });
-    const single = (await pdf(main).extract([1]).save()).byteLength;
+    const single = (await pdf(main).extractPages([1]).save()).byteLength;
     const parts = await pdf(main)
       .split({ maxBytes: Math.max(1024, Math.round(single * 2.5)) })
       .saveAll();
@@ -291,7 +302,7 @@ describe('encrypted inputs', () => {
   it('never drops encryption silently', async () => {
     const locked = await encryptedPdf({ userPassword: 'open', ownerPassword: 'owner' });
     expect(await rejection(pdf(locked, { password: 'open' }).rotate({ degrees: 90 }).save())).toBe(
-      'INVALID_ARGUMENT',
+      'ENCRYPTION_CHOICE_REQUIRED',
     );
   });
 
@@ -327,12 +338,15 @@ describe('runtime', () => {
     const events: Progress[] = [];
     await pdf(await samplePdf())
       .rotate({ degrees: 90 })
-      .extract([1])
+      .extractPages([1])
       .save({ onProgress: (p) => events.push(p) });
     const percents = events.map((e) => e.percent);
     expect(percents).toEqual([...percents].sort((a, b) => a - b));
     expect(percents.at(-1)).toBe(100);
-    expect(events.filter((e) => e.stage === 'run').map((e) => e.op)).toEqual(['rotate', 'extract']);
+    expect(events.filter((e) => e.stage === 'run').map((e) => e.op)).toEqual([
+      'rotate',
+      'extractPages',
+    ]);
   });
 
   it('aborts', async () => {
@@ -403,16 +417,16 @@ describe('recipes', () => {
   it('rejects invalid recipes', async () => {
     const main = await samplePdf();
     const cases: unknown[] = [
-      { version: 2, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdf' } },
-      { version: 1, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdfs' } },
+      { version: 3, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdf' } },
+      { version: 2, inputs: [{ id: 'a', kind: 'pdf' }], steps: [], output: { kind: 'pdfs' } },
       {
-        version: 1,
+        version: 2,
         inputs: [{ id: 'a', kind: 'pdf' }],
         steps: [{ op: 'merge', args: { inputs: [{ $input: 'missing' }] } }],
         output: { kind: 'pdf' },
       },
       {
-        version: 1,
+        version: 2,
         inputs: [{ id: 'a', kind: 'pdf' }],
         steps: [
           { op: 'split', args: { every: 1 } },

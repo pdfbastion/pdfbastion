@@ -22,7 +22,8 @@ network panel while it processes a file.
 - Page count and input size are [limited](./concepts/limits.mdx), and runs can time out.
 - JavaScript embedded in a PDF is **never run**, and is removed from saved files unless you pass
   `keepJavaScript: true`. `sanitize()` removes the rest: attachments, hidden layers, form actions,
-  links, metadata, thumbnails and private data.
+  metadata, thumbnails and private data. It keeps links, a visible part of the document, unless you
+  pass `links: true`.
 
 ## Passwords
 

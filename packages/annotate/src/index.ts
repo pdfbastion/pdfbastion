@@ -12,7 +12,13 @@ import type {
   PdfSource,
   RunOptions,
 } from '@pdfbastion/core';
-import { annotateSchemas, type AnnotateOp, argsParser } from '@pdfbastion/core/internal';
+import {
+  annotateSchemas,
+  type AnnotateOp,
+  argsParser,
+  checkOptions,
+  RUN_OPTIONS,
+} from '@pdfbastion/core/internal';
 
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -21,7 +27,7 @@ function operation(op: AnnotateOp, load: OperationDefinition['load']): Operation
 }
 
 /**
- * Implements `addAnnotation`, `removeAnnotations`, `flattenAnnotations` and `importXfdf` on the
+ * Implements `addAnnotations`, `removeAnnotations`, `flattenAnnotations` and `importXfdf` on the
  * pdf-lib engine. The implementations load on first use.
  *
  * @public
@@ -30,7 +36,7 @@ export const annotatePlugin: PdfBastionPlugin = {
   name: packageJson.name,
   version: packageJson.version,
   operations: [
-    operation('addAnnotation', async () => (await import('./add.ts')).addAnnotation),
+    operation('addAnnotations', async () => (await import('./add.ts')).addAnnotations),
     operation('removeAnnotations', async () => (await import('./remove.ts')).removeAnnotations),
     operation('flattenAnnotations', async () => (await import('./remove.ts')).flattenAnnotations),
     operation('importXfdf', async () => (await import('./xfdf/import.ts')).importXfdf),
@@ -68,6 +74,7 @@ export async function exportXfdf(
   input: PdfSource,
   options: ExportXfdfOptions = {},
 ): Promise<string> {
+  checkOptions('exportXfdf()', options, ['pages', 'types', ...RUN_OPTIONS]);
   const { writeXfdf } = await import('./xfdf/export.ts');
   return writeXfdf(input, options);
 }

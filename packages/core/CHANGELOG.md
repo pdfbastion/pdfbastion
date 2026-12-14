@@ -1,5 +1,41 @@
 # @pdfbastion/core
 
+## 0.5.0
+
+### Minor Changes
+
+- f4481dc: **Breaking, without an error:** `rotate` in `addText()` and `watermark()` now turns clockwise, as `rotate()` does for pages and as in CSS. Change the sign of the angles you pass: `rotate: 45` becomes `rotate: -45`. Watermarks without `rotate` look the same as before.
+- 45c762a: `crop()`, `resize()` and `addLink()` now work: cut the margins of pages or keep an area, change the paper size with everything placed on it, and add links to web addresses or pages. `crop()` takes `{ area }` or `{ margins }`.
+  
+  Removed: `grayscale()`, which always failed.
+- b95fa53: **Breaking:** Node.js 22 or later is required. Node.js 20 has had no security updates since April 2026. The tests now run on Node.js 22 as well as on the current version.
+- 42cc827: **Breaking:** one name for each thing in the API.
+  
+  - Areas of a page are `area` and `areas` everywhere: `redact({ areas: [{ page, area }] })` (was `rect`), form fields and annotations that are read (was `rect`), text runs (was `box`), search and personal data hits (was `boxes`), and `compare()` results (was `regions`, also in `pdfbastion compare --json`).
+  - `extract(pages)` is now `extractPages(pages)`.
+  - `addAnnotation(a, b)` and `addFormField(a, b)` are now `addAnnotations([a, b])` and `addFormFields([a, b])`.
+  - `pageNumbers({ startAt })` is now `start`, `sanitize({ embeddedFiles })` is now `attachments`, and `signVisual({ page })` is now `pages`, which takes any page selection.
+  - An open document is read with `doc.formFields()`, `doc.formValues()`, `doc.annotations({ pages })`, `doc.attachments()` and `doc.attachment(name)`. All its methods accept `signal`. `onProgress` and `onWarning`, which they never called, are no longer accepted.
+  - The error `FIELD_EXISTS` is now `FORM_FIELD_EXISTS`, and the type `PiiDetector` is now `PersonalDataType`.
+- b411d0c: `use()` refuses an official plugin whose version is not the one of `@pdfbastion/core`, and says what to install. The mix used to fail later, with an error about PDFium.
+  
+  **Breaking, types only:** the names that stood for nothing are gone: engines `'qpdf'`, `'image'` and `'js'` from `EngineId`, and `'qpdf.wasm'` from `WasmAsset`, which now lists the real files. The types to write a plugin stay `@beta`: they may change in any minor version, after 1.0 too.
+- 36e263a: Recipes are now in version 2 of the format, with the new names. Recipes made by PDF Bastion 0.1 to 0.4 (version 1) keep running, in `runRecipe()` and `pdfbastion run`: they are converted when they are read, the direction of rotation included. A recipe of version 2 does not run on 0.4 or older.
+- 2b750be: **Breaking:** stricter options and clearer errors.
+  
+  - Unknown options are refused with `INVALID_ARGUMENT` everywhere, as operations already did: `save()`, `saveAll()`, `toImages()`, `toText()`, `extractImages()`, `info()`, `pdf()`, `openDocument()` and its methods, `runRecipe()`, `compare()`, `verifySignatures()` and `exportXfdf()`. `save({ incremantal: true })` used to ignore the mistake.
+  - Saving an encrypted file without `unlock()` or `protect()` fails with `ENCRYPTION_CHOICE_REQUIRED` instead of `INVALID_ARGUMENT`.
+  - A wrong option of `toImages()` and the other methods, and `protect()`, `redact()` or `sanitize()` where they cannot apply, fail with `INVALID_ARGUMENT` instead of `INVALID_RECIPE`, which is now only for recipes that cannot be read.
+  - `redact()` with an area on a page that does not exist fails with `PAGE_OUT_OF_RANGE`, like every other operation, instead of `INVALID_ARGUMENT`.
+  - Messages name the option and say what it must be: `"degrees" must be 90, 180, 270, -90, -180 or -270`, `unknown option "page"`, where they used to say `Invalid input`.
+- bf49716: Warnings have an official list, like errors: `WARNING_CODES` and the type `WarningCode`, which `warning.code` now uses instead of `string`. A new warning, `JAVASCRIPT_REMOVED`, says when saving removed the JavaScript of a document, so a form that stops calculating is no longer a surprise. The documentation explains every error and every warning.
+
+### Patch Changes
+
+- d0d0ed9: Fix `duplicate()`: drawing on a page no longer draws on its copy too.
+- 29ae062: The error for HEIC and AVIF images no longer asks for a plugin that does not exist: it says to convert the image to JPEG, PNG or WebP. The documentation now has a page to move from 0.4 to 0.5, and says that `sanitize()` keeps links unless `links: true`.
+- 3928a14: Fix `repair()` as the last step: JavaScript is now removed from the saved file, as everywhere else, unless `keepJavaScript` is set.
+
 ## 0.4.0
 
 ### Minor Changes

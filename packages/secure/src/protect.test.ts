@@ -122,19 +122,21 @@ describe('protect', () => {
     const input = await samplePdf();
     const code = async (promise: Promise<unknown>): Promise<string> =>
       (await rejection(promise)).code;
-    expect(await code(pdf(input).protect({ userPassword: 'a' }).toImages())).toBe('INVALID_RECIPE');
-    expect(await code(pdf(input).protect({ userPassword: 'a' }).toText())).toBe('INVALID_RECIPE');
+    expect(await code(pdf(input).protect({ userPassword: 'a' }).toImages())).toBe(
+      'INVALID_ARGUMENT',
+    );
+    expect(await code(pdf(input).protect({ userPassword: 'a' }).toText())).toBe('INVALID_ARGUMENT');
     expect(
       await code(pdf(input).protect({ userPassword: 'a' }).split({ every: 1 }).saveAll()),
-    ).toBe('INVALID_RECIPE');
+    ).toBe('INVALID_ARGUMENT');
     expect(await code(pdf(input).protect({ userPassword: 'a' }).repair().save())).toBe(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
     );
     expect(await code(pdf(input).protect({ userPassword: 'a' }).unlock().save())).toBe(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
     );
     expect(await code(pdf(input).protect({ userPassword: 'a' }).save({ incremental: true }))).toBe(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
     );
   });
 });
@@ -200,6 +202,6 @@ describe('unlock', () => {
     const input = await corpus('encrypted-aes256.pdf');
     expect(
       (await rejection(pdf(input, { password: 'user' }).rotate({ degrees: 90 }).save())).code,
-    ).toBe('INVALID_ARGUMENT');
+    ).toBe('ENCRYPTION_CHOICE_REQUIRED');
   });
 });

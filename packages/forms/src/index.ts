@@ -14,7 +14,7 @@ function operation(op: FormsOp, load: OperationDefinition['load']): OperationDef
 }
 
 /**
- * Implements `addFormField`, `fillForm`, `flattenForm` and `signVisual` on the pdf-lib engine. The
+ * Implements `addFormFields`, `fillForm`, `flattenForm` and `signVisual` on the pdf-lib engine. The
  * implementations load on first use.
  *
  * @public
@@ -23,7 +23,7 @@ export const formsPlugin: PdfBastionPlugin = {
   name: packageJson.name,
   version: packageJson.version,
   operations: [
-    operation('addFormField', async () => (await import('./create.ts')).addFormField),
+    operation('addFormFields', async () => (await import('./create.ts')).addFormFields),
     operation('fillForm', async () => (await import('./fill.ts')).fillForm),
     operation('flattenForm', async () => (await import('./fill.ts')).flattenForm),
     operation('signVisual', async () => (await import('./sign.ts')).signVisual),

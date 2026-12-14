@@ -24,8 +24,8 @@ operations that need it.
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
 | `pdfbastion`           | everything below except `ocr` and the command, with the plugins registered and running in workers |
 | `@pdfbastion/core`     | pipeline, recipes, pages, content, images, text, rendering, `openDocument`                        |
-| `@pdfbastion/forms`    | `addFormField`, `fillForm`, `flattenForm`, `signVisual`                                           |
-| `@pdfbastion/annotate` | `addAnnotation`, `removeAnnotations`, `flattenAnnotations`                                        |
+| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                          |
+| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`           |
 | `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `verifySignatures`                                     |
 | `@pdfbastion/optimize` | `compress`                                                                                        |
 | `@pdfbastion/compare`  | `compare`                                                                                         |
@@ -47,7 +47,13 @@ const clean = await pdf(file).sanitize().save();
 Calling an operation whose plugin is not registered fails with `UNSUPPORTED_OPERATION`, and the
 message names the package to install.
 
-## Not available yet
+Install all the packages at the **same version**. Otherwise `use()` fails with `INVALID_ARGUMENT`,
+and the message says which version to install.
 
-These pipeline methods are typed but not implemented: `crop`, `resize`, `addLink` and
-`grayscale`. They fail with `UNSUPPORTED_OPERATION`.
+## Writing a plugin
+
+`use()` and the official plugins are stable. The types to write your own plugin
+(`PdfBastionPlugin`, `OperationDefinition`, `EngineAdapter`…) are not, and are marked `@beta`: a
+plugin works with the document objects of pdf-lib and PDFium, which we do not control. They may
+change in any minor version, after 1.0 too. If you publish a plugin, ask for an exact version of
+`@pdfbastion/core`.

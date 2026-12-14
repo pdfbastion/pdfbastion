@@ -41,7 +41,7 @@ export type JsonAnnotation =
 
 /** Validated arguments of the annotate operations. @internal */
 export interface AnnotateArgsMap {
-  addAnnotation: { annotations: JsonAnnotation[] };
+  addAnnotations: { annotations: JsonAnnotation[] };
   removeAnnotations: {
     pages?: Opt<JsonPageSelection>;
     types?: Opt<string[]>;
@@ -104,7 +104,7 @@ const nameList = z
 /** @internal */
 export const annotateSchemas: { readonly [K in AnnotateOp]: z.core.$ZodType<AnnotateArgsMap[K]> } =
   {
-    addAnnotation: z.strictObject({
+    addAnnotations: z.strictObject({
       annotations: z.array(annotationSchema).check(z.minLength(1), z.maxLength(10_000)),
     }),
     removeAnnotations: z.strictObject({

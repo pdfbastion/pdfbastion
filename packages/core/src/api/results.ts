@@ -1,6 +1,7 @@
 /**
  * Values returned by terminal methods and the document API.
  */
+import type { WarningCode } from '../warnings.ts';
 import type { PageNumber } from './pages.ts';
 import type { Rect } from './geometry.ts';
 
@@ -29,7 +30,7 @@ export interface RenderedPage {
 export interface TextRun {
   readonly page: PageNumber;
   readonly text: string;
-  readonly box: Rect;
+  readonly area: Rect;
   /** Size as displayed, in points: scaled by the text matrix, never negative. */
   readonly fontSize: number;
 }
@@ -77,7 +78,8 @@ export interface DocumentInfo {
 
 /** Non-fatal problem reported during a run (e.g. text inside images cannot be redacted). @public */
 export interface PdfBastionWarning {
-  readonly code: string;
+  /** One of `WARNING_CODES`. */
+  readonly code: WarningCode;
   readonly message: string;
   readonly page?: PageNumber;
 }

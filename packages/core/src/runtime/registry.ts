@@ -25,11 +25,11 @@ const plugins = new Map<string, PdfBastionPlugin>();
 
 /** Package that implements each official operation, for `UNSUPPORTED_OPERATION` messages. */
 const PACKAGE_HINTS: Readonly<Record<string, string>> = {
-  addAnnotation: '@pdfbastion/annotate',
+  addAnnotations: '@pdfbastion/annotate',
   removeAnnotations: '@pdfbastion/annotate',
   flattenAnnotations: '@pdfbastion/annotate',
   importXfdf: '@pdfbastion/annotate',
-  addFormField: '@pdfbastion/forms',
+  addFormFields: '@pdfbastion/forms',
   fillForm: '@pdfbastion/forms',
   flattenForm: '@pdfbastion/forms',
   signVisual: '@pdfbastion/forms',
@@ -38,7 +38,6 @@ const PACKAGE_HINTS: Readonly<Record<string, string>> = {
   redact: '@pdfbastion/secure',
   sanitize: '@pdfbastion/secure',
   compress: '@pdfbastion/optimize',
-  grayscale: '@pdfbastion/optimize',
   ocr: '@pdfbastion/ocr',
 };
 
@@ -58,6 +57,23 @@ function isPlugin(value: unknown): value is PdfBastionPlugin {
         (d.finish === undefined ||
           (typeof d.finish.engine === 'string' && typeof d.finish.load === 'function')),
     )
+  );
+}
+
+/**
+ * Official packages only work together at the same version: another one brings its own copy of
+ * core, whose documents and errors this copy does not know. Checked before the plugin's shape,
+ * which may differ between versions.
+ */
+function checkVersion(plugin: unknown): void {
+  const { name, version } = (plugin ?? {}) as { name?: unknown; version?: unknown };
+  const expected = corePlugin.version;
+  if (typeof name !== 'string' || typeof version !== 'string') return;
+  if (!name.startsWith('@pdfbastion/') || version === expected) return;
+  throw new PdfBastionError(
+    'INVALID_ARGUMENT',
+    `${name} is at version ${version}, and the other PDF Bastion packages at ${expected}: they must all have the same version. Install ${name}@${expected}, or update the others to ${version}.`,
+    { details: { plugin: name, version, expected } },
   );
 }
 
@@ -93,12 +109,14 @@ function register(plugin: PdfBastionPlugin): void {
 
 /**
  * Register plugins. Registering the same plugin (name and version) again is a no-op; a plugin
- * that implements an operation another plugin already implements throws `INVALID_ARGUMENT`.
+ * that implements an operation another plugin already implements throws `INVALID_ARGUMENT`, and so
+ * does an official plugin whose version is not the one of `@pdfbastion/core`.
  *
  * @public
  */
 export function use(...list: readonly PdfBastionPlugin[]): void {
   for (const plugin of list) {
+    checkVersion(plugin);
     if (!isPlugin(plugin)) {
       throw new PdfBastionError('INVALID_ARGUMENT', 'use() expects PDF Bastion plugins.');
     }

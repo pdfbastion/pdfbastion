@@ -19,8 +19,9 @@ import {
 import { importLayers } from './layers.ts';
 import { arrayOf, dictOf, name, nameOf, textOf, walkFields } from './objects.ts';
 import { hasInternalTarget, pruneOutline, targetPage } from './outline.ts';
+import type { WarningCode } from '../../warnings.ts';
 
-type Warn = (code: string, message: string) => void;
+type Warn = (code: WarningCode, message: string) => void;
 
 const key = (ref: PDFObject): string => ref.toString();
 

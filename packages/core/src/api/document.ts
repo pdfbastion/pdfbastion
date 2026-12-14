@@ -4,22 +4,22 @@
  */
 import type { Rect } from './geometry.ts';
 import type { OpenOptions, PdfInput } from './inputs.ts';
-import type { FormValues, PiiDetector } from './operations.ts';
+import type { FormValues, PersonalDataType } from './operations.ts';
 import type { PageNumber, PageSelection } from './pages.ts';
-import type { RunOptions, ToImagesOptions } from './pipeline.ts';
+import type { ToImagesOptions } from './pipeline.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from './results.ts';
 
 /** @public */
 export interface SearchHit {
   readonly page: PageNumber;
   readonly text: string;
-  /** One box per line the match spans. */
-  readonly boxes: readonly Rect[];
+  /** One per line the match spans. */
+  readonly areas: readonly Rect[];
 }
 
 /** Personal data found by `findPersonalData()`. @public */
 export interface PersonalDataHit extends SearchHit {
-  readonly detector: PiiDetector;
+  readonly detector: PersonalDataType;
 }
 
 /** @public */
@@ -32,7 +32,7 @@ export interface FormField {
   readonly required: boolean;
   readonly readOnly: boolean;
   readonly page?: PageNumber;
-  readonly rect?: Rect;
+  readonly area?: Rect;
 }
 
 /** @public */
@@ -40,9 +40,16 @@ export interface Annotation {
   readonly id: string;
   readonly type: string;
   readonly page: PageNumber;
-  readonly rect: Rect;
+  readonly area: Rect;
   readonly contents?: string;
   readonly author?: string;
+}
+
+/** @public */
+export interface AttachmentInfo {
+  readonly name: string;
+  /** In bytes. */
+  readonly size: number;
 }
 
 /** @public */
@@ -63,50 +70,58 @@ export interface Layer {
   readonly path: readonly string[];
 }
 
+/** Options of the methods of an open document. @public */
+export interface ReadOptions {
+  /** Aborting rejects with `ABORTED`. The document stays open. */
+  readonly signal?: AbortSignal;
+}
+
+/** @public */
+export type RenderOptions = Omit<ToImagesOptions, 'pages' | 'onProgress' | 'onWarning'>;
+
 /** @public */
 export interface PdfPage extends PageInfo {
-  render(options?: Omit<ToImagesOptions, 'pages'>): Promise<RenderedPage>;
-  text(options?: { readonly withPositions?: false } & RunOptions): Promise<string>;
-  text(options: { readonly withPositions: true } & RunOptions): Promise<TextRun[]>;
+  render(options?: RenderOptions): Promise<RenderedPage>;
+  text(options?: { readonly withPositions?: false } & ReadOptions): Promise<string>;
+  text(options: { readonly withPositions: true } & ReadOptions): Promise<TextRun[]>;
 }
 
 /** @public */
 export interface PdfDocument extends AsyncDisposable {
   readonly pageCount: number;
-  info(): Promise<DocumentInfo>;
+  info(options?: ReadOptions): Promise<DocumentInfo>;
   /** Throws `PAGE_OUT_OF_RANGE`. */
   getPage(page: PageNumber): Promise<PdfPage>;
   search(
     query: string | RegExp,
-    options?: { readonly pages?: PageSelection } & RunOptions,
+    options?: { readonly pages?: PageSelection } & ReadOptions,
   ): Promise<SearchHit[]>;
   /**
    * Personal data in the page text, with the same detectors as `redact({ detect })`; read-only,
    * e.g. to let a person choose what to redact. Text inside images is not seen (OCR first).
    */
   findPersonalData(
-    detectors: readonly PiiDetector[],
-    options?: { readonly pages?: PageSelection } & RunOptions,
+    detectors: readonly PersonalDataType[],
+    options?: { readonly pages?: PageSelection } & ReadOptions,
   ): Promise<PersonalDataHit[]>;
-  readonly form: {
-    fields(): Promise<FormField[]>;
-    values(): Promise<FormValues>;
-  };
-  readonly annotations: {
-    list(page?: PageNumber): Promise<Annotation[]>;
-  };
-  readonly attachments: {
-    list(): Promise<{ readonly name: string; readonly size: number }[]>;
-    get(name: string): Promise<OutputFile>;
-  };
-  bookmarks(): Promise<Bookmark[]>;
+  /** The fields of the form; none without a form. */
+  formFields(options?: ReadOptions): Promise<FormField[]>;
+  /** The value of each field, as `fillForm` takes them. */
+  formValues(options?: ReadOptions): Promise<FormValues>;
+  /** Comments, links and other annotations. Form fields are there too, with the type `widget`. */
+  annotations(options?: { readonly pages?: PageSelection } & ReadOptions): Promise<Annotation[]>;
+  /** The names and sizes of the attached files. */
+  attachments(options?: ReadOptions): Promise<AttachmentInfo[]>;
+  /** An attached file, by its name. Fails with `INVALID_ARGUMENT` when there is none. */
+  attachment(name: string, options?: ReadOptions): Promise<OutputFile>;
+  bookmarks(options?: ReadOptions): Promise<Bookmark[]>;
   /** The layers, in the order readers list them; layers left out of that list come last. */
-  layers(): Promise<Layer[]>;
+  layers(options?: ReadOptions): Promise<Layer[]>;
   /**
    * The label of each page, as readers show it next to the page: `'i'`, `'ii'`, `'1'`, `'A-1'`.
    * Without labels in the document: `'1'`, `'2'`, `'3'`…
    */
-  pageLabels(): Promise<string[]>;
+  pageLabels(options?: ReadOptions): Promise<string[]>;
   /** Frees engine memory. Idempotent. */
   close(): Promise<void>;
 }

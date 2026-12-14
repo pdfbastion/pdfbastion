@@ -1,5 +1,5 @@
 /**
- * `addFormField`: new AcroForm fields on existing pages. The widgets follow the page rotation, so
+ * `addFormFields`: new AcroForm fields on existing pages. The widgets follow the page rotation, so
  * fields are upright as displayed, and get an appearance every viewer can show.
  */
 import {
@@ -33,7 +33,7 @@ import {
 import { acroForm, lazyFont, setValue, updateAppearance } from './fill.ts';
 
 type Context = OperationContext<PdfLibDocument>;
-type Field = FormsArgs<'addFormField'>['fields'][number];
+type Field = FormsArgs<'addFormFields'>['fields'][number];
 type Placement = Extract<Field, { type: 'text' }>['area'];
 
 /** Font size of fields that can hold several lines: fitting them would make short texts huge. */
@@ -77,7 +77,7 @@ function assertNewName(form: PDFForm, name: string): void {
     );
   if (clash === undefined) return;
   throw new PdfBastionError(
-    'FIELD_EXISTS',
+    'FORM_FIELD_EXISTS',
     clash === name
       ? `The form already has a field "${name}".`
       : `The field "${name}" cannot be added next to "${clash}": one name cannot contain the other.`,
@@ -182,10 +182,10 @@ function addField(ctx: Context, form: PDFForm, input: Field): PDFField {
 }
 
 /** @internal */
-export const addFormField: OperationImplementation = {
+export const addFormFields: OperationImplementation = {
   run: (ctx, raw) => {
     const context = ctx as Context;
-    const { fields } = raw as FormsArgs<'addFormField'>;
+    const { fields } = raw as FormsArgs<'addFormFields'>;
     const form = acroForm(context);
     const font = lazyFont(form);
     for (const input of fields) {

@@ -16,7 +16,7 @@ import type {
   OperationDefinition,
   OperationOutput,
 } from '../api/plugin.ts';
-import type { InputRef, JsonValue, Recipe, RecipeInput } from '../api/recipe.ts';
+import type { InputRef, JsonValue, Recipe, RecipeInput, RecipeV1 } from '../api/recipe.ts';
 import type { DocumentInfo, OutputFile } from '../api/results.ts';
 import type { RecipeResult } from '../api/run.ts';
 import { getConfig } from '../config.ts';
@@ -28,6 +28,7 @@ import {
   pageSelectionSchema,
   parseRecipe,
 } from '../recipe/schema.ts';
+import { explain, problemText } from '../recipe/explain.ts';
 import { exact } from './bytes.ts';
 import { readInput } from './read-input.ts';
 import {
@@ -40,6 +41,7 @@ import {
   SOURCE_OPS,
 } from './registry.ts';
 import type { ImagesOptions } from './render.ts';
+import { JAVASCRIPT_REMOVED_MESSAGE, type WarningCode } from '../warnings.ts';
 
 /** Adapters may also describe a document; used for the `info` output. @internal */
 export interface InfoCapableAdapter<D> extends EngineAdapter<D> {
@@ -103,12 +105,28 @@ export const imagesOutputOptions: z.core.$ZodType<ImagesOptions> = z.strictObjec
   background: z.optional(z.union([colorSchema, z.literal('transparent')])),
 });
 
-function outputOptions<T>(schema: z.core.$ZodType<T>, value: unknown): T {
-  const result = z.safeParse(schema, value ?? {});
+/** The method that gives each output: what the caller wrote, unless the recipe was hand-made. */
+const METHODS: Readonly<Record<Recipe['output']['kind'], string>> = {
+  pdf: 'save()',
+  pdfs: 'saveAll()',
+  images: 'toImages()',
+  text: 'toText()',
+  imageFiles: 'extractImages()',
+  info: 'info()',
+};
+
+function outputOptions<T>(
+  schema: z.core.$ZodType<T>,
+  output: Exclude<Recipe['output'], { kind: 'info' }>,
+): T {
+  const value = output.options ?? {};
+  const result = z.safeParse(schema, value);
   if (!result.success) {
+    const issues = explain(result.error, value);
     throw new PdfBastionError(
-      'INVALID_RECIPE',
-      `Invalid output options: ${z.prettifyError(result.error)}`,
+      'INVALID_ARGUMENT',
+      `Invalid options for ${METHODS[output.kind]}: ${problemText(issues)}`,
+      { details: { issues } },
     );
   }
   return result.data;
@@ -249,7 +267,7 @@ function checkProtect(
             ? 'extracted images'
             : 'document info';
     throw new PdfBastionError(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
       output === 'pdfs'
         ? 'protect() does not carry over to the parts of a split: protect each part instead.'
         : `protect() has no effect on ${what}: remove it, or save the PDF instead.`,
@@ -257,14 +275,14 @@ function checkProtect(
   }
   if (incremental) {
     throw new PdfBastionError(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
       'protect() encrypts every object of the file: it cannot be saved incrementally.',
     );
   }
   for (const later of steps.slice(at + 1)) {
     if (later.op === 'unlock') {
       throw new PdfBastionError(
-        'INVALID_RECIPE',
+        'INVALID_ARGUMENT',
         'unlock() after protect() undoes it: remove one.',
       );
     }
@@ -274,7 +292,7 @@ function checkProtect(
         later.definition.finish.engine !== protect.definition.engine)
     ) {
       throw new PdfBastionError(
-        'INVALID_RECIPE',
+        'INVALID_ARGUMENT',
         `Put protect() after "${later.op}": that step runs on another engine, which would get the document without its new passwords.`,
         { details: { op: later.op } },
       );
@@ -289,7 +307,7 @@ function checkProtect(
  * @internal
  */
 export function planRecipe(
-  recipeValue: Recipe,
+  recipeValue: Recipe | RecipeV1,
   inputs: Readonly<Record<string, unknown>>,
   secrets: Readonly<Record<string, string>>,
 ): Plan {
@@ -350,15 +368,12 @@ export function planRecipe(
     );
   }
   const output = recipe.output;
-  const textOptions =
-    output.kind === 'text' ? outputOptions(textOutputOptions, output.options) : undefined;
+  const textOptions = output.kind === 'text' ? outputOptions(textOutputOptions, output) : undefined;
   const imageFilesOptions =
-    output.kind === 'imageFiles'
-      ? outputOptions(imageFilesOutputOptions, output.options)
-      : undefined;
+    output.kind === 'imageFiles' ? outputOptions(imageFilesOutputOptions, output) : undefined;
   let imageOptions: ImagesOptions | undefined;
   if (output.kind === 'images') {
-    imageOptions = outputOptions(imagesOutputOptions, output.options);
+    imageOptions = outputOptions(imagesOutputOptions, output);
     if (imageOptions.background === 'transparent' && imageOptions.format === 'jpeg') {
       throw new PdfBastionError(
         'INVALID_ARGUMENT',
@@ -368,9 +383,9 @@ export function planRecipe(
   }
   const pdfOptions =
     output.kind === 'pdf'
-      ? outputOptions(pdfOutputOptions, output.options)
+      ? outputOptions(pdfOutputOptions, output)
       : output.kind === 'pdfs'
-        ? outputOptions(pdfsOutputOptions, output.options)
+        ? outputOptions(pdfsOutputOptions, output)
         : {};
   const incremental = 'incremental' in pdfOptions && pdfOptions.incremental === true;
   const linearize = pdfOptions.linearize === true;
@@ -384,7 +399,7 @@ export function planRecipe(
   const removing = steps.find((step) => step.op === 'sanitize' || step.op === 'redact');
   if (incremental && removing) {
     throw new PdfBastionError(
-      'INVALID_RECIPE',
+      'INVALID_ARGUMENT',
       `${removing.op}() removes data that an incremental save would keep in the file: save without incremental.`,
     );
   }
@@ -406,7 +421,10 @@ export function planRecipe(
 }
 
 /** @internal */
-export async function execute(recipeValue: Recipe, options: ExecuteOptions): Promise<RecipeResult> {
+export async function execute(
+  recipeValue: Recipe | RecipeV1,
+  options: ExecuteOptions,
+): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
   const { recipe, main, steps, output, saveOptions, imageOptions, textOptions, imageFilesOptions } =
@@ -470,7 +488,7 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
     if (op !== undefined) event.op = op as OpName;
     options.onProgress(event);
   };
-  const warn = (code: string, message: string, page?: number): void => {
+  const warn = (code: WarningCode, message: string, page?: number): void => {
     options.onWarning?.(page === undefined ? { code, message } : { code, message, page });
   };
 
@@ -551,7 +569,7 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
       if (engine.wasEncrypted(doc) && !readOnly) {
         if (!steps.some((s) => s.op === 'unlock' || s.op === 'protect')) {
           throw new PdfBastionError(
-            'INVALID_ARGUMENT',
+            'ENCRYPTION_CHOICE_REQUIRED',
             'The input is encrypted: add unlock() to remove the encryption, or protect() to encrypt the result again.',
           );
         }
@@ -647,13 +665,23 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
     check();
     progress('save', steps.length + 1);
 
+    // Once, even when `split` saves several files.
+    let scriptsRemoved = false;
+    const onJavaScriptRemoved = (): void => {
+      if (scriptsRemoved) return;
+      scriptsRemoved = true;
+      warn('JAVASCRIPT_REMOVED', JAVASCRIPT_REMOVED_MESSAGE);
+    };
+
     let result: RecipeResult;
     if (output.kind === 'pdfs') {
       const files: OutputFile[] = [];
       for (const part of outputs ?? []) {
         check();
         const bytes = exact(
-          await guard(engine.save(part.doc, { ...saveOptions, incremental: false })),
+          await guard(
+            engine.save(part.doc, { ...saveOptions, incremental: false, onJavaScriptRemoved }),
+          ),
         );
         files.push({ name: `${part.name}.pdf`, bytes, mimeType: 'application/pdf' });
       }
@@ -697,8 +725,13 @@ export async function execute(recipeValue: Recipe, options: ExecuteOptions): Pro
         files: await guard(extractImages(engine, doc, imageFilesOptions ?? {}, check, warn)),
       };
     } else {
-      if (saveOptions.linearize && engine.id !== 'pdf-lib') await switchEngine('pdf-lib');
-      result = { kind: 'pdf', bytes: exact(await guard(engine.save(doc, saveOptions))) };
+      // Only pdf-lib finds and removes JavaScript, and orders the file for the web.
+      const needsPdfLib = saveOptions.linearize || !saveOptions.keepJavaScript;
+      if (needsPdfLib && engine.id !== 'pdf-lib') await switchEngine('pdf-lib');
+      result = {
+        kind: 'pdf',
+        bytes: exact(await guard(engine.save(doc, { ...saveOptions, onJavaScriptRemoved }))),
+      };
     }
     progress('save', units);
     return result;

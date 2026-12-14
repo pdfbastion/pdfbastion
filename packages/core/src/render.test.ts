@@ -6,7 +6,7 @@ import { loadPdf, renderTestPdf, samplePdf, withExifOrientation } from '@pdfbast
 import { afterAll, describe, expect, it } from 'vitest';
 
 import * as core from './index.ts';
-import { configure, fromImages, isPdfBastionError, pdf } from './index.ts';
+import { configure, fromImages, isPdfBastionError, pdf, runRecipe } from './index.ts';
 import { resetConfig } from './config.ts';
 import { decodePng, diffRatio, GOLDEN_CASES, goldenUrl, MAX_DIFF_RATIO } from './golden/golden.ts';
 import { shutdownWorkerPool } from './runtime/run.ts';
@@ -71,7 +71,7 @@ describe('toImages', () => {
 
   it('renders the result of the previous steps', async () => {
     const images = await pdf(await samplePdf({ pages: 3, size: [100, 50] }))
-      .extract([2])
+      .extractPages([2])
       .rotate({ degrees: 90 })
       .toImages({ dpi: 72 });
     expect(images.map((i) => [i.page, i.width, i.height])).toEqual([[1, 50, 100]]);
@@ -90,7 +90,7 @@ describe('toImages', () => {
     const input = await samplePdf({ pages: 1 });
     const jpegTransparent = pdf(input).toImages({ format: 'jpeg', background: 'transparent' });
     expect((await rejection(jpegTransparent)).code).toBe('INVALID_ARGUMENT');
-    expect((await rejection(pdf(input).toImages({ dpi: 0 }))).code).toBe('INVALID_RECIPE');
+    expect((await rejection(pdf(input).toImages({ dpi: 0 }))).code).toBe('INVALID_ARGUMENT');
     expect((await rejection(pdf(input).toImages({ pages: [5] }))).code).toBe('PAGE_OUT_OF_RANGE');
   });
 
@@ -191,7 +191,7 @@ describe('fromImages', () => {
     expect(result.kind).toBe('pdf');
   });
 
-  it('rejects files that are not images, and HEIC without its plugin', async () => {
+  it('rejects files that are not images, HEIC included', async () => {
     const notImage = await rejection(fromImages([new Uint8Array([1, 2, 3, 4])]).save());
     expect(notImage.code).toBe('INVALID_INPUT');
     const heic = new Uint8Array(16);
@@ -202,10 +202,11 @@ describe('fromImages', () => {
 
   it('rejects fromImages anywhere but first', async () => {
     const input = await samplePdf({ pages: 1 });
+    const recipe = fromImages([await png(10, 10)]).toRecipe();
+    const inputs = [{ id: 'main', kind: 'pdf' } as const, ...recipe.inputs];
+    const steps = [{ op: 'repair', args: {} } as const, ...recipe.steps];
     const error = await rejection(
-      pdf(input)
-        .op('fromImages', { images: [await png(10, 10)] })
-        .save(),
+      runRecipe({ ...recipe, inputs, steps }, { inputs: { main: input, 'input-1': input } }),
     );
     expect(error.code).toBe('INVALID_RECIPE');
   });

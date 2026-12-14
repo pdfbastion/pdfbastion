@@ -42,7 +42,7 @@ function pageIndex(page: number, count: number): number {
   const index = page > 0 ? page - 1 : count + page;
   if (index < 0 || index >= count) {
     throw new PdfBastionError(
-      'INVALID_ARGUMENT',
+      'PAGE_OUT_OF_RANGE',
       `Redaction area on page ${page}, but the document has ${count} pages.`,
       { details: { page, pageCount: count } },
     );
@@ -61,7 +61,7 @@ export const redact: OperationImplementation = {
       {
         pages: (args.areas ?? []).map((area) => ({
           index: pageIndex(area.page, count),
-          areas: [area.rect],
+          areas: [area.area],
         })),
         matchers: redactMatchers(args),
         fill: rgb(args.fill),

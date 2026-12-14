@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/core",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Core of PDF Bastion: pipeline, recipes, planner, workers, errors and page, render and create operations.",
   "license": "MIT",
   "keywords": [
@@ -79,7 +79,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsdown",

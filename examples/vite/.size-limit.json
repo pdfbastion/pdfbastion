@@ -2,7 +2,7 @@
   {
     "name": "App entry: the example's code and the PDF Bastion API (pipeline, recipes, worker pool)",
     "path": "dist/assets/index-*.js",
-    "limit": "30 kB",
+    "limit": "32 kB",
     "gzip": true
   },
   {
@@ -39,7 +39,7 @@
       "dist/assets/remove-*.js",
       "dist/assets/annotations-*.js"
     ],
-    "limit": "255 kB",
+    "limit": "260 kB",
     "gzip": true
   },
   {
