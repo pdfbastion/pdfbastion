@@ -1,5 +1,29 @@
 # @pdfbastion/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- cade625: `merge`, `split`, `rotate`, `redact`, `ocr` and `xfdf import` take `--unlock`, which saves the result without the encryption of the input. `--password` alone always failed in these commands, with no way to go on; the error now says to add `--unlock`.
+
+### Patch Changes
+
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [2ab1edc]
+- Updated dependencies [abe242b]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [a1a6fa1]
+  - @pdfbastion/core@0.6.0
+  - @pdfbastion/secure@0.6.0
+  - @pdfbastion/annotate@0.6.0
+  - @pdfbastion/compare@0.6.0
+  - @pdfbastion/forms@0.6.0
+  - @pdfbastion/ocr@0.6.0
+  - @pdfbastion/optimize@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
