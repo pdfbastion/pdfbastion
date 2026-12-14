@@ -26,7 +26,7 @@ pdfbastion xfdf export reviewed.pdf -o comments.xfdf
 pdfbastion run recipe.json --input contract=in.pdf -o out.pdf
 ```
 
-Requires Node.js 20 or later. `pdfbastion <command> --help` lists a command's options.
+Requires Node.js 22 or later. `pdfbastion <command> --help` lists a command's options.
 
 ## Commands
 

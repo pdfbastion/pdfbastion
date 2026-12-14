@@ -80,6 +80,15 @@ jobs:
       - name: Tests (unit, engine spikes, browsers)
         run: pnpm test
 
+      # The oldest version the packages announce (`engines`). The repository's own tools need the
+      # version of .nvmrc, so the build above is reused and Vitest runs without pnpm.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+
+      - name: Tests of the packages on Node.js 22
+        run: node --version && node node_modules/vitest/vitest.mjs run --project unit packages/
+
   examples:
     name: examples
     runs-on: ubuntu-latest

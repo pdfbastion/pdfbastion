@@ -4,7 +4,7 @@ import { packageConfig } from '../../tooling/tsdown.base.ts';
 export default packageConfig({
   entry: ['src/index.ts', 'src/bin.ts'],
   platform: 'node',
-  target: 'node20',
+  target: 'node22',
   // Same file names as the other packages (.js / .cjs), which package.json points to.
   fixedExtension: false,
 });
