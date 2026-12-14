@@ -547,14 +547,16 @@ export async function execute(
       const rescuable = engine.id === 'pdfium' && steps.some((step) => step.op === 'repair');
       if (!rescuable || !isPdfBastionError(error, 'CORRUPT_FILE')) throw error;
       const { rescue } = await guard(import('../engines/pdf-lib/rescue.ts'));
-      const { bytes: rebuilt, pages, expected } = await guard(rescue(bytes));
+      const { bytes: rebuilt, pages, expected, orderLost } = await guard(rescue(bytes));
       const doc = await open(engine, rebuilt, undefined, false);
-      warn(
-        'REPAIR_INCOMPLETE',
-        expected > pages
-          ? `The file is damaged or cut: ${pages} of its ${expected} pages could be read, and their content may be incomplete.`
-          : 'The file is damaged or cut: its pages could be read, but some of their content may be missing.',
-      );
+      let found = 'its pages could be read, but some of their content may be missing.';
+      if (expected === undefined) {
+        found = `${pages} page(s) could be read. Others, or some of their content, may be missing.`;
+      } else if (expected > pages) {
+        found = `${pages} of its ${expected} pages could be read, and their content may be incomplete.`;
+      }
+      if (orderLost) found += ' The list of its pages is lost: check their order.';
+      warn('REPAIR_INCOMPLETE', `The file is damaged or cut: ${found}`);
       return doc;
     }
   };

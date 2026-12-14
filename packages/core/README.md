@@ -174,7 +174,8 @@ follow their page when pages are moved, removed or copied. `doc.pageLabels()` re
 
 `repair()` rewrites a damaged file: PDFium rebuilds a broken cross-reference table when it opens
 the file, and saving writes a clean one. Of a file cut before its end, it keeps the pages that can
-still be read, with a `REPAIR_INCOMPLETE` warning. Other steps can follow it. A file with no page
+still be read, with a `REPAIR_INCOMPLETE` warning. When the list of the pages is lost too, the
+warning says to check their order. Other steps can follow it. A file with no page
 left, or encrypted and cut, fails with `CORRUPT_FILE`.
 
 ```ts
