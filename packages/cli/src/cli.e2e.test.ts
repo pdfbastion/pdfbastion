@@ -574,7 +574,11 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       ['xfdf', 'import', source, '-', '-o', 'piped.pdf', '-q'],
       new TextEncoder().encode(xml),
     );
-    expect([piped.code, piped.stderr]).toEqual([0, '']);
+    // `-q` hides the progress, not the warnings.
+    expect([piped.code, piped.stderr]).toEqual([
+      0,
+      expect.stringMatching(/^pdfbastion: warning \[JAVASCRIPT_REMOVED\].*\n$/),
+    ]);
   });
 
   it('reads the text of scans', async () => {

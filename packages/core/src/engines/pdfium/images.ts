@@ -15,6 +15,7 @@ import { MAX_PIXELS } from '../image/limits.ts';
 import type { ImageFilesOptions } from '../../runtime/execute.ts';
 import { resolvePages } from '../../runtime/pages.ts';
 import { live, loaded, type PdfiumDocument } from './adapter.ts';
+import type { WarningCode } from '../../warnings.ts';
 
 // fpdf_edit.h
 const FPDF_PAGEOBJ_IMAGE = 3;
@@ -226,7 +227,7 @@ export async function extractImages(
   engineDoc: unknown,
   options: ImageFilesOptions,
   check: () => void,
-  warn: (code: string, message: string, page?: number) => void,
+  warn: (code: WarningCode, message: string, page?: number) => void,
 ): Promise<OutputFile[]> {
   if (engine.id !== 'pdfium') {
     throw new PdfBastionError('INTERNAL', `The "${engine.id}" engine cannot extract images.`);

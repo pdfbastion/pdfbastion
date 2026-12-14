@@ -14,6 +14,7 @@ import {
 import type { Layer } from '../../api/document.ts';
 import { PdfBastionError } from '../../errors.ts';
 import { arrayOf, dictOf, name, nameOf, textOf } from './objects.ts';
+import type { WarningCode } from '../../warnings.ts';
 
 /** Deepest layer tree followed. */
 const MAX_DEPTH = 32;
@@ -243,7 +244,7 @@ export function setLayers(
     readonly show?: readonly string[] | undefined;
     readonly hide?: readonly string[] | undefined;
   },
-  warn: (code: string, message: string) => void,
+  warn: (code: WarningCode, message: string) => void,
 ): void {
   const { context } = pdf;
   const layers = listLayers(pdf);

@@ -24,6 +24,7 @@ import { pageIndex, resolvePages } from '../../runtime/pages.ts';
 import { pageSizePoints } from '../page-sizes.ts';
 import type { PdfLibDocument } from './document.ts';
 import { normalizedRotation } from './info.ts';
+import { scanJavaScript } from './javascript.ts';
 import { arrayOf, dictOf, name, nameOf } from './objects.ts';
 import { appendOutline, copyOutline, pruneOutline, readOutline, setOutline } from './outline.ts';
 import {
@@ -281,6 +282,12 @@ const split = implementation<'split'>(async (ctx, args) => {
     for (let n = 2; used.has(fileName); n += 1) fileName = `${base}-${n}`;
     used.add(fileName);
     outputs.push({ name: fileName, doc: await buildPart(ctx.doc, part.indexes, ctx.warn) });
+  }
+  // Scripts of the document itself stay with none of the parts; those of fields follow them, and
+  // the save deals with them.
+  const scripted = (doc: PdfLibDocument): boolean => scanJavaScript(doc.pdf, false);
+  if (scripted(ctx.doc) && !outputs.some((part) => scripted(part.doc))) {
+    ctx.warn('JAVASCRIPT_REMOVED', 'The parts do not have the JavaScript of the document.');
   }
   return outputs;
 });

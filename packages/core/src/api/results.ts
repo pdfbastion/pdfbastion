@@ -1,6 +1,7 @@
 /**
  * Values returned by terminal methods and the document API.
  */
+import type { WarningCode } from '../warnings.ts';
 import type { PageNumber } from './pages.ts';
 import type { Rect } from './geometry.ts';
 
@@ -77,7 +78,8 @@ export interface DocumentInfo {
 
 /** Non-fatal problem reported during a run (e.g. text inside images cannot be redacted). @public */
 export interface PdfBastionWarning {
-  readonly code: string;
+  /** One of `WARNING_CODES`. */
+  readonly code: WarningCode;
   readonly message: string;
   readonly page?: PageNumber;
 }
