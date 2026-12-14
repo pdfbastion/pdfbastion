@@ -46,7 +46,17 @@ pdfbastion xfdf export reviewed.pdf -o comments.xfdf
 pdfbastion xfdf import original.pdf comments.xfdf -o commented.pdf
 ```
 
-Encrypted inputs take `--password`. `merge`, `rotate`, `redact`, `ocr` and `xfdf import` take `--linearize`,
+Encrypted inputs take `--password`. To change one, add `--unlock`: the result is saved without its
+encryption, which the command never does by itself.
+
+```bash
+pdfbastion rotate locked.pdf --degrees 90 --password secret --unlock -o open.pdf
+```
+
+For `merge`, both options are about the first file. Give the passwords of the others in a
+recipe, [as shown below](#recipes).
+
+`merge`, `rotate`, `redact`, `ocr` and `xfdf import` take `--linearize`,
 for a [fast web view](../concepts/pipeline.mdx#fast-web-view).
 
 For `ocr`, see [where to get language files](./ocr.mdx#language-files).

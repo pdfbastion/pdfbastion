@@ -115,6 +115,53 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(await infoOf('labels.pdf')).toHaveProperty('pageLabels', ['i', 'ii', 'iii', 'iv']);
   });
 
+  it('saves an encrypted input without its encryption, only with --unlock', async () => {
+    const locked = corpus('encrypted-aes256.pdf');
+    const password = ['--password', 'user'];
+    await writeFile(
+      join(dir, 'empty.xfdf'),
+      '<?xml version="1.0"?><xfdf xmlns="http://ns.adobe.com/xfdf/"><annots/></xfdf>',
+    );
+    const language = fileURLToPath(languageUrl('fra'));
+    const commands = {
+      merge: [locked, corpus('simple.pdf')],
+      split: [locked, '--every', '10', '--name', 'part'],
+      rotate: [locked, '--degrees', '90'],
+      redact: [locked, '--text', 'nothing like this'],
+      ocr: [locked, '--language', language],
+      xfdf: ['import', locked, 'empty.xfdf'],
+    };
+    for (const [name, args] of Object.entries(commands)) {
+      const output = name === 'split' ? 'unlocked' : `unlocked-${name}.pdf`;
+      const refused = await cli([name, ...args, ...password, '-o', output]);
+      expect(refused.code, name).toBe(1);
+      expect(refused.stderr, name).toContain('error [ENCRYPTION_CHOICE_REQUIRED]');
+      expect(refused.stderr, name).toContain('add --unlock');
+      expect(existsSync(join(dir, output)), name).toBe(false);
+
+      const done = await cli([name, ...args, ...password, '--unlock', '-o', output]);
+      expect(done.code, `${name}: ${done.stderr}`).toBe(0);
+      const file = name === 'split' ? join(output, 'part.pdf') : output;
+      expect((await infoOf(file)).encryption, name).toBeNull();
+    }
+
+    // Never without a password, also when the file opens without one.
+    for (const file of ['encrypted-aes256.pdf', 'owner-restricted.pdf']) {
+      const guess = await cli([
+        'rotate',
+        corpus(file),
+        '--degrees',
+        '90',
+        '--unlock',
+        '-o',
+        'x.pdf',
+      ]);
+      expect(guess.stderr).toContain('error [PASSWORD_REQUIRED]');
+    }
+    const exported = await cli(['xfdf', 'export', locked, ...password, '--unlock']);
+    expect(exported.code).toBe(2);
+  });
+
   it('fails with the library error code and exit code 1', async () => {
     const result = await cli(['info', corpus('encrypted-aes256.pdf')]);
     expect(result.code).toBe(1);

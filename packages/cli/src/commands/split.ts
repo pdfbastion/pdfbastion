@@ -1,10 +1,11 @@
 import { parseArgs } from 'node:util';
 
-import { pdf, type SplitOptions } from '@pdfbastion/core';
+import type { SplitOptions } from '@pdfbastion/core';
 
 import { byteSize, COMMON_OPTIONS, integer, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
 import { input, UsageError, writeAll } from '../io.ts';
+import { ENCRYPTION_OPTIONS, open } from '../open.ts';
 
 /** @internal */
 export const split: Command = {
@@ -25,6 +26,7 @@ Options:
   -o, --output <dir>       Output directory
       --name <template>    Part file name: {name}, {index}, {from}, {to} (default "{name}-{index}")
       --password <pw>      Password of the input
+      --unlock             Save the result without the encryption of the input
   -f, --force              Replace existing files
   -q, --quiet              Print nothing on success
   -h, --help               Show this help`,
@@ -40,7 +42,7 @@ Options:
           'by-bookmarks': { type: 'boolean' },
           level: { type: 'string' },
           name: { type: 'string' },
-          password: { type: 'string' },
+          ...ENCRYPTION_OPTIONS,
         },
         allowPositionals: true,
         strict: true,
@@ -72,10 +74,7 @@ Options:
     }
     const ctx = context(values.quiet === true);
     const source = positionals[0] ?? '';
-    const files = await pdf(
-      await input(ctx.io, source),
-      values.password === undefined ? {} : { password: values.password },
-    )
+    const files = await open(await input(ctx.io, source), values)
       .split({
         ...how,
         ...(values.name === undefined ? {} : { fileName: values.name }),

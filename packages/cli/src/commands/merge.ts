@@ -1,10 +1,9 @@
 import { parseArgs } from 'node:util';
 
-import { pdf } from '@pdfbastion/core';
-
 import { COMMON_OPTIONS, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
 import { input, UsageError, writeOutput } from '../io.ts';
+import { ENCRYPTION_OPTIONS, open } from '../open.ts';
 
 /** @internal */
 export const merge: Command = {
@@ -19,6 +18,7 @@ Options:
       --no-bookmarks    Do not keep the inputs' bookmarks
       --linearize       Let the first page show before the rest is downloaded
       --password <pw>   Password of the first file
+      --unlock          Save the result without the encryption of the first file
   -f, --force           Replace the output file if it exists
   -q, --quiet           Print nothing on success
   -h, --help            Show this help`,
@@ -30,7 +30,7 @@ Options:
           ...COMMON_OPTIONS,
           'no-bookmarks': { type: 'boolean' },
           linearize: { type: 'boolean' },
-          password: { type: 'string' },
+          ...ENCRYPTION_OPTIONS,
         },
         allowPositionals: true,
         strict: true,
@@ -44,10 +44,7 @@ Options:
     const ctx = context(values.quiet === true);
     const [first = '', ...rest] = positionals;
     const others = await Promise.all(rest.map((p) => input(ctx.io, p)));
-    const bytes = await pdf(
-      await input(ctx.io, first),
-      values.password === undefined ? {} : { password: values.password },
-    )
+    const bytes = await open(await input(ctx.io, first), values)
       .merge(others, { bookmarks: values['no-bookmarks'] !== true })
       .save({ onWarning: ctx.onWarning, linearize: values.linearize === true });
     const written = await writeOutput(ctx.io, output, bytes, values.force === true);

@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
 import { exportXfdf } from '@pdfbastion/annotate';
-import { pdf } from '@pdfbastion/core';
 
 import { COMMON_OPTIONS, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
 import { input, UsageError, writeOutput } from '../io.ts';
+import { ENCRYPTION_OPTIONS, open } from '../open.ts';
 
 /** @internal */
 export const xfdf: Command = {
@@ -25,6 +25,7 @@ Options:
       --linearize       import: let the first page show before the rest is downloaded
   -o, --output <file>   Output file, or - for stdout (the default of export)
       --password <pw>   Password of the PDF
+      --unlock          import: save the result without the encryption of the PDF
   -f, --force           Replace the output file if it exists
   -q, --quiet           Print nothing on success
   -h, --help            Show this help`,
@@ -38,7 +39,7 @@ Options:
           type: { type: 'string', multiple: true },
           'keep-both': { type: 'boolean' },
           linearize: { type: 'boolean' },
-          password: { type: 'string' },
+          ...ENCRYPTION_OPTIONS,
         },
         allowPositionals: true,
         strict: true,
@@ -52,8 +53,8 @@ Options:
       if (file === undefined || positionals.length !== 2) {
         throw new UsageError('xfdf export takes one input file.');
       }
-      if (values['keep-both'] || values.linearize) {
-        throw new UsageError('--keep-both and --linearize are options of xfdf import.');
+      if (values['keep-both'] || values.linearize || values.unlock) {
+        throw new UsageError('--keep-both, --linearize and --unlock are options of xfdf import.');
       }
       const ctx = context(values.quiet === true);
       const xml = await exportXfdf(
@@ -81,7 +82,7 @@ Options:
       const output = requireOutput(values.output);
       const ctx = context(values.quiet === true);
       const source = await input(ctx.io, comments);
-      const bytes = await pdf(await input(ctx.io, file), password)
+      const bytes = await open(await input(ctx.io, file), values)
         .importXfdf({
           xfdf:
             typeof source === 'string'
