@@ -1,0 +1,115 @@
+---
+title: Read a PDF
+description: Open a document to read its text, search it, draw its pages, and list its bookmarks.
+---
+
+There are two ways to read a PDF:
+
+- **`pdf(file)`**, to read once: `toText()`, `toImages()`, `extractImages()` or `info()`. It can follow
+  other steps.
+- **`openDocument(file)`**, to ask several questions or show the pages one by one, as a viewer does. The
+  file is read once.
+
+## Read once
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const text = await pdf(file).toText({ pages: '1-3' });
+const pages = text.split('\f'); // a form feed separates the pages
+
+const { pageCount, metadata, encryption } = await pdf(file).info();
+```
+
+`toText({ withPositions: true })` gives each piece of text with its page, area and font size. Scanned
+pages have no text: [read them with OCR](./ocr.mdx) first.
+
+## Open a document
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+
+await using doc = await openDocument(file);
+console.log(doc.pageCount);
+
+const page = await doc.getPage(1);
+const text = await page.text();
+const { bytes, width, height } = await page.render({ dpi: 96 });
+```
+
+`getPage(-1)` is the last page. For an encrypted file, pass its password:
+`openDocument(file, { password })`.
+
+An open document keeps memory, and a worker when there is one. `await using` closes it at the end of the
+block. Without it, call `close()` yourself:
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+
+const doc = await openDocument(file);
+try {
+  console.log(await doc.info());
+} finally {
+  await doc.close();
+}
+```
+
+Wait for each answer before closing: a closed document fails with `INVALID_ARGUMENT`.
+
+## Search
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+
+await using doc = await openDocument(file);
+for (const { page, text, areas } of await doc.search('total due')) {
+  console.log(page, text, areas);
+}
+const references = await doc.search(/INV-\d{4}/, { pages: '1-10' });
+```
+
+A string ignores case, and a space matches any white space, line breaks included. A `RegExp` is
+matched as written, and gives every match, with or without the `g` flag. Each result has one area per
+line it covers, to draw over the rendered page or to [highlight](./annotations.mdx#highlight-a-word).
+
+`findPersonalData()` finds emails, phone numbers or IBANs the same way: see
+[Personal data](./redact.mdx#personal-data).
+
+## Bookmarks
+
+```ts
+import { type Bookmark, openDocument } from 'pdfbastion';
+
+declare const book: Blob;
+
+function print(bookmarks: readonly Bookmark[], depth = 0): void {
+  for (const { title, page, children } of bookmarks) {
+    console.log(`${'  '.repeat(depth)}${title} (page ${page ?? 'none'})`);
+    print(children, depth + 1);
+  }
+}
+
+await using doc = await openDocument(book);
+print(await doc.bookmarks());
+```
+
+`page` is `null` for a bookmark that does not point to a page of the document. To write them, use
+[`setBookmarks`](./merge.mdx).
+
+## What else a document tells
+
+| Method                              | Guide                                                  |
+| ----------------------------------- | ------------------------------------------------------ |
+| `formFields()`, `formValues()`      | [Create and fill forms](./forms.mdx)                   |
+| `annotations()`                     | [Comment and highlight](./annotations.mdx)             |
+| `attachments()`, `attachment(name)` | [Metadata and attachments](./metadata.mdx#attachments) |
+| `layers()`                          | [Layers](./layers.mdx)                                 |
+| `pageLabels()`                      | [Page labels](./merge.mdx#page-labels)                 |

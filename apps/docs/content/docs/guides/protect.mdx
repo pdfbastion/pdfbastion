@@ -1,0 +1,80 @@
+---
+title: Protect with a password
+description: Encrypt a PDF, limit what readers allow, change its password, or remove it.
+---
+
+## Ask for a password
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const payslip: Blob;
+declare const password: string;
+
+const locked = await pdf(payslip).protect({ userPassword: password }).save();
+```
+
+The file is encrypted with AES-256: nobody can read it without the password, and nobody can recover a
+lost one. Choose a long password, since a short one can be guessed by trying.
+
+## Limit what people can do
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const catalog: Blob;
+declare const ownerPassword: string;
+
+const restricted = await pdf(catalog)
+  .protect({ ownerPassword, permissions: { copy: false, modify: false } })
+  .save();
+```
+
+Anyone can open this file. The owner password lifts the restrictions; without `ownerPassword`, a random
+one is used and nobody can lift them. It must differ from `userPassword`.
+
+The permissions are `print` (also `'low-resolution'`), `copy`, `modify`, `annotate`, `fillForms`,
+`assemble` and `accessibility`. Those you leave out are allowed.
+
+<Callout type="warn" title="Permissions are a request, not a protection">
+  A reader that ignores them can print and copy. Only `userPassword` keeps the content secret.
+</Callout>
+
+## Open a protected file
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const locked: Blob;
+declare const password: string;
+
+const text = await pdf(locked, { password }).toText();
+
+const open = await pdf(locked, { password }).unlock().save();
+
+const changed = await pdf(locked, { password }).protect({ userPassword: 'another one' }).save();
+```
+
+Reading needs the password only. Saving also needs `unlock()` or `protect()`, so that a file never loses
+its encryption by accident. The library does not guess passwords: without one, `pdf(locked)` fails with
+`PASSWORD_REQUIRED`, and with a wrong one, with `WRONG_PASSWORD`.
+
+A file that opens without a password but restricts changes needs its owner password to be saved.
+
+## Order of the steps
+
+Put `protect()` last. It only applies to a PDF you save: it cannot come before `repair()`, `split()` or
+`toImages()`, nor be saved with `incremental`. To protect the parts of a split, protect each one:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const payslips: Blob;
+declare const password: string;
+
+const parts = await pdf(payslips).split({ every: 1 }).saveAll();
+const locked: Uint8Array[] = [];
+for (const { bytes } of parts) {
+  locked.push(await pdf(bytes).protect({ userPassword: password }).save());
+}
+```

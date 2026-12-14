@@ -1,0 +1,112 @@
+---
+title: Comment and highlight
+description: Add highlights, notes and stamps to a PDF, list the ones it has, remove them, or draw them into the pages.
+---
+
+Annotations lie over the page: readers list them, and people can move, answer or delete them. To write
+in the page itself, see [Add text, images and watermarks](./content.mdx).
+
+## Add
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const approved: Blob; // an image
+
+const reviewed = await pdf(contract)
+  .addAnnotations([
+    {
+      type: 'highlight',
+      page: 1,
+      areas: [{ x: 72, y: 100, width: 200, height: 14 }],
+      note: 'Is this date right?',
+    },
+    { type: 'note', page: 1, at: { x: 520, y: 72 }, text: 'Signed copy received' },
+    {
+      type: 'stamp',
+      page: 3,
+      area: { x: 400, y: 700, width: 120, height: 60 },
+      image: approved,
+    },
+  ])
+  .save();
+```
+
+| Type                                  | What it is                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `highlight`, `underline`, `strikeout` | marks over `areas`, one rectangle per line of text, with an optional `note` |
+| `note`                                | an icon `at` a point; readers show its `text` when it is opened             |
+| `freeText`                            | `text` written in an `area`, with the same font options as `addText`        |
+| `ink`                                 | freehand lines: `paths`, each a list of points                              |
+| `stamp`                               | an `image` fitted in an `area`                                              |
+
+### Highlight a word
+
+`search()` gives the areas of each match, one per line, as highlights take them:
+
+```ts
+import { type AnnotationInput, openDocument, pdf } from 'pdfbastion';
+
+declare const contract: Blob;
+
+await using doc = await openDocument(contract);
+const hits = await doc.search('termination');
+const highlights: AnnotationInput[] = hits.map(({ page, areas }) => ({
+  type: 'highlight',
+  page,
+  areas,
+}));
+const marked = highlights.length > 0 ? await pdf(contract).addAnnotations(highlights).save() : null;
+```
+
+## List
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const reviewed: Blob;
+
+await using doc = await openDocument(reviewed);
+for (const { id, type, page, author, contents } of await doc.annotations()) {
+  console.log(id, type, page, author ?? '', contents ?? '');
+}
+```
+
+Links are annotations too, with the type `link`, and so are form fields, with the type `widget`.
+
+## Remove
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const reviewed: Blob;
+
+const withoutNotes = await pdf(reviewed)
+  .removeAnnotations({ types: ['note', 'highlight'], pages: '1-3' })
+  .save();
+```
+
+Without argument, `removeAnnotations()` removes them all, links included. `ids` takes the ones that
+`doc.annotations()` gives. An annotation must match every criterion you give.
+
+Form fields are never removed this way: see [Fill them](./forms.mdx#fill-them) to flatten a form.
+
+## Draw them into the pages
+
+`flattenAnnotations()` turns annotations into page content: they print everywhere, and can no longer be
+edited.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const reviewed: Blob;
+
+const final = await pdf(reviewed).flattenAnnotations().save();
+```
+
+Links and form fields stay as they are. Hidden annotations are removed. One that the file does not say
+how to draw is kept, with an `ANNOTATION_NOT_FLATTENED` warning. The text of a note is not on the page,
+so it is lost: only its icon is drawn.
+
+To send comments without the document, see [Exchange annotations](./xfdf.mdx).

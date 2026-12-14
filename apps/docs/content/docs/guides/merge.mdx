@@ -69,7 +69,7 @@ const fixed = await pdf(scan)
   .save();
 ```
 
-Each step sees the pages as the previous step left them. `extract(pages)` keeps only the selected
+Each step sees the pages as the previous step left them. `extractPages(pages)` keeps only the selected
 pages, in order.
 
 ## Layers and page labels
@@ -84,7 +84,20 @@ numbered from 1. A blank page has an empty label.
 
 ## Number the pages
 
-`pageNumbers` writes page numbers. `bates` stamps the identifiers used in legal files: a number
+`pageNumbers` writes page numbers, at the bottom of the page unless you choose another `position`. Here
+the cover has none, and the next page is number 1:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const numbered = await pdf(report)
+  .pageNumbers({ pages: '2-last', start: 1, format: '{page} / {total}' })
+  .save();
+```
+
+`bates` stamps the identifiers used in legal files: a number
 padded with zeros, with an optional prefix and suffix. After `merge`, the numbers run through all
 the documents:
 
