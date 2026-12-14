@@ -36,7 +36,10 @@ the file. `repair()` looks for the parts again and writes a clean file.
 ## What it does not
 
 - Content that is lost, such as a page, an image or a font after the cut, does not come back.
-- Some files keep the list of their pages at the end. Once cut, they fail with `CORRUPT_FILE`.
+- The order of the pages, when the file was cut before the list that gives it: many programs write it
+  last. The pages are found one by one and put in the most likely order, and the warning says to check
+  it. A page deleted earlier can come back if the program had left it in the file. Bookmarks and form
+  fields are mostly lost with the list.
 - An encrypted file that was cut also fails, even with its password: what is needed to decrypt it is
   usually at the end.
 

@@ -1,7 +1,7 @@
 {
   "name": "@pdfbastion/cli",
-  "version": "0.6.0",
-  "description": "Command-line interface for PDF Bastion: merge, split, rotate, redact, compare and verify PDFs, read scans, and run recipes locally.",
+  "version": "0.7.0",
+  "description": "Command-line interface for PDF Bastion: merge, split, compress, protect, redact, repair, convert, compare and verify PDFs, read scans, and run recipes locally.",
   "license": "MIT",
   "keywords": [
     "pdf",
@@ -9,6 +9,8 @@
     "merge",
     "split",
     "rotate",
+    "compress",
+    "protect",
     "ocr"
   ],
   "homepage": "https://docs.pdfbastion.com",

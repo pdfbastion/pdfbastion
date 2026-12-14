@@ -128,6 +128,8 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       split: [locked, '--every', '10', '--name', 'part'],
       rotate: [locked, '--degrees', '90'],
       redact: [locked, '--text', 'nothing like this'],
+      compress: [locked],
+      repair: [locked],
       ocr: [locked, '--language', language],
       xfdf: ['import', locked, 'empty.xfdf'],
     };
@@ -160,6 +162,107 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     }
     const exported = await cli(['xfdf', 'export', locked, ...password, '--unlock']);
     expect(exported.code).toBe(2);
+  });
+
+  it('protects and unlocks', async () => {
+    const protect = (file: string, ...args: string[]): Promise<Result> =>
+      cli(['protect', file, ...args]);
+    const simple = corpus('simple.pdf');
+    const deny = ['--deny', 'copy, print', '--deny', 'high-quality-print'];
+    expect((await protect(simple, '--user-password', 'one', ...deny, '-o', 'p.pdf')).code).toBe(0);
+    expect((await cli(['info', 'p.pdf'])).stderr).toContain('error [PASSWORD_REQUIRED]');
+    expect((await infoOf('p.pdf', '--password', 'one')).encryption).toEqual({
+      algorithm: 'aes-256',
+      hasUserPassword: true,
+    });
+
+    // The password changes, and is never dropped by mistake.
+    const current = ['--password', 'one'];
+    const dropped = await protect('p.pdf', ...current, '--deny', 'copy', '-o', 'dropped.pdf');
+    expect([dropped.code, dropped.stderr]).toEqual([2, expect.stringContaining('would not')]);
+    expect(existsSync(join(dir, 'dropped.pdf'))).toBe(false);
+    const changed = await protect('p.pdf', ...current, '--user-password', 'two', '-o', 'p2.pdf');
+    expect(changed.code, changed.stderr).toBe(0);
+    expect((await cli(['info', 'p2.pdf', ...current])).stderr).toContain('[WRONG_PASSWORD]');
+
+    const guess = await cli(['unlock', 'p2.pdf', '-o', 'open.pdf']);
+    expect([guess.code, guess.stderr]).toEqual([1, expect.stringContaining('PASSWORD_REQUIRED')]);
+    expect((await cli(['unlock', 'p2.pdf', '--password', 'two', '-o', 'open.pdf'])).code).toBe(0);
+    expect((await infoOf('open.pdf')).encryption).toBeNull();
+    expect((await cli(['text', 'open.pdf'])).stdout.toString()).toContain('Page p3');
+
+    // This one opens without a password: there is none to drop.
+    const restricted = corpus('owner-restricted.pdf');
+    const owner = ['--password', 'owner'];
+    const again = await protect(restricted, ...owner, '--deny', 'modify', '-o', 'again.pdf');
+    expect(again.code, again.stderr).toBe(0);
+    expect((await infoOf('again.pdf')).encryption).toHaveProperty('hasUserPassword', false);
+  });
+
+  it('compresses, and says how much', async () => {
+    const result = await cli([
+      'compress',
+      corpus('redaction.pdf'),
+      '--level',
+      'strong',
+      '-o',
+      'small.pdf',
+    ]);
+    expect([result.code, result.stdout.toString()]).toEqual([
+      0,
+      expect.stringMatching(/^Wrote small\.pdf \(\d+ KB, was \d+ KB\)\n$/),
+    ]);
+    const before = await readFile(corpus('redaction.pdf'));
+    expect((await readFile(join(dir, 'small.pdf'))).length).toBeLessThan(before.length);
+    const coarse = await cli(['compress', corpus('simple.pdf'), '--dpi', '5', '-o', 'x.pdf']);
+    expect(coarse.stderr).toContain('error [INVALID_ARGUMENT]');
+  });
+
+  it('repairs a cut file, with a warning', async () => {
+    const whole = await readFile(corpus('simple.pdf'));
+    await writeFile(join(dir, 'cut.pdf'), whole.subarray(0, Math.floor(whole.length * 0.9)));
+    expect((await cli(['info', 'cut.pdf'])).code).toBe(1);
+    const result = await cli(['repair', 'cut.pdf', '-o', 'repaired.pdf']);
+    expect([result.code, result.stderr]).toEqual([
+      0,
+      expect.stringContaining('warning [REPAIR_INCOMPLETE]'),
+    ]);
+    expect((await infoOf('repaired.pdf')).pageCount).toBe(3);
+  });
+
+  it('prints text', async () => {
+    const all = await cli(['text', corpus('simple.pdf')]);
+    expect([all.code, all.stdout.toString()]).toEqual([0, 'Page p1\fPage p2\fPage p3\n']);
+    const args = ['text', corpus('encrypted-aes256.pdf'), '--password', 'user', '--json'];
+    const json = await cli([...args, '--pages', '1', '-o', 'text.json']);
+    expect(json.stdout.toString()).toBe('Wrote text.json\n');
+    const runs = JSON.parse(await readFile(join(dir, 'text.json'), 'utf8')) as unknown[];
+    expect(runs[0]).toMatchObject({ page: 1, text: expect.any(String) as string });
+  });
+
+  it('turns pages into images, and takes out the images of a PDF', async () => {
+    const simple = corpus('simple.pdf');
+    const draw = (...args: string[]): Promise<Result> => cli(['images', simple, ...args]);
+    expect((await draw('--dpi', '20', '-o', 'drawn')).code).toBe(0);
+    expect((await readdir(join(dir, 'drawn'))).sort()).toEqual(
+      [1, 2, 3].map((page) => `simple-${page}.png`),
+    );
+    const jpeg = await draw('--format', 'jpg', '--quality', '50', '--pages', 'last', '-o', 'drawn');
+    expect(jpeg.stdout.toString()).toBe(`Wrote ${join('drawn', 'simple-3.jpg')}\n`);
+    const again = await draw('--dpi', '20', '-o', 'drawn');
+    expect([again.code, again.stderr]).toEqual([1, expect.stringContaining('[OUTPUT_EXISTS]')]);
+    const stdin = await cli(
+      ['images', '-', '--pages', '2', '--dpi', '20', '-o', 'piped'],
+      await readFile(simple),
+    );
+    expect(stdin.stdout.toString()).toBe(`Wrote ${join('piped', 'page-2.png')}\n`);
+
+    const extract = (name: string): Promise<Result> =>
+      cli(['images', corpus(name), '--extract', '-o', 'inside']);
+    expect((await extract('form.pdf')).stdout.toString()).toBe('No image in these pages.\n');
+    expect(existsSync(join(dir, 'inside'))).toBe(false);
+    expect((await extract('redaction.pdf')).code).toBe(0);
+    expect(await readdir(join(dir, 'inside'))).toEqual(['page-1-image-1.png']);
   });
 
   it('fails with the library error code and exit code 1', async () => {

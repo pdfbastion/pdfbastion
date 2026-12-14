@@ -5,13 +5,16 @@ import { type BinaryInput, type Recipe, runRecipe } from '@pdfbastion/core';
 
 import { COMMON_OPTIONS, pairs, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
-import { absolutePath, CliError, input, stem, UsageError, writeAll, writeOutput } from '../io.ts';
-
-const EXTENSIONS: Readonly<Record<string, string>> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-};
+import {
+  absolutePath,
+  CliError,
+  imageExtension,
+  input,
+  stem,
+  UsageError,
+  writeAll,
+  writeOutput,
+} from '../io.ts';
 
 /** @internal */
 export const run: Command = {
@@ -121,7 +124,7 @@ shell history): prefer recipes without passwords on shared machines.`,
         const dir = requireOutput(values.output, 'the output directory');
         const name = stem(recipePath);
         const files = result.images.map((image) => ({
-          name: `${name}-${image.page}.${EXTENSIONS[image.mimeType] ?? 'img'}`,
+          name: `${name}-${image.page}.${imageExtension(image.mimeType)}`,
           bytes: image.bytes,
         }));
         for (const path of await writeAll(ctx.io, dir, files, force)) ctx.report(`Wrote ${path}`);

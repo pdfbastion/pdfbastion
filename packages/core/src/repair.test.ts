@@ -128,3 +128,119 @@ describe('repair of a file cut before its end', () => {
     expect(await failure(pdf(input).toText())).toBe('CORRUPT_FILE');
   });
 });
+
+describe('repair of a file cut before its list of pages', () => {
+  const PAGES = 4;
+  const content = (page: number): string => `BT /F1 12 Tf 20 100 Td (Page ${page}) Tj ET`;
+  const stream = (data: string): string => `<</Length ${data.length}>>\nstream\n${data}\nendstream`;
+  const FONT = '<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>';
+
+  /** A file cut after these objects. Pages have the numbers 10, 20, 30…, their content 11, 21… */
+  function cutFile(objects: readonly (readonly [number, string])[]): Uint8Array {
+    const body = objects.map(([number, object]) => `${number} 0 obj\n${object}\nendobj\n`).join('');
+    return Uint8Array.from(`%PDF-1.4\n${body}999 0 obj\n<</Type`, (c) => c.charCodeAt(0));
+  }
+
+  function page(
+    number: number,
+    { parent = 1, at = number * 10, box = '/MediaBox[0 0 200 200]', data = content(number) } = {},
+  ): [number, string][] {
+    return [
+      [at, `<</Type/Page/Parent ${parent} 0 R${box}/Resources${FONT}/Contents ${at + 1} 0 R>>`],
+      [at + 1, stream(data)],
+    ];
+  }
+
+  const pages = (options?: Parameters<typeof page>[1]): [number, string][] =>
+    Array.from({ length: PAGES }, (_, i) => page(i + 1, options)).flat();
+  const ALL = 'Page 1\fPage 2\fPage 3\fPage 4';
+
+  it('finds the pages when the catalog and the list are lost', async () => {
+    const { bytes, warnings } = await repair(cutFile(pages()));
+    expect(await pdf(bytes).toText()).toBe(ALL);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('4 page(s) could be read. Others');
+    expect(warnings[0]).toContain('check their order');
+  });
+
+  it('does not claim that a single page is all there was', async () => {
+    const { warnings } = await repair(cutFile(page(1)));
+    expect(warnings[0]).toContain('1 page(s) could be read. Others');
+    expect(warnings[0]).not.toContain('order');
+  });
+
+  it('finds them when only one of the two is lost', async () => {
+    const catalog: [number, string] = [2, '<</Type/Catalog/Pages 1 0 R/Lang(fr)>>'];
+    const withCatalog = await repair(cutFile([catalog, ...pages()]));
+    expect(await pdf(withCatalog.bytes).toText()).toBe(ALL);
+    expect(
+      latin1(await (await loadPdf(withCatalog.bytes)).save({ useObjectStreams: false })),
+    ).toMatch(/\/Lang/);
+
+    // The list says the order: it is not a guess.
+    const list: [number, string] = [1, '<</Type/Pages/Count 4/Kids[40 0 R 10 0 R 30 0 R 20 0 R]>>'];
+    const withList = await repair(cutFile([list, ...pages()]));
+    expect(await pdf(withList.bytes).toText()).toBe('Page 4\fPage 1\fPage 3\fPage 2');
+    expect(withList.warnings[0]).not.toContain('order');
+  });
+
+  it('puts the pages of a lost part of the list in its place', async () => {
+    const { bytes, warnings } = await repair(
+      cutFile([
+        [2, '<</Type/Catalog/Pages 1 0 R>>'],
+        [1, '<</Type/Pages/Count 5/Kids[6 0 R 7 0 R]>>'],
+        [7, '<</Type/Pages/Parent 1 0 R/Count 2/Kids[10 0 R 20 0 R]>>'],
+        ...page(1, { parent: 7 }),
+        ...page(2, { parent: 7 }),
+        ...page(3, { parent: 6 }),
+        ...page(4, { parent: 6 }),
+      ]),
+    );
+    expect(await pdf(bytes).toText()).toBe('Page 3\fPage 4\fPage 1\fPage 2');
+    expect(warnings[0]).toContain('4 of its 5 pages');
+    expect(warnings[0]).toContain('check their order');
+    expect(await pdf(bytes).toImages({ dpi: 10 })).toHaveLength(4);
+  });
+
+  it('starts with the first page of a linearized file, and knows how many it had', async () => {
+    const { bytes, warnings } = await repair(
+      cutFile([
+        [50, '<</Linearized 1/L 9000/H[500 100]/O 60/E 900/N 12/T 8000>>'],
+        ...page(1, { at: 60 }),
+        ...page(2, { at: 10 }),
+        ...page(3, { at: 20 }),
+      ]),
+    );
+    expect(await pdf(bytes).toText()).toBe('Page 1\fPage 2\fPage 3');
+    expect(warnings[0]).toContain('3 of its 12 pages');
+  });
+
+  it('leaves out a page that the list no longer had', async () => {
+    const { bytes } = await repair(
+      cutFile([[1, '<</Type/Pages/Count 2/Kids[10 0 R 30 0 R]>>'], ...pages()]),
+    );
+    expect(await pdf(bytes).toText()).toBe('Page 1\fPage 3');
+  });
+
+  it('gives a size to the pages that had that of the list', async () => {
+    const { bytes } = await repair(cutFile(pages({ box: '' })));
+    const { pages: sizes } = await pdf(bytes).info();
+    expect(sizes.map(({ width, height }) => [width, height])).toEqual(
+      Array(PAGES).fill([612, 842]),
+    );
+  });
+
+  it('refuses pages whose content is encrypted', async () => {
+    // What says that the file is encrypted is lost with the rest.
+    const noise = Array.from({ length: 400 }, (_, i) =>
+      String.fromCharCode((i * 151 + 89 * (i % 7)) % 256),
+    ).join('');
+    expect(
+      await failure(
+        pdf(cutFile(pages({ data: noise })))
+          .repair()
+          .save(),
+      ),
+    ).toBe('CORRUPT_FILE');
+  });
+});
