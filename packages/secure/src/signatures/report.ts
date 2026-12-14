@@ -5,7 +5,7 @@ import type { BinaryInput, PageNumber, RunOptions } from '@pdfbastion/core';
 
 /** @public */
 export interface VerifyOptions extends RunOptions {
-  /** Password of an encrypted document. */
+  /** Password of an encrypted document, when it is not given with it: `{ input, password }`. */
   readonly password?: string;
   /**
    * Certificates you trust, DER or PEM: the roots or intermediates that issue your signers'

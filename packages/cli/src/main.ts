@@ -126,7 +126,12 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo()): Pr
       return EXIT_CODES.usage;
     }
     if (isPdfBastionError(error) || error instanceof CliError) {
-      io.stderr.write(`pdfbastion ${command.name}: error [${error.code}]: ${error.message}\n`);
+      // The library's message names methods; a recipe has them as steps, other commands an option.
+      const message =
+        error.code === 'ENCRYPTION_CHOICE_REQUIRED' && command !== run
+          ? 'The input is encrypted: add --unlock to save the result without its encryption.'
+          : error.message;
+      io.stderr.write(`pdfbastion ${command.name}: error [${error.code}]: ${message}\n`);
       return EXIT_CODES.failure;
     }
     const message = error instanceof Error ? error.message : String(error);

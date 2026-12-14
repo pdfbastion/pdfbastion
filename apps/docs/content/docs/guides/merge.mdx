@@ -24,7 +24,8 @@ const book = await pdf(cover)
 ```
 
 Insert them elsewhere with `at`: `'start'`, `'end'`, or `{ after: 3 }`. An encrypted input takes
-its password: `merge([{ input: annex, password: 'secret' }])`.
+its password: `merge([{ input: annex, password: 'secret' }])`. A file that opens without a password but
+restricts changes needs its owner password: without it, `merge` fails with `PASSWORD_REQUIRED`.
 
 Form fields come along with their pages. When two files have a field with the same name, the
 later one is renamed (`name_2`…) so that both keep their own value. An encrypted input is saved
@@ -49,6 +50,9 @@ for (const part of parts) console.log(part.name, part.bytes.byteLength);
 Other ways to cut: `{ every: 10 }` pages, `{ maxBytes: 5_000_000 }` per file, or
 `{ byBookmarks: { level: 1 } }`. `fileName` accepts `{name}`, `{index}`, `{from}` and `{to}`.
 
+`saveAll()` takes the [options of `save()`](../concepts/pipeline.mdx), except `incremental`: for
+example `saveAll({ linearize: true })`.
+
 ## Organize
 
 ```ts
@@ -65,7 +69,7 @@ const fixed = await pdf(scan)
   .save();
 ```
 
-Each step sees the pages as the previous step left them. `extract(pages)` keeps only the selected
+Each step sees the pages as the previous step left them. `extractPages(pages)` keeps only the selected
 pages, in order.
 
 ## Layers and page labels
@@ -80,7 +84,20 @@ numbered from 1. A blank page has an empty label.
 
 ## Number the pages
 
-`pageNumbers` writes page numbers. `bates` stamps the identifiers used in legal files: a number
+`pageNumbers` writes page numbers, at the bottom of the page unless you choose another `position`. Here
+the cover has none, and the next page is number 1:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const numbered = await pdf(report)
+  .pageNumbers({ pages: '2-last', start: 1, format: '{page} / {total}' })
+  .save();
+```
+
+`bates` stamps the identifiers used in legal files: a number
 padded with zeros, with an optional prefix and suffix. After `merge`, the numbers run through all
 the documents:
 

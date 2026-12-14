@@ -1,5 +1,23 @@
 # @pdfbastion/secure
 
+## 0.6.0
+
+### Minor Changes
+
+- a1a6fa1: `verifySignatures()` takes the password with the file, as `compare()` does: `verifySignatures({ input, password })`. The `password` option still works.
+
+### Patch Changes
+
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [2ab1edc]
+- Updated dependencies [abe242b]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [a1a6fa1]
+  - @pdfbastion/core@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

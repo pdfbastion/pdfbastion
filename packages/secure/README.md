@@ -50,7 +50,8 @@ copy. Only the user password keeps the content secret.
 
 Removes the encryption, with a password only: the file must have been opened with one of its
 passwords (`pdf(file, { password })`). A file that opens without a password but restricts changes
-needs its owner password. There is no other way, by design.
+needs its owner password. There is no other way, by design. The same goes for files added with
+`merge()`, whose encryption is removed: `merge([{ input: file, password: 'secret' }])`.
 
 ## redact
 
@@ -144,7 +145,7 @@ import { verifySignatures } from '@pdfbastion/secure'; // needs no `use()`
 const reports = await verifySignatures(file, { trusted: [companyRoot] });
 ```
 
-One report per digital signature:
+For an encrypted file, pass `{ input: file, password }`. One report per digital signature:
 
 - `status`: `'valid'`, `'invalid'` (proven wrong) or `'unknown'` (not confirmed), and `problems`;
 - `intact`: the signed bytes are unchanged; `coversWholeFile`: nothing was added after signing;

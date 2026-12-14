@@ -53,7 +53,9 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
   digital signatures valid. `protect()` and `sanitize()` cannot be saved this way: encryption
   covers every object, and removed data would stay in the original bytes.
 - An encrypted input is never saved without its encryption by accident: the pipeline needs
-  `unlock()` or `protect()` (from `@pdfbastion/secure`).
+  `unlock()` or `protect()` (from `@pdfbastion/secure`). Reading its text, images or info needs
+  neither, also after other steps.
+- `split(…).saveAll()` takes the same options, except `incremental`.
 
 ### Progress, warnings, abort
 
@@ -94,7 +96,7 @@ page gives the same pixels everywhere.
 ```ts
 const text = await pdf(file).toText({ pages: '1-3' }); // pages separated by a form feed (\f)
 const runs = await pdf(file).toText({ withPositions: true });
-// [{ page: 1, text: 'Invoice 2026-12', box: { x: 72, y: 61.6, width: 115, height: 13.4 }, fontSize: 14 }, …]
+// [{ page: 1, text: 'Invoice 2026-12', area: { x: 72, y: 61.6, width: 115, height: 13.4 }, fontSize: 14 }, …]
 ```
 
 - Lines end with `\n`; trailing spaces are removed.
@@ -171,8 +173,9 @@ follow their page when pages are moved, removed or copied. `doc.pageLabels()` re
 ### Repair
 
 `repair()` rewrites a damaged file: PDFium rebuilds a broken cross-reference table when it opens
-the file, and saving writes a clean one. Other steps can follow it. A file that is not a PDF at
-all still fails with `CORRUPT_FILE`.
+the file, and saving writes a clean one. Of a file cut before its end, it keeps the pages that can
+still be read, with a `REPAIR_INCOMPLETE` warning. Other steps can follow it. A file with no page
+left, or encrypted and cut, fails with `CORRUPT_FILE`.
 
 ```ts
 const fixed = await pdf(damaged).repair().save();
@@ -329,6 +332,9 @@ import { configure } from '@pdfbastion/core';
 
 configure({ limits: { maxPages: 2000, maxInputBytes: 100 * 1024 * 1024, timeoutMs: 30_000 } });
 ```
+
+Each call changes only the settings it names; `undefined` gives a default back:
+`configure({ limits: { timeoutMs: undefined } })`.
 
 ### WASM files
 

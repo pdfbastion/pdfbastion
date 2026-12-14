@@ -532,6 +532,37 @@ export async function execute(
     return doc;
   };
 
+  /**
+   * Open the main file. `repair` is there to read what PDFium refuses, such as a file cut before
+   * its end: what is left of it is rebuilt first.
+   */
+  const openMain = async (
+    engine: EngineAdapter,
+    bytes: Uint8Array,
+    password: string | undefined,
+  ): Promise<unknown> => {
+    try {
+      return await open(engine, bytes, password, incremental);
+    } catch (error) {
+      const rescuable = engine.id === 'pdfium' && steps.some((step) => step.op === 'repair');
+      if (!rescuable || !isPdfBastionError(error, 'CORRUPT_FILE')) throw error;
+      const { rescue } = await guard(import('../engines/pdf-lib/rescue.ts'));
+      const { bytes: rebuilt, pages, expected } = await guard(rescue(bytes));
+      const doc = await open(engine, rebuilt, undefined, false);
+      warn(
+        'REPAIR_INCOMPLETE',
+        expected > pages
+          ? `The file is damaged or cut: ${pages} of its ${expected} pages could be read, and their content may be incomplete.`
+          : 'The file is damaged or cut: its pages could be read, but some of their content may be missing.',
+      );
+      return doc;
+    }
+  };
+
+  // Reading an encrypted file (info, images, text) is fine, also after steps: no PDF is given back.
+  // Writing one needs an explicit choice.
+  const writes = output.kind === 'pdf' || output.kind === 'pdfs';
+
   let current: string | undefined;
   try {
     progress('load', 0);
@@ -558,15 +589,8 @@ export async function execute(
       doc = await guard(create());
       opened.push({ engine, doc });
     } else {
-      doc = await open(engine, mainBytes, inputPassword(main, secrets), incremental);
-      // Reading an encrypted file (info, images) is fine; writing one needs an explicit choice.
-      const readOnly =
-        steps.length === 0 &&
-        (output.kind === 'info' ||
-          output.kind === 'images' ||
-          output.kind === 'text' ||
-          output.kind === 'imageFiles');
-      if (engine.wasEncrypted(doc) && !readOnly) {
+      doc = await openMain(engine, mainBytes, inputPassword(main, secrets));
+      if (writes && engine.wasEncrypted(doc)) {
         if (!steps.some((s) => s.op === 'unlock' || s.op === 'protect')) {
           throw new PdfBastionError(
             'ENCRYPTION_CHOICE_REQUIRED',
@@ -607,7 +631,18 @@ export async function execute(
       openInput: async (ref: InputRef) => {
         const input = recipe.inputs.find((i) => i.id === ref.$input);
         if (!input) throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
-        return open(activeEngine, await readBytes(input.id), inputPassword(input, secrets), false);
+        const password = inputPassword(input, secrets);
+        const added = await open(activeEngine, await readBytes(input.id), password, false);
+        // As for the main input: what opens without a password may restrict changes, and only
+        // its owner password lifts that. Its pages would lose the restrictions.
+        if (writes && activeEngine.wasEncrypted(added) && !password) {
+          throw new PdfBastionError(
+            'PASSWORD_REQUIRED',
+            `The added file "${names.get(ref.$input) ?? ref.$input}" is protected by an owner password: pass it with the file.`,
+            { details: { input: ref.$input } },
+          );
+        }
+        return added;
       },
       inputName: (ref: InputRef) => names.get(ref.$input),
       readInput: async (ref: InputRef) => {

@@ -1,5 +1,34 @@
 # pdfbastion
 
+## 0.6.0
+
+### Minor Changes
+
+- a1a6fa1: `configure()` gives a default back for a setting that is explicitly `undefined`: `configure({ limits: { timeoutMs: undefined } })` removes a timeout. It used to be ignored.
+- 579c9c0: `setMetadata({ keywords })` keeps keywords of several words apart: `['annual report', 'finance']` used to be read back as three keywords. They are now separated by commas in the file.
+- 2ab1edc: **Breaking:** `merge()` asks for the owner password of an added file that opens without a password but restricts changes, and fails with `PASSWORD_REQUIRED` without it, as every other operation does for the first file. It used to add the pages and drop the restrictions. Pass the password with the file: `merge([{ input: annex, password: 'secret' }])`.
+- a1a6fa1: An encrypted file can be read after other steps: `pdf(file, { password }).rotate({ degrees: 90 }).toText()` no longer asks for `unlock()`, as no PDF is given back. The same goes for `toImages()`, `extractImages()` and `info()`. Saving still needs `unlock()` or `protect()`.
+- 579c9c0: `repair()` reads files cut before their end, for example by an interrupted download: it used to fail with `CORRUPT_FILE`. It keeps the pages that are left and gives the new `REPAIR_INCOMPLETE` warning, which says how many. An encrypted file that was cut is still refused, since what is left cannot be decrypted.
+- a1a6fa1: `split(…).saveAll()` takes the options of `save()`: `deterministic`, `linearize` and `keepJavaScript`.
+- a1a6fa1: `verifySignatures()` takes the password with the file, as `compare()` does: `verifySignatures({ input, password })`. The `password` option still works.
+
+### Patch Changes
+
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [2ab1edc]
+- Updated dependencies [abe242b]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [a1a6fa1]
+  - @pdfbastion/core@0.6.0
+  - @pdfbastion/secure@0.6.0
+  - @pdfbastion/annotate@0.6.0
+  - @pdfbastion/compare@0.6.0
+  - @pdfbastion/forms@0.6.0
+  - @pdfbastion/optimize@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

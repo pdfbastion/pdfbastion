@@ -95,6 +95,9 @@ export interface SaveOptions extends RunOptions {
   readonly keepJavaScript?: boolean;
 }
 
+/** The options of `save()`, except `incremental`: the parts of a split are new files. @public */
+export type SaveAllOptions = Omit<SaveOptions, 'incremental'>;
+
 /** @public */
 export interface ToImagesOptions extends RunOptions {
   readonly pages?: PageSelection;
@@ -123,7 +126,7 @@ export interface ExtractImagesOptions extends RunOptions {
 /** A pipeline whose next step produces several PDFs (after `split`). @public */
 export interface SplitPipeline {
   /** Runs the pipeline and returns one file per part. */
-  saveAll(options?: RunOptions): Promise<OutputFile[]>;
+  saveAll(options?: SaveAllOptions): Promise<OutputFile[]>;
   toRecipe(options?: ToRecipeOptions): Recipe;
 }
 

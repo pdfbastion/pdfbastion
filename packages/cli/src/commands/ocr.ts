@@ -1,10 +1,9 @@
 import { parseArgs } from 'node:util';
 
-import { pdf } from '@pdfbastion/core';
-
 import { COMMON_OPTIONS, integer, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
 import { input, UsageError, writeOutput } from '../io.ts';
+import { ENCRYPTION_OPTIONS, open } from '../open.ts';
 
 /** @internal */
 export const ocr: Command = {
@@ -26,6 +25,7 @@ Options:
   -o, --output <file>     Output file, or - for stdout
       --linearize         Let the first page show before the rest is downloaded
       --password <pw>     Password of the input
+      --unlock            Save the result without the encryption of the input
   -f, --force             Replace the output file if it exists
   -q, --quiet             Print nothing on success
   -h, --help              Show this help`,
@@ -40,7 +40,7 @@ Options:
           'pages-with-text': { type: 'boolean' },
           dpi: { type: 'string' },
           linearize: { type: 'boolean' },
-          password: { type: 'string' },
+          ...ENCRYPTION_OPTIONS,
         },
         allowPositionals: true,
         strict: true,
@@ -60,10 +60,7 @@ Options:
     }
     const dpi = values.dpi === undefined ? {} : { dpi: integer('dpi', values.dpi) };
     const ctx = context(values.quiet === true);
-    const bytes = await pdf(
-      await input(ctx.io, file),
-      values.password === undefined ? {} : { password: values.password },
-    )
+    const bytes = await open(await input(ctx.io, file), values)
       .ocr({
         language: await input(ctx.io, language),
         ...dpi,

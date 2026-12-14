@@ -1,0 +1,130 @@
+---
+title: Add text, images and watermarks
+description: Write text, draw images and shapes, and stamp every page with a watermark, a header or a footer.
+---
+
+Positions are in points (1/72 inch), from the top-left corner of the page as displayed. An A4 page is
+595 × 842 points. Every method takes `pages`, any [page selection](../concepts/pages.mdx); the default
+is all pages.
+
+## Text
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const letter: Blob;
+
+const dated = await pdf(letter)
+  .addText({
+    text: 'Received on 14 December 2026\nRef. 2026-118',
+    pages: [1],
+    at: { x: 72, y: 60 },
+    size: 10,
+    color: '#b91c1c',
+  })
+  .save();
+```
+
+`at` is the top-left corner of the text. `maxWidth` wraps the lines between words, `align` centers them
+or aligns them to the right, and `rotate` turns the text clockwise, in degrees.
+
+The default font is Helvetica. The standard fonts cover Latin text only: for other scripts, or for your
+own font, pass a file with `font: { file }`. A character the font cannot write fails with
+`INVALID_ARGUMENT`.
+
+## Images
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const invoice: Blob;
+declare const logo: Blob; // JPEG, PNG or WebP
+
+const branded = await pdf(invoice)
+  .addImage({ image: logo, at: { x: 36, y: 36, width: 120 } })
+  .save();
+```
+
+Give `width` or `height` alone to keep the proportions of the image, or both to stretch it. The image
+is stored once in the file, even when it is drawn on every page.
+
+## Shapes
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const plan: Blob;
+
+const marked = await pdf(plan)
+  .addShape({
+    shape: { type: 'rectangle', x: 72, y: 100, width: 200, height: 60 },
+    pages: [1],
+    stroke: '#b91c1c',
+    strokeWidth: 2,
+  })
+  .addShape({ shape: { type: 'line', from: { x: 72, y: 180 }, to: { x: 272, y: 180 } } })
+  .save();
+```
+
+There are three shapes: `rectangle`, `ellipse` and `line`. `fill` colors the inside, and `opacity` goes
+from 0 to 1.
+
+<Callout type="warn" title="A filled shape hides, it does not remove">
+  The text under a black rectangle stays in the file, and anyone can copy it. To remove it, use
+  [`redact()`](./redact.mdx).
+</Callout>
+
+## Watermarks
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const draft: Blob;
+declare const logo: Blob;
+
+const withText = await pdf(draft).watermark({ text: 'DRAFT', color: '#b91c1c' }).save();
+
+const withLogo = await pdf(draft)
+  .watermark({ image: logo, width: 200, position: 'bottom-right', opacity: 0.5 })
+  .save();
+```
+
+A text watermark is centered, rises to the right and is mostly transparent, so the page stays
+readable. Change it with `size`, `rotate` (clockwise, -45 by default), `opacity` (0.3 by default) and
+`position`. `behind: true` draws it under the content of the page: a scan, which covers the whole page,
+then hides it.
+
+A watermark is ordinary page content: it can be removed with the right tool. It tells what a document
+is, it does not protect it.
+
+## Headers and footers
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const finished = await pdf(report)
+  .headerFooter({
+    pages: '2-last',
+    header: { left: '{title}', right: '{date}' },
+    footer: { center: '{page} / {total}' },
+    size: 9,
+  })
+  .save();
+```
+
+Each line has a `left`, a `center` and a `right` part. They may hold:
+
+| Placeholder | Becomes                                                                 |
+| ----------- | ----------------------------------------------------------------------- |
+| `{page}`    | the number of the page in the document                                  |
+| `{total}`   | the number of pages of the document                                     |
+| `{date}`    | today, as `2026-12-14`                                                  |
+| `{title}`   | the title in the [metadata](./metadata.mdx), or nothing without a title |
+
+Lines are 36 points from the edges; `margin` changes that. They are drawn over the page, which does not
+move to make room: to add some, see [Resize](./pages.mdx#resize).
+
+For page numbers alone, and for numbers that do not start at 1, use `pageNumbers` or `bates`: see
+[Number the pages](./merge.mdx#number-the-pages).

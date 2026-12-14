@@ -1,0 +1,91 @@
+---
+title: Metadata and attachments
+description: Read and change the title, author and other properties of a PDF, and the files attached to it.
+---
+
+## Metadata
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const { metadata } = await pdf(report).info();
+console.log(metadata.title, metadata.author, metadata.creationDate);
+
+const titled = await pdf(report).setMetadata({ title: 'Annual report 2026', author: null }).save();
+```
+
+`setMetadata` changes the fields you name and leaves the others: `title`, `author`, `subject`,
+`keywords`, `creator`, `producer`, `creationDate` and `modificationDate`. `null` removes one. A keyword may
+hold spaces, but not a comma, which separates two keywords. Saving sets
+the modification date to now, unless you set it.
+
+Some files keep a second copy of their metadata, in XMP. `setMetadata` does not change it, and gives an
+`XMP_METADATA_NOT_UPDATED` warning: some readers would still show the old title.
+
+### Remove all metadata
+
+To share a file without the name of its author or of the application that made it, use `sanitize`, which
+removes both copies. Set a new title after it if you want one:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const anonymous = await pdf(report).sanitize().setMetadata({ title: 'Annual report 2026' }).save();
+```
+
+`sanitize` also removes scripts, attachments and hidden layers, unless you turn those parts off:
+`sanitize({ attachments: false })`.
+
+## Attachments
+
+A PDF can carry other files, such as the spreadsheet behind a table or the XML of an electronic invoice.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+declare const figures: Blob;
+
+const complete = await pdf(report)
+  .addAttachment({
+    file: figures,
+    name: 'figures.csv',
+    mimeType: 'text/csv',
+    description: 'Data of table 2',
+  })
+  .save();
+```
+
+Adding a file with the name of one already there replaces it.
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const complete: Blob;
+
+await using doc = await openDocument(complete);
+for (const { name, size } of await doc.attachments()) console.log(name, size);
+
+const { bytes, mimeType } = await doc.attachment('figures.csv');
+```
+
+<Callout type="warn" title="An attachment comes from whoever made the PDF">
+  Its name, type and content can be anything. Do not open it or use its name as a path without
+  checking it.
+</Callout>
+
+`removeAttachments(['figures.csv'])` removes the files you name, and `removeAttachments()` all of them. A
+name that is not in the document fails with `INVALID_ARGUMENT`, so that a typing mistake does not leave a
+file in the document.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const complete: Blob;
+
+const light = await pdf(complete).removeAttachments().save();
+```

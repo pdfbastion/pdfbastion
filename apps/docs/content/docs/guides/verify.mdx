@@ -35,6 +35,8 @@ for (const report of reports) {
 
 `intact`, `coversWholeFile` and `trusted` give each answer on its own.
 
+For an encrypted file, give the password with it: `verifySignatures({ input: contract, password })`.
+
 ## Several signatures
 
 Each new signature is added after the previous ones, so the earlier ones no longer cover the whole

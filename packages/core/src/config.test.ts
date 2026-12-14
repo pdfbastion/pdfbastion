@@ -18,6 +18,26 @@ describe('configure', () => {
     expect(config.workers.max).toBeGreaterThanOrEqual(1);
   });
 
+  it('gives a default back for an explicit undefined, and only for it', () => {
+    configure({
+      limits: { timeoutMs: 1000, maxPages: 10 },
+      wasm: { baseUrl: '/wasm/', resolve: () => '/x.wasm' },
+      workers: { enabled: false, idleTimeoutMs: 5 },
+    });
+    configure({
+      limits: { timeoutMs: undefined },
+      wasm: { resolve: undefined },
+      workers: { enabled: undefined },
+    });
+    expect(getConfig()).toMatchObject({
+      limits: { timeoutMs: undefined, maxPages: 10 },
+      wasm: { baseUrl: '/wasm/', resolve: undefined },
+      workers: { enabled: true, idleTimeoutMs: 5 },
+    });
+    configure({ limits: { maxPages: undefined } });
+    expect(getConfig().limits.maxPages).toBe(5000);
+  });
+
   it('rejects unknown keys and invalid values without changing anything', () => {
     for (const bad of [{ limits: { maxPages: 0 } }, { nope: true }, { wasm: { resolve: 'x' } }]) {
       let error: unknown;
