@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PdfBastionPlugin } from '../api/plugin.ts';
 import { isPdfBastionError } from '../errors.ts';
 import { pdf } from '../pipeline.ts';
+import { corePlugin } from '../operations/core-plugin.ts';
 import { use } from './registry.ts';
 
 function plugin(name: string, version: string, op: 'compress' | 'merge'): PdfBastionPlugin {
@@ -42,6 +43,29 @@ describe('use', () => {
     expect(() => {
       use({ name: 'broken' } as never);
     }).toThrow();
+  });
+
+  it('refuses an official plugin of another version, and says what to install', () => {
+    const { version } = corePlugin;
+    // As a later version could be: not even the same shape.
+    for (const other of [
+      plugin('@pdfbastion/ocr', '0.0.1', 'compress'),
+      { name: '@pdfbastion/ocr', version: '99.0.0' },
+    ]) {
+      let error: unknown;
+      try {
+        use(other as PdfBastionPlugin);
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toMatchObject({
+        code: 'INVALID_ARGUMENT',
+        details: { plugin: '@pdfbastion/ocr', version: other.version, expected: version },
+      });
+      expect((error as Error).message).toBe(
+        `@pdfbastion/ocr is at version ${other.version}, and the other PDF Bastion packages at ${version}: they must all have the same version. Install @pdfbastion/ocr@${version}, or update the others to ${other.version}.`,
+      );
+    }
   });
 
   it('runs operations from registered plugins', async () => {
