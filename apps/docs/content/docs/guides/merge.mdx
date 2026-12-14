@@ -50,6 +50,9 @@ for (const part of parts) console.log(part.name, part.bytes.byteLength);
 Other ways to cut: `{ every: 10 }` pages, `{ maxBytes: 5_000_000 }` per file, or
 `{ byBookmarks: { level: 1 } }`. `fileName` accepts `{name}`, `{index}`, `{from}` and `{to}`.
 
+`saveAll()` takes the [options of `save()`](../concepts/pipeline.mdx), except `incremental`: for
+example `saveAll({ linearize: true })`.
+
 ## Organize
 
 ```ts

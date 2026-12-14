@@ -69,8 +69,9 @@ const configSchema = z.strictObject({
 let current: ResolvedConfig = DEFAULTS;
 
 /**
- * Merge `config` into the global configuration. Unknown keys or invalid values throw
- * `INVALID_ARGUMENT`; nothing is changed in that case.
+ * Merge `config` into the global configuration. A setting given as `undefined` goes back to its
+ * default: `configure({ limits: { timeoutMs: undefined } })` removes a timeout. Unknown keys or
+ * invalid values throw `INVALID_ARGUMENT`; nothing is changed in that case.
  *
  * @public
  */
@@ -84,9 +85,9 @@ export function configure(config: BastionConfig): void {
   }
   const c = parsed.data;
   current = {
-    workers: { ...current.workers, ...stripUndefined(c.workers) },
-    wasm: { ...current.wasm, ...stripUndefined(c.wasm) },
-    limits: { ...current.limits, ...stripUndefined(c.limits) },
+    workers: merged(current.workers, DEFAULTS.workers, c.workers),
+    wasm: merged(current.wasm, DEFAULTS.wasm, c.wasm),
+    limits: merged(current.limits, DEFAULTS.limits, c.limits),
   };
 }
 
@@ -100,11 +101,15 @@ export function resetConfig(): void {
   current = DEFAULTS;
 }
 
-function stripUndefined<T extends object>(
-  value: T | undefined,
-): { [K in keyof T]?: Exclude<T[K], undefined> } {
-  if (!value) return {};
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as {
-    [K in keyof T]?: Exclude<T[K], undefined>;
-  };
+/** The settings given replace the current ones; `undefined` gives the default back. */
+function merged<T extends object>(
+  now: T,
+  defaults: T,
+  given: { readonly [K in keyof T]?: T[K] | undefined } | undefined,
+): T {
+  const out = { ...now };
+  for (const key of Object.keys(given ?? {}) as (keyof T)[]) {
+    out[key] = given?.[key] ?? defaults[key];
+  }
+  return out;
 }

@@ -57,6 +57,7 @@ export type {
   Progress,
   RunOptions,
   SaveOptions,
+  SaveAllOptions,
   SplitPipeline,
   ToImagesOptions,
   ToTextOptions,

@@ -20,6 +20,14 @@ configure({ limits: { maxInputBytes: 50 * 1024 * 1024, timeoutMs: 60_000 } });
 
 Going over a limit, the timeout included, fails with `LIMIT_EXCEEDED`.
 
+Each call changes only the settings it names. Give `undefined` to get a default back:
+
+```ts
+import { configure } from 'pdfbastion';
+
+configure({ limits: { timeoutMs: undefined } }); // no timeout any more
+```
+
 ## What the library does not do
 
 - **No network.** It never fetches a URL, sends telemetry or loads code from elsewhere. WebAssembly

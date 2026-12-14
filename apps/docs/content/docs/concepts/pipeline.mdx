@@ -62,6 +62,8 @@ keeps existing digital signatures valid. `save({ deterministic: true })` gives b
 output for identical input. Document JavaScript is removed on save, with a `JAVASCRIPT_REMOVED`
 warning, unless you pass `keepJavaScript: true`.
 
+`saveAll()` takes the same options for the files of a split, except `incremental`.
+
 ### Fast web view
 
 ```ts
@@ -82,7 +84,7 @@ pages, 10 % for a long text, and up to 45 % for files of a few kilobytes. `linea
 ## Encrypted files
 
 Open them with their password: `pdf(file, { password })`. Reading (`info()`, `toText()`,
-`toImages()`) works as is. To write the file, say what happens to the encryption: `unlock()`
+`toImages()`, `extractImages()`) works as is, also after other steps. To write the file, say what happens to the encryption: `unlock()`
 removes it, `protect()` sets a new one. Otherwise the run fails with `ENCRYPTION_CHOICE_REQUIRED`, so an
 encrypted file is never saved unprotected by accident.
 

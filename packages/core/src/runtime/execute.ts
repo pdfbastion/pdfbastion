@@ -532,6 +532,10 @@ export async function execute(
     return doc;
   };
 
+  // Reading an encrypted file (info, images, text) is fine, also after steps: no PDF is given back.
+  // Writing one needs an explicit choice.
+  const writes = output.kind === 'pdf' || output.kind === 'pdfs';
+
   let current: string | undefined;
   try {
     progress('load', 0);
@@ -559,14 +563,7 @@ export async function execute(
       opened.push({ engine, doc });
     } else {
       doc = await open(engine, mainBytes, inputPassword(main, secrets), incremental);
-      // Reading an encrypted file (info, images) is fine; writing one needs an explicit choice.
-      const readOnly =
-        steps.length === 0 &&
-        (output.kind === 'info' ||
-          output.kind === 'images' ||
-          output.kind === 'text' ||
-          output.kind === 'imageFiles');
-      if (engine.wasEncrypted(doc) && !readOnly) {
+      if (writes && engine.wasEncrypted(doc)) {
         if (!steps.some((s) => s.op === 'unlock' || s.op === 'protect')) {
           throw new PdfBastionError(
             'ENCRYPTION_CHOICE_REQUIRED',
@@ -611,7 +608,7 @@ export async function execute(
         const added = await open(activeEngine, await readBytes(input.id), password, false);
         // As for the main input: what opens without a password may restrict changes, and only
         // its owner password lifts that. Its pages would lose the restrictions.
-        if (activeEngine.wasEncrypted(added) && !password) {
+        if (writes && activeEngine.wasEncrypted(added) && !password) {
           throw new PdfBastionError(
             'PASSWORD_REQUIRED',
             `The added file "${names.get(ref.$input) ?? ref.$input}" is protected by an owner password: pass it with the file.`,
