@@ -2,8 +2,16 @@
  * Global configuration (spec §5.5). The library reads no environment variables.
  */
 
-/** WASM file names shipped in the packages' `dist/wasm/`. @public */
-export type WasmAsset = 'pdfium.wasm' | 'qpdf.wasm' | (string & {});
+/** WASM file names shipped in core's `dist/wasm/`. A later version may add some. @public */
+export type WasmAsset =
+  | 'pdfium.wasm'
+  | 'squoosh_png_bg.wasm'
+  | 'mozjpeg_dec.wasm'
+  | 'mozjpeg_enc.wasm'
+  | 'webp_dec.wasm'
+  | 'webp_enc.wasm'
+  | 'webp_enc_simd.wasm'
+  | (string & {});
 
 /** @public */
 export interface BastionConfig {

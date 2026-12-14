@@ -46,3 +46,14 @@ const clean = await pdf(file).sanitize().save();
 
 Calling an operation whose plugin is not registered fails with `UNSUPPORTED_OPERATION`, and the
 message names the package to install.
+
+Install all the packages at the **same version**. Otherwise `use()` fails with `INVALID_ARGUMENT`,
+and the message says which version to install.
+
+## Writing a plugin
+
+`use()` and the official plugins are stable. The types to write your own plugin
+(`PdfBastionPlugin`, `OperationDefinition`, `EngineAdapter`…) are not, and are marked `@beta`: a
+plugin works with the document objects of pdf-lib and PDFium, which we do not control. They may
+change in any minor version, after 1.0 too. If you publish a plugin, ask for an exact version of
+`@pdfbastion/core`.

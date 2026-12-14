@@ -377,7 +377,10 @@ All error and warning codes, also in `ERROR_CODES` and `WARNING_CODES`, are expl
 ## Plugins
 
 `use(plugin)` registers a plugin. The plugin authoring types (`PdfBastionPlugin`,
-`OperationDefinition`, `EngineAdapter`…) are `@beta` and may change before 1.0. An operation can
+`OperationDefinition`, `EngineAdapter`…) are `@beta`: they may change in any minor version, after
+1.0 too, because they hand over the document objects of pdf-lib and PDFium. `use()` itself and the
+official plugins are stable. All official packages must have the same version: `use()` refuses a
+plugin of another one, and says what to install. An operation can
 run in two phases on two engines (`finish: { engine, load }`), as `redact` does.
 
 ## Documentation

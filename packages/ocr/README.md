@@ -11,7 +11,7 @@ locally: no file leaves the device.
 npm install pdfbastion @pdfbastion/ocr
 ```
 
-Install both in the same version: they share the PDF engines. The `pdfbastion` package does not include this plugin, because the recognition engine is large
+Install both in the same version: they share the PDF engines, and `use()` refuses another one. The `pdfbastion` package does not include this plugin, because the recognition engine is large
 (about 730 kB compressed). Register it yourself:
 
 ```ts

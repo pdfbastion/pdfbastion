@@ -3,14 +3,16 @@
  * implementations (and the engines they need). `@pdfbastion/core` registers its own operations;
  * the all-in-one `pdfbastion` package registers every official plugin.
  *
- * The authoring contract below is `@beta`: it may change before 1.0 without a major release.
+ * `use()` and the official plugins are stable. The authoring contract below is `@beta` and stays
+ * outside the semver promise: it hands over the document objects of pdf-lib and PDFium, which
+ * change on their own schedule, so it may change in any minor version, after 1.0 too.
  */
 import type { WarningCode } from '../warnings.ts';
 import type { OpName } from './operations.ts';
 import type { InputRef } from './recipe.ts';
 
 /** Engines an operation can run on (spec §6, ADR 0002). @public */
-export type EngineId = 'pdfium' | 'pdf-lib' | 'qpdf' | 'image' | 'js';
+export type EngineId = 'pdfium' | 'pdf-lib';
 
 /** @beta */
 export interface EngineOpenOptions {
