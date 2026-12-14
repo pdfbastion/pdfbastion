@@ -1,5 +1,41 @@
 # @pdfbastion/secure
 
+## 0.5.0
+
+### Minor Changes
+
+- b95fa53: **Breaking:** Node.js 22 or later is required. Node.js 20 has had no security updates since April 2026. The tests now run on Node.js 22 as well as on the current version.
+- 42cc827: **Breaking:** one name for each thing in the API.
+  
+  - Areas of a page are `area` and `areas` everywhere: `redact({ areas: [{ page, area }] })` (was `rect`), form fields and annotations that are read (was `rect`), text runs (was `box`), search and personal data hits (was `boxes`), and `compare()` results (was `regions`, also in `pdfbastion compare --json`).
+  - `extract(pages)` is now `extractPages(pages)`.
+  - `addAnnotation(a, b)` and `addFormField(a, b)` are now `addAnnotations([a, b])` and `addFormFields([a, b])`.
+  - `pageNumbers({ startAt })` is now `start`, `sanitize({ embeddedFiles })` is now `attachments`, and `signVisual({ page })` is now `pages`, which takes any page selection.
+  - An open document is read with `doc.formFields()`, `doc.formValues()`, `doc.annotations({ pages })`, `doc.attachments()` and `doc.attachment(name)`. All its methods accept `signal`. `onProgress` and `onWarning`, which they never called, are no longer accepted.
+  - The error `FIELD_EXISTS` is now `FORM_FIELD_EXISTS`, and the type `PiiDetector` is now `PersonalDataType`.
+- 2b750be: **Breaking:** stricter options and clearer errors.
+  
+  - Unknown options are refused with `INVALID_ARGUMENT` everywhere, as operations already did: `save()`, `saveAll()`, `toImages()`, `toText()`, `extractImages()`, `info()`, `pdf()`, `openDocument()` and its methods, `runRecipe()`, `compare()`, `verifySignatures()` and `exportXfdf()`. `save({ incremantal: true })` used to ignore the mistake.
+  - Saving an encrypted file without `unlock()` or `protect()` fails with `ENCRYPTION_CHOICE_REQUIRED` instead of `INVALID_ARGUMENT`.
+  - A wrong option of `toImages()` and the other methods, and `protect()`, `redact()` or `sanitize()` where they cannot apply, fail with `INVALID_ARGUMENT` instead of `INVALID_RECIPE`, which is now only for recipes that cannot be read.
+  - `redact()` with an area on a page that does not exist fails with `PAGE_OUT_OF_RANGE`, like every other operation, instead of `INVALID_ARGUMENT`.
+  - Messages name the option and say what it must be: `"degrees" must be 90, 180, 270, -90, -180 or -270`, `unknown option "page"`, where they used to say `Invalid input`.
+
+### Patch Changes
+
+- Updated dependencies [f4481dc]
+- Updated dependencies [45c762a]
+- Updated dependencies [d0d0ed9]
+- Updated dependencies [29ae062]
+- Updated dependencies [b95fa53]
+- Updated dependencies [42cc827]
+- Updated dependencies [b411d0c]
+- Updated dependencies [36e263a]
+- Updated dependencies [3928a14]
+- Updated dependencies [2b750be]
+- Updated dependencies [bf49716]
+  - @pdfbastion/core@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes
