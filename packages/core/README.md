@@ -45,7 +45,7 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 
 ### Saving
 
-- JavaScript is removed unless `save({ keepJavaScript: true })`.
+- JavaScript is removed, with a `JAVASCRIPT_REMOVED` warning, unless `save({ keepJavaScript: true })`.
 - `save({ deterministic: true })` gives byte-identical output for identical input and steps.
 - `save({ linearize: true })` orders the file so that a reader can show the first page before the
   rest is downloaded ("fast web view"). Not possible with `incremental`.
@@ -370,6 +370,9 @@ Only these locations are read; a file that cannot be loaded fails with `ENGINE_L
 Every failure is a `PdfBastionError` with a stable `code` (`INVALID_ARGUMENT`,
 `PASSWORD_REQUIRED`, `WRONG_PASSWORD`, `PAGE_OUT_OF_RANGE`, `LIMIT_EXCEEDED`, `ABORTED`…). Use
 `isPdfBastionError(error, code)` to test it.
+
+All error and warning codes, also in `ERROR_CODES` and `WARNING_CODES`, are explained in
+[Errors and warnings](https://docs.pdfbastion.com/docs/concepts/errors).
 
 ## Plugins
 

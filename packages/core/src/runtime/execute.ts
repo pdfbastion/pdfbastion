@@ -41,6 +41,7 @@ import {
   SOURCE_OPS,
 } from './registry.ts';
 import type { ImagesOptions } from './render.ts';
+import { JAVASCRIPT_REMOVED_MESSAGE, type WarningCode } from '../warnings.ts';
 
 /** Adapters may also describe a document; used for the `info` output. @internal */
 export interface InfoCapableAdapter<D> extends EngineAdapter<D> {
@@ -487,7 +488,7 @@ export async function execute(
     if (op !== undefined) event.op = op as OpName;
     options.onProgress(event);
   };
-  const warn = (code: string, message: string, page?: number): void => {
+  const warn = (code: WarningCode, message: string, page?: number): void => {
     options.onWarning?.(page === undefined ? { code, message } : { code, message, page });
   };
 
@@ -664,13 +665,23 @@ export async function execute(
     check();
     progress('save', steps.length + 1);
 
+    // Once, even when `split` saves several files.
+    let scriptsRemoved = false;
+    const onJavaScriptRemoved = (): void => {
+      if (scriptsRemoved) return;
+      scriptsRemoved = true;
+      warn('JAVASCRIPT_REMOVED', JAVASCRIPT_REMOVED_MESSAGE);
+    };
+
     let result: RecipeResult;
     if (output.kind === 'pdfs') {
       const files: OutputFile[] = [];
       for (const part of outputs ?? []) {
         check();
         const bytes = exact(
-          await guard(engine.save(part.doc, { ...saveOptions, incremental: false })),
+          await guard(
+            engine.save(part.doc, { ...saveOptions, incremental: false, onJavaScriptRemoved }),
+          ),
         );
         files.push({ name: `${part.name}.pdf`, bytes, mimeType: 'application/pdf' });
       }
@@ -715,7 +726,10 @@ export async function execute(
       };
     } else {
       if (saveOptions.linearize && engine.id !== 'pdf-lib') await switchEngine('pdf-lib');
-      result = { kind: 'pdf', bytes: exact(await guard(engine.save(doc, saveOptions))) };
+      result = {
+        kind: 'pdf',
+        bytes: exact(await guard(engine.save(doc, { ...saveOptions, onJavaScriptRemoved }))),
+      };
     }
     progress('save', units);
     return result;

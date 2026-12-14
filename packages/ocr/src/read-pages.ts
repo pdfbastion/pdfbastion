@@ -2,7 +2,7 @@
  * Reads pages in workers, several at once, or one after the other on this thread when workers are
  * disabled or cannot start.
  */
-import { PdfBastionError } from '@pdfbastion/core';
+import { PdfBastionError, type WarningCode } from '@pdfbastion/core';
 import {
   deserializeError,
   detectSpawner,
@@ -29,7 +29,7 @@ export interface ReadRequest {
   readonly signal: AbortSignal;
   /** Called after each page. */
   readonly onPage: () => void;
-  readonly warn: (code: string, message: string) => void;
+  readonly warn: (code: WarningCode, message: string) => void;
 }
 
 type Reader = WorkerHandle<ToReader, FromReader>;
