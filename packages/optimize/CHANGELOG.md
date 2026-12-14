@@ -1,5 +1,19 @@
 # @pdfbastion/optimize
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [2ab1edc]
+- Updated dependencies [abe242b]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [579c9c0]
+- Updated dependencies [a1a6fa1]
+- Updated dependencies [a1a6fa1]
+  - @pdfbastion/core@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
