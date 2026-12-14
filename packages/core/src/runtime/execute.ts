@@ -725,7 +725,9 @@ export async function execute(
         files: await guard(extractImages(engine, doc, imageFilesOptions ?? {}, check, warn)),
       };
     } else {
-      if (saveOptions.linearize && engine.id !== 'pdf-lib') await switchEngine('pdf-lib');
+      // Only pdf-lib finds and removes JavaScript, and orders the file for the web.
+      const needsPdfLib = saveOptions.linearize || !saveOptions.keepJavaScript;
+      if (needsPdfLib && engine.id !== 'pdf-lib') await switchEngine('pdf-lib');
       result = {
         kind: 'pdf',
         bytes: exact(await guard(engine.save(doc, { ...saveOptions, onJavaScriptRemoved }))),

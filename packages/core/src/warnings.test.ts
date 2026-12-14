@@ -25,6 +25,14 @@ describe('JAVASCRIPT_REMOVED', () => {
     expect(found[0]?.message).toContain('keepJavaScript');
   });
 
+  it('is removed when the last step runs on PDFium too', async () => {
+    const input = await scripted();
+    const repaired = await pdf(input).repair().save();
+    expect((await pdf(repaired).info()).hasJavaScript).toBe(false);
+    const kept = await pdf(input).repair().save({ keepJavaScript: true });
+    expect((await pdf(kept).info()).hasJavaScript).toBe(true);
+  });
+
   it('is given once for a split', async () => {
     const input = await scripted();
     const found = await warnings((onWarning) =>
