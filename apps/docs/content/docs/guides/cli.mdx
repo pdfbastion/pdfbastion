@@ -1,6 +1,6 @@
 ---
 title: Command line
-description: The pdfbastion command for merging, splitting, rotating, redacting, reading scans, inspecting and running recipes.
+description: The pdfbastion command for merging, splitting, compressing, protecting, redacting, converting and inspecting PDFs, and for running recipes.
 ---
 
 ```bash
@@ -24,12 +24,33 @@ pdfbastion split big.pdf --ranges 1-3 --ranges 4-last --name 'part-{from}-{to}' 
 # Rotate some pages.
 pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 
+# Make a file smaller: --level light, balanced or strong.
+pdfbastion compress big.pdf --level strong -o small.pdf
+
+# Encrypt with a password, or ask readers to refuse copying and printing.
+pdfbastion protect payslip.pdf --user-password secret -o locked.pdf
+pdfbastion protect catalog.pdf --owner-password secret --deny copy,print -o restricted.pdf
+
+# Remove the password.
+pdfbastion unlock locked.pdf --password secret -o open.pdf
+
+# Rebuild a damaged file, or one cut by an interrupted download.
+pdfbastion repair broken.pdf -o repaired.pdf
+
 # Redact text, patterns, personal data and areas (page:x,y,width,height in points).
 pdfbastion redact contract.pdf --detect email,iban,phone --text 'Jane Doe' \
   --area 1:72,90,200,40 --overlay '[REDACTED]' -o clean.pdf
 
 # Make a scan searchable, with a Tesseract language file (nothing is downloaded).
 pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
+
+# Get the text, with positions and font sizes as JSON.
+pdfbastion text report.pdf --pages 1-3 -o report.txt
+pdfbastion text report.pdf --json
+
+# Draw the pages as images, or take out the images inside the PDF.
+pdfbastion images slides.pdf --format jpeg --dpi 200 -o slides/
+pdfbastion images slides.pdf --extract -o pictures/
 
 # Inspect: pages, metadata, encryption, forms.
 pdfbastion info report.pdf --json
@@ -56,8 +77,16 @@ pdfbastion rotate locked.pdf --degrees 90 --password secret --unlock -o open.pdf
 For `merge`, both options are about the first file. Give the passwords of the others in a
 recipe, [as shown below](#recipes).
 
-`merge`, `rotate`, `redact`, `ocr` and `xfdf import` take `--linearize`,
-for a [fast web view](../concepts/pipeline.mdx#fast-web-view).
+The commands that write one PDF take `--linearize`, for a [fast web view](../concepts/pipeline.mdx#fast-web-view).
+
+To change the password of a file, give `protect` both the current one and the new one:
+
+```bash
+pdfbastion protect locked.pdf --password secret --user-password 'another one' -o changed.pdf
+```
+
+See [what each restriction means](./protect.mdx#limit-what-people-can-do), and what `repair`
+[cannot get back](./repair.mdx).
 
 For `ocr`, see [where to get language files](./ocr.mdx#language-files).
 

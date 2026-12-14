@@ -10,13 +10,19 @@ import { securePlugin } from '@pdfbastion/secure';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { compare } from './commands/compare.ts';
+import { compress } from './commands/compress.ts';
+import { images } from './commands/images.ts';
 import { info } from './commands/info.ts';
 import { merge } from './commands/merge.ts';
 import { ocr } from './commands/ocr.ts';
+import { protect } from './commands/protect.ts';
 import { redact } from './commands/redact.ts';
+import { repair } from './commands/repair.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
 import { split } from './commands/split.ts';
+import { text } from './commands/text.ts';
+import { unlock } from './commands/unlock.ts';
 import { verify } from './commands/verify.ts';
 import { xfdf } from './commands/xfdf.ts';
 import type { Command, CommandContext } from './context.ts';
@@ -26,8 +32,14 @@ const COMMANDS: readonly Command[] = [
   merge,
   split,
   rotate,
+  compress,
+  protect,
+  unlock,
   redact,
+  repair,
   ocr,
+  text,
+  images,
   info,
   verify,
   compare,
@@ -50,8 +62,12 @@ Examples:
   pdfbastion merge a.pdf b.pdf -o merged.pdf
   pdfbastion split big.pdf --every 10 -o parts/
   pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
+  pdfbastion compress big.pdf -o small.pdf
+  pdfbastion protect payslip.pdf --user-password secret -o locked.pdf
   pdfbastion redact scan.pdf --detect email,iban,phone --overlay '[REDACTED]' -o clean.pdf
   pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
+  pdfbastion text report.pdf --pages 1-3 -o report.txt
+  pdfbastion images slides.pdf --format jpeg -o slides/
   pdfbastion info report.pdf --json
   pdfbastion verify contract.pdf --trust company-root.pem
   pdfbastion compare v1.pdf v2.pdf -o differences/
