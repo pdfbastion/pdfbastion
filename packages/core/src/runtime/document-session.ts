@@ -106,6 +106,19 @@ function renderOptions(value: unknown): Omit<ImagesOptions, 'pages'> {
   return result.data;
 }
 
+/** PDFium may open a file whose list of pages pdf-lib cannot read: say so when a read fails on it. */
+async function readable<T>(doc: PdfLibDocument, read: () => T | Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof PdfBastionError)) {
+      const { countPages } = await import('../engines/pdf-lib/adapter.ts');
+      countPages(doc.pdf);
+    }
+    throw error;
+  }
+}
+
 /** @internal */
 export class DocumentSession {
   readonly #bytes: Uint8Array;
@@ -253,7 +266,7 @@ export class DocumentSession {
           import('../engines/pdf-lib/adapter.ts'),
           this.#lib(),
         ]);
-        return pdfLibAdapter.info(doc, this.#bytes);
+        return readable(doc, () => pdfLibAdapter.info(doc, this.#bytes));
       }
       case 'annotationData': {
         const [{ annotationData }, doc] = await Promise.all([
@@ -261,13 +274,11 @@ export class DocumentSession {
           this.#lib(),
         ]);
         const indexes = new Set(resolvePages(request.pages ?? 'all', this.pageCount));
-        return annotationData(
-          doc.pdf,
-          [...indexes].sort((a, b) => a - b),
-        );
+        const sorted = [...indexes].sort((a, b) => a - b);
+        return readable(doc, () => annotationData(doc.pdf, sorted));
       }
       default:
-        return this.#read(request, await this.#lib());
+        return this.#lib().then((doc) => readable(doc, () => this.#read(request, doc)));
     }
   }
 

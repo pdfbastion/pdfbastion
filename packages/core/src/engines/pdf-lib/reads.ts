@@ -299,6 +299,15 @@ export interface StoredSignature {
   readonly date: Date | undefined;
 }
 
+/** The page is a detail of the report: a damaged list of pages does not stop the verification. */
+function signaturePage(pdf: PDFDocument, widget: PDFDict): number | undefined {
+  try {
+    return pageIndexOf(pdf, widget);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The signed signature fields of a document. @internal */
 export function storedSignatures(pdf: PDFDocument): StoredSignature[] {
   const { context } = pdf;
@@ -319,7 +328,7 @@ export function storedSignatures(pdf: PDFDocument): StoredSignature[] {
     if (!value) return;
     const range = arrayOf(context, value.get(name('ByteRange')));
     const widget = dictOf(context, arrayOf(context, node.get(name('Kids')))?.get(0)) ?? node;
-    const index = pageIndexOf(pdf, widget);
+    const index = signaturePage(pdf, widget);
     const date = resolve(context, value.get(name('M')));
     let signedAt: Date | undefined;
     try {

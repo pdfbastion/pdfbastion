@@ -48,7 +48,7 @@
       "packages/core/dist/reads-*.js",
       "packages/core/dist/annotations-*.js"
     ],
-    "limit": "17 kB",
+    "limit": "17.5 kB",
     "gzip": true
   },
   {
