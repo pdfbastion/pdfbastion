@@ -121,12 +121,28 @@ async function save(doc: PdfLibDocument, options: EngineSaveOptions): Promise<Ui
   });
 }
 
+/**
+ * The number of pages. pdf-lib reads the list of pages on first need, and fails with errors of its
+ * own when it is damaged: a caller gets `CORRUPT_FILE` instead. @internal
+ */
+export function countPages(pdf: PDFDocument): number {
+  try {
+    return pdf.getPageCount();
+  } catch (cause) {
+    throw new PdfBastionError(
+      'CORRUPT_FILE',
+      'The list of the pages of the file is damaged: repair() may rebuild it.',
+      { cause },
+    );
+  }
+}
+
 /** @internal */
 export const pdfLibAdapter: InfoCapableAdapter<PdfLibDocument> = {
   id: 'pdf-lib',
   open,
   save,
-  pageCount: (doc) => doc.pdf.getPageCount(),
+  pageCount: (doc) => countPages(doc.pdf),
   wasEncrypted: (doc) => doc.encryption !== null,
   close: () => {
     // pdf-lib documents are plain JavaScript objects: nothing to free.

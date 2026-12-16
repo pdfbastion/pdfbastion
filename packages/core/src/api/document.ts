@@ -22,6 +22,14 @@ export interface PersonalDataHit extends SearchHit {
   readonly detector: PersonalDataType;
 }
 
+/** One place where a form field is shown. @public */
+export interface FormFieldWidget {
+  readonly page: PageNumber;
+  readonly area: Rect;
+  /** For radio buttons: the option this button selects, one of the field's `options`. */
+  readonly option?: string;
+}
+
 /** @public */
 export interface FormField {
   readonly name: string;
@@ -31,8 +39,16 @@ export interface FormField {
   readonly options?: readonly string[];
   readonly required: boolean;
   readonly readOnly: boolean;
+  /** Page of the first widget. */
   readonly page?: PageNumber;
+  /** Area of the first widget: for radio buttons, that of one button only. See `widgets`. */
   readonly area?: Rect;
+  /** Every place the field is shown: one for each radio button, or for each copy of the field. */
+  readonly widgets?: readonly FormFieldWidget[];
+  /** For text fields: whether the text can have several lines. */
+  readonly multiline?: boolean;
+  /** For text fields: the most characters they take, when there is a limit. */
+  readonly maxLength?: number;
 }
 
 /** @public */

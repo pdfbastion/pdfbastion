@@ -19,6 +19,7 @@ export type {
   AttachmentInfo,
   Bookmark,
   FormField,
+  FormFieldWidget,
   Layer,
   OpenDocumentFunction,
   PdfDocument,
