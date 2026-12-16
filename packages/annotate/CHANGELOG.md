@@ -1,5 +1,13 @@
 # @pdfbastion/annotate
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [1091215]
+- Updated dependencies [b34bb3e]
+  - @pdfbastion/core@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes

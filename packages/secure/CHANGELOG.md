@@ -1,5 +1,18 @@
 # @pdfbastion/secure
 
+## 0.8.0
+
+### Patch Changes
+
+- 1091215: Files whose list of pages is damaged, but that still open:
+  
+  - `verifySignatures()` checks their signatures instead of failing with `INTERNAL`. The report has no `page` then.
+  - The other functions fail with `CORRUPT_FILE` instead of `INTERNAL`, and the message names `repair()`.
+  - `repair()` rebuilds the list, with the `REPAIR_INCOMPLETE` warning.
+- Updated dependencies [1091215]
+- Updated dependencies [b34bb3e]
+  - @pdfbastion/core@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes
