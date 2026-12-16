@@ -1,5 +1,5 @@
 /**
- * True redaction of page content with PDFium (spec §4.7, step 13). Inside each box:
+ * True redaction of page content with PDFium. Inside each box:
  *
  * - text glyphs are removed from the content streams, form XObjects included
  *   (`EPDFText_RedactInRect`, see docs/engines.md);

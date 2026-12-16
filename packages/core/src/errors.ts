@@ -1,5 +1,5 @@
 /**
- * Typed errors (spec §5.6). Messages are English and meant for developers; applications
+ * Typed errors. Messages are English and meant for developers; applications
  * translate by `code`.
  */
 

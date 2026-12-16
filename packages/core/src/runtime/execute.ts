@@ -616,7 +616,7 @@ export async function execute(
           );
         }
         // A file that opens without a password may still restrict changes with an owner
-        // password: removing or replacing its encryption needs one of its passwords (spec §11).
+        // password: removing or replacing its encryption needs one of its passwords.
         if (!inputPassword(main, secrets)) {
           throw new PdfBastionError(
             'PASSWORD_REQUIRED',

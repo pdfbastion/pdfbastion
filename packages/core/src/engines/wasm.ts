@@ -1,5 +1,5 @@
 /**
- * Locates the WASM files of the engines and codecs (spec §5.5, §7.1).
+ * Locates the WASM files of the engines and codecs.
  *
  * 1. `configure({ wasm: { resolve } })`: the application returns a URL or the bytes.
  * 2. Node: the file installed with the engine's package (`baseUrl` is ignored).

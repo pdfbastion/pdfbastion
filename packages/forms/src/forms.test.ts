@@ -10,6 +10,8 @@ import {
   pdf,
   type PdfBastionError,
   type PdfBastionWarning,
+  type Recipe,
+  runRecipe,
   use,
 } from '@pdfbastion/core';
 import { corpusUrl, loadPdf, pageContent, samplePdf, shownText } from '@pdfbastion/test-utils';
@@ -385,6 +387,42 @@ describe('fillForm', () => {
     expect(form.getOptionList('languages').getSelected()).toEqual([]);
   });
 
+  it('clears a field of any type with null', async () => {
+    const blank = await formFields();
+    const filled = await pdf(blank)
+      .fillForm({
+        name: 'Ann',
+        code: '12345',
+        notes: 'Text',
+        agree: true,
+        size: 'M',
+        country: 'DE',
+        languages: ['fr'],
+      })
+      .save();
+    const names = ['name', 'code', 'notes', 'agree', 'size', 'country', 'languages'];
+    const cleared = pdf(filled).fillForm(Object.fromEntries(names.map((name) => [name, null])));
+    await using before = await openDocument(blank);
+    await using after = await openDocument(await cleared.save());
+    expect(await after.formFields()).toEqual(await before.formFields());
+    // The recipe keeps null.
+    const result = await runRecipe(JSON.parse(JSON.stringify(cleared.toRecipe())) as Recipe, {
+      inputs: { 'input-1': filled },
+    });
+    if (result.kind !== 'pdf') throw new Error(result.kind);
+    await using replayed = await openDocument(result.bytes);
+    expect(await replayed.formValues()).toEqual(await before.formValues());
+  });
+
+  it('refuses to clear a signature field', async () => {
+    const form = pdf(await samplePdf({ pages: 1 })).addFormFields([
+      { type: 'signature', name: 's', page: 1, area: { x: 60, y: 60, width: 200, height: 40 } },
+    ]);
+    const error = await rejection(form.fillForm({ s: null }).save());
+    expect(error.code).toBe('INVALID_ARGUMENT');
+    expect(error.message).toContain('cannot be filled');
+  });
+
   it('names an unknown field and lists the existing ones', async () => {
     const error = await rejection(
       pdf(await formFields())
@@ -558,6 +596,30 @@ describe('signVisual', () => {
 });
 
 describe('openDocument form', () => {
+  it('gives values whose shape depends on the type of the field only', async () => {
+    const at = (y: number) => ({ page: 1, area: { x: 60, y, width: 200, height: 40 } });
+    const options = ['A', 'B'];
+    const blank = await pdf(await samplePdf({ pages: 1 }))
+      .addFormFields([
+        { type: 'dropdown', name: 'dropdown', ...at(60), options },
+        { type: 'listbox', name: 'one', ...at(120), options },
+        { type: 'listbox', name: 'several', ...at(180), options, multiple: true },
+        { type: 'radio', name: 'radio', options: [{ value: 'A', ...at(240) }] },
+      ])
+      .save();
+    const read = async (bytes: Uint8Array) => {
+      await using doc = await openDocument(bytes);
+      const fields = await doc.formFields();
+      return [fields.map((field) => field.value), await doc.formValues()];
+    };
+    expect(await read(blank)).toEqual([[null, [], [], null], { one: [], several: [] }]);
+    const values = { dropdown: 'B', one: 'B', several: 'B', radio: 'A' };
+    expect(await read(await pdf(blank).fillForm(values).save())).toEqual([
+      ['B', ['B'], ['B'], 'A'],
+      { dropdown: 'B', one: ['B'], several: ['B'], radio: 'A' },
+    ]);
+  });
+
   it('gives values that fillForm takes back', async () => {
     const filled = await pdf(await formFields())
       .fillForm({

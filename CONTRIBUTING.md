@@ -60,8 +60,10 @@ Every pull request that changes a published package (`packages/*`, except `test-
 changeset: run `pnpm changeset`, pick the packages and the kind of change, and write one sentence
 for the changelog. CI fails without it. Changes to the docs site, tests or tooling need none.
 
-All published packages share one version. Before 1.0, a breaking change is a `minor` bump and
-anything else a `patch`.
+All published packages share one version, and follow
+[semantic versioning](https://docs.pdfbastion.com/docs/concepts/versions): a breaking change is a
+`major` bump, a new feature a `minor` and a fix a `patch`. A breaking change is rare, and is agreed in
+an issue first. When something can be deprecated instead, deprecate it.
 
 ## Before you open a pull request
 

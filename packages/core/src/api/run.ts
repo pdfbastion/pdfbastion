@@ -1,5 +1,5 @@
 /**
- * Running a recipe (spec §5.4).
+ * Running a recipe.
  */
 import type { BinaryInput } from './inputs.ts';
 import type { RunOptions } from './pipeline.ts';

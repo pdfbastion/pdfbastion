@@ -1,5 +1,5 @@
 /**
- * `sanitize` through the public pipeline (spec §9): no JavaScript, embedded files, XMP author or
+ * `sanitize` through the public pipeline: no JavaScript, embedded files, XMP author or
  * hidden-layer content left anywhere in the file, and the visible content kept.
  */
 import {

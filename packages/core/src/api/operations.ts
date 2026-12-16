@@ -148,7 +148,7 @@ export interface FromImagesOptions {
 
 // ─── content (core) ──────────────────────────────────────────────────────────────────────────
 
-/** The 14 standard PDF fonts: no embedding, Latin-1 (WinAnsi) characters only. @public */
+/** The 14 standard PDF fonts: no embedding, Windows-1252 characters only. @public */
 export type StandardFont =
   | 'Helvetica'
   | 'Helvetica-Bold'
@@ -179,7 +179,7 @@ export interface TextStyle {
 
 /**
  * Text drawn on pages. Characters the font cannot write fail with `INVALID_ARGUMENT`, naming the
- * character: the standard fonts only cover Latin-1 (WinAnsi); pass a font file for other scripts.
+ * character: the standard fonts only cover Windows-1252; pass a font file for other scripts.
  *
  * @public
  */
@@ -474,8 +474,21 @@ export type FormFieldInput = {
   | { readonly type: 'signature'; readonly page: PageNumber; readonly area: Rect }
 );
 
-/** Value per field name: text, checkbox, radio/choice export value, or several choices. @public */
+/**
+ * Values read from a form, by field name: a string for text, radio buttons and dropdowns, a boolean
+ * for a checkbox, a list of options for a list box.
+ *
+ * @public
+ */
 export type FormValues = Readonly<Record<string, string | boolean | readonly string[]>>;
+
+/**
+ * Values to write, by field name: those of `FormValues`, or `null` to clear the field, whatever its
+ * type. A list box with one choice also takes a string.
+ *
+ * @public
+ */
+export type FormValuesInput = Readonly<Record<string, FormValues[string] | null>>;
 
 /** @public */
 export interface FillFormOptions {
@@ -693,7 +706,7 @@ export interface OperationArgs {
   flattenAnnotations: { readonly pages?: PageSelection };
   importXfdf: ImportXfdfOptions;
   addFormFields: { readonly fields: readonly FormFieldInput[] };
-  fillForm: { readonly values: FormValues } & FillFormOptions;
+  fillForm: { readonly values: FormValuesInput } & FillFormOptions;
   flattenForm: Record<string, never>;
   signVisual: SignVisualOptions;
   protect: ProtectOptions;

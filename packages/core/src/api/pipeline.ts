@@ -1,5 +1,5 @@
 /**
- * The fluent pipeline (spec §5.1–5.2).
+ * The fluent pipeline.
  *
  * A pipeline is **immutable and lazy**: every operation returns a new pipeline that records one
  * more step, nothing is read or computed until a terminal method runs. A pipeline can therefore
@@ -23,7 +23,7 @@ import type {
   DuplicateOptions,
   FillFormOptions,
   FormFieldInput,
-  FormValues,
+  FormValuesInput,
   FromImagesOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -91,7 +91,7 @@ export interface SaveOptions extends RunOptions {
    * web view"). The file is a little larger. Not possible with `incremental`. Default `false`.
    */
   readonly linearize?: boolean;
-  /** Keep document JavaScript. Default `false`: it is stripped (spec §4.10). */
+  /** Keep document JavaScript. Default `false`: it is stripped. */
   readonly keepJavaScript?: boolean;
 }
 
@@ -212,7 +212,8 @@ export interface PdfPipeline {
    * reader.
    */
   addFormFields(fields: readonly FormFieldInput[]): PdfPipeline;
-  fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
+  /** Set the value of fields, by name. `null` clears a field. */
+  fillForm(values: FormValuesInput, options?: FillFormOptions): PdfPipeline;
   flattenForm(): PdfPipeline;
   signVisual(options: SignVisualOptions): PdfPipeline;
   // secure

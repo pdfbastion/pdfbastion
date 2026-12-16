@@ -1,5 +1,5 @@
 /**
- * Low-level document API (spec §5.3): inspect a PDF without building a pipeline, e.g. for a
+ * Low-level document API: inspect a PDF without building a pipeline, e.g. for a
  * viewer. A document holds engine memory until it is closed: use `await using` or `close()`.
  */
 import type { Rect } from './geometry.ts';
@@ -34,6 +34,11 @@ export interface FormFieldWidget {
 export interface FormField {
   readonly name: string;
   readonly type: 'text' | 'checkbox' | 'radio' | 'dropdown' | 'listbox' | 'signature' | 'button';
+  /**
+   * By type: a string for `text` (empty without a value), a boolean for `checkbox`, the chosen
+   * option or `null` for `radio` and `dropdown`, the list of chosen options for `listbox` (empty
+   * when there is none), and `null` for `signature` and `button`.
+   */
   readonly value: string | boolean | readonly string[] | null;
   /** Allowed values for choice and radio fields. */
   readonly options?: readonly string[];
@@ -122,7 +127,10 @@ export interface PdfDocument extends AsyncDisposable {
   ): Promise<PersonalDataHit[]>;
   /** The fields of the form; none without a form. */
   formFields(options?: ReadOptions): Promise<FormField[]>;
-  /** The value of each field, as `fillForm` takes them. */
+  /**
+   * The value of each field, as `fillForm` takes them. Radio buttons and dropdowns where nothing is
+   * chosen are left out.
+   */
   formValues(options?: ReadOptions): Promise<FormValues>;
   /** Comments, links and other annotations. Form fields are there too, with the type `widget`. */
   annotations(options?: { readonly pages?: PageSelection } & ReadOptions): Promise<Annotation[]>;

@@ -26,7 +26,7 @@ const SCHEMA = z
   );
 
 /**
- * Reads the build settings of the docs (spec §19). Fails the build on an invalid value rather
+ * Reads the build settings of the docs. Fails the build on an invalid value rather
  * than deploying pages with wrong canonical URLs or the wrong indexing rule.
  */
 export function parseSite(vars: Readonly<Record<string, string | undefined>>): Site {

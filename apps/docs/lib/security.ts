@@ -1,7 +1,7 @@
 import type { SiteEnv } from './site.ts';
 
 /**
- * HTTP headers of the docs (spec §14), written to `out/_headers` for Cloudflare Pages by
+ * HTTP headers of the docs, written to `out/_headers` for Cloudflare Pages by
  * scripts/headers.ts and applied by scripts/serve.ts for the e2e tests.
  *
  * The pages are static, so per-request nonces are not an option, and Next.js writes its RSC
