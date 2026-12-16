@@ -1,5 +1,24 @@
 # @pdfbastion/core
 
+## 0.8.0
+
+### Minor Changes
+
+- b34bb3e: `formFields()` says more about each field, enough to show the form over the page:
+  
+  - `widgets`: every place the field is shown, with its `page`, its `area` and, for radio buttons, the `option` it selects.
+  - `multiline` and `maxLength` for text fields.
+  
+  `page` and `area` do not change: they are those of the first widget.
+
+### Patch Changes
+
+- 1091215: Files whose list of pages is damaged, but that still open:
+  
+  - `verifySignatures()` checks their signatures instead of failing with `INTERNAL`. The report has no `page` then.
+  - The other functions fail with `CORRUPT_FILE` instead of `INTERNAL`, and the message names `repair()`.
+  - `repair()` rebuilds the list, with the `REPAIR_INCOMPLETE` warning.
+
 ## 0.7.1
 
 ### Patch Changes
