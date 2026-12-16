@@ -151,9 +151,9 @@ type CharLine = Pick<PageChar, 'direction' | 'baseline' | 'size'>;
 /**
  * The direction, baseline and displayed size of a character, from its text matrix and origin. The
  * matrix rather than `FPDFText_GetCharAngle`, which mirrored and slanted glyphs mislead. `memory`
- * holds at least 24 bytes.
+ * holds at least 24 bytes. @internal
  */
-function charLine(
+export function charLine(
   m: WrappedPdfiumModule,
   textPage: number,
   index: number,
@@ -180,8 +180,8 @@ function charLine(
   return { direction, baseline: located ? m.pdfium.getValue(across, 'double') : NaN, size };
 }
 
-/** Whether a character is written without being drawn, as OCR does over the picture of a page. */
-function isInvisible(m: WrappedPdfiumModule, textPage: number, index: number): boolean {
+/** Whether a character is written without being drawn, as OCR does over the picture of a page. @internal */
+export function isInvisible(m: WrappedPdfiumModule, textPage: number, index: number): boolean {
   const object = m.FPDFText_GetTextObject(textPage, index);
   return object !== 0 && m.FPDFTextObj_GetTextRenderMode(object) === INVISIBLE;
 }
@@ -191,22 +191,47 @@ function isInvisible(m: WrappedPdfiumModule, textPage: number, index: number): b
  *
  * OCR writes invisible text over a picture, often with a font whose glyphs are empty: their boxes
  * are flat, and say nothing about where the letters are in the picture. Such a character gets the
- * whole height of its line, so `search()` shows the word and `redact()` covers it.
+ * whole height of its line, so `search()` shows the word and `redact()` covers it. @internal
  */
-function lineBox(glyph: UserBox, line: CharLine, invisible: boolean): UserBox {
+export function lineBox(glyph: UserBox, line: CharLine, invisible: boolean): UserBox {
   const { direction, baseline, size } = line;
   const flat = along(glyph, direction);
   if (!invisible && flat.top - flat.bottom > size * FLAT) return glyph;
   if (!Number.isFinite(baseline) || size <= 0) return glyph;
+  return lineBand(glyph, line, ABOVE, BELOW);
+}
+
+/** The glyph box, made as high as a part of its line: shares of the font size from the baseline. @internal */
+export function lineBand(glyph: UserBox, line: CharLine, above: number, below: number): UserBox {
+  const { direction, baseline, size } = line;
   // `up` is +y or +x in user space, or the opposite, depending on the way the text runs.
   const up = direction === 0 || direction === 3 ? 1 : -1;
-  const ends = [baseline + up * ABOVE * size, baseline - up * BELOW * size];
+  const ends = [baseline + up * above * size, baseline - up * below * size];
   const [low, high] = [Math.min(...ends), Math.max(...ends)];
   const full =
     direction % 2 === 0
       ? { left: glyph.left, right: glyph.right, bottom: low, top: high }
       : { left: low, right: high, bottom: glyph.bottom, top: glyph.top };
   return union(glyph, full) ?? glyph;
+}
+
+/** The box of a character, or undefined when it has none or is not in the file. @internal */
+export function charBox(
+  m: WrappedPdfiumModule,
+  textPage: number,
+  index: number,
+  memory: number,
+): UserBox | undefined {
+  if (
+    m.FPDFText_IsGenerated(textPage, index) ||
+    !m.FPDFText_GetCharBox(textPage, index, memory, memory + 8, memory + 16, memory + 24)
+  ) {
+    return undefined;
+  }
+  const [left, right, bottom, top] = [0, 8, 16, 24].map((offset) =>
+    m.pdfium.getValue(memory + offset, 'double'),
+  ) as [number, number, number, number];
+  return right > left || top > bottom ? { left, bottom, right, top } : undefined;
 }
 
 function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toPublic: ToPublic } {
@@ -221,17 +246,7 @@ function readChars(doc: PdfiumDocument, index: number): { chars: PageChar[]; toP
         const code = m.FPDFText_GetUnicode(textPage, i);
         const text = code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
         const lineBreak = text === '\r' || text === '\n';
-        let box: UserBox | undefined;
-        if (
-          !lineBreak &&
-          !m.FPDFText_IsGenerated(textPage, i) &&
-          m.FPDFText_GetCharBox(textPage, i, memory, memory + 8, memory + 16, memory + 24)
-        ) {
-          const [left, right, bottom, top] = [0, 8, 16, 24].map((offset) =>
-            m.pdfium.getValue(memory + offset, 'double'),
-          ) as [number, number, number, number];
-          if (right > left || top > bottom) box = { left, bottom, right, top };
-        }
+        let box = lineBreak ? undefined : charBox(m, textPage, i, memory);
         const line = charLine(m, textPage, i, memory);
         // Spaces are flat in every font: the characters around them give the line its height.
         if (box && text.trim() !== '') box = lineBox(box, line, isInvisible(m, textPage, i));
