@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/optimize",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "PDF Bastion plugin: compress PDFs (image re-encoding and downsampling, unused objects).",
   "license": "MIT",
   "keywords": [
