@@ -68,7 +68,9 @@ share it.
 - Restrictions set by an owner password (no printing, no copying) are honored by most PDF readers,
   but they are not a security boundary: any software can ignore them. Only the user password
   protects a file's content.
-- A visible signature added by `signVisual()` is an image, not a certified digital signature.
+- A visible signature added by `signVisual()` is an image, not a digital signature.
+- A digital signature made by `addSignature()` is as sure as its certificate. Its date is the one of
+  the signer's computer.
 - Problems in third-party engines that we cannot fix ourselves are reported upstream; we then
   update the dependency.
 

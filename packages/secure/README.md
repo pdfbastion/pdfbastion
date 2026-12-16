@@ -1,7 +1,7 @@
 # @pdfbastion/secure
 
-PDF Bastion plugin: password protection, true redaction, sanitization and signature
-checks of PDFs. Everything runs locally: no
+PDF Bastion plugin: password protection, true redaction, sanitization and digital
+signatures of PDFs. Everything runs locally: no
 file leaves the device.
 
 Part of [PDF Bastion](https://github.com/pdfbastion/pdfbastion). The API is stable:
@@ -137,6 +137,29 @@ Annotations and XObjects in a hidden layer are removed too. Layers shown by defa
 
 Objects left unused are dropped when the file is saved, so `sanitize()` cannot be saved
 incrementally.
+
+## addSignature
+
+```ts
+import { addSignature } from '@pdfbastion/secure'; // needs no `use()`
+
+const signed = await addSignature(file, {
+  signer: { p12, password },
+  reason: 'I approve this contract',
+  appearance: { signature: { text: 'Ann Smith' }, page: 1, area },
+});
+```
+
+Adds a digital signature (PAdES, level B-B) after the bytes of the file. Sign last.
+
+- `signer`: a `.p12` or `.pfx` file with its password, or `{ certificates, sign }`, where `sign` asks a
+  card or a service. RSA (2048 bits or more) and ECDSA (P-256, P-384, P-521).
+- `field`: an empty signature field of the document, or the name of a new one.
+- `appearance`: what the page shows; nothing by default.
+- `reason` and `location`.
+
+An encrypted file cannot be signed. There is no timestamp from an authority. See
+[Sign with a certificate](https://docs.pdfbastion.com/docs/guides/digital-signature).
 
 ## verifySignatures
 

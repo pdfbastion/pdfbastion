@@ -3,7 +3,7 @@
  * who signed. Everything runs here; no certificate or revocation list is downloaded.
  */
 import { PdfBastionError } from '@pdfbastion/core';
-import { openSignedFile, readFile, type StoredSignature } from '@pdfbastion/core/internal';
+import { openSignedFile, type StoredSignature } from '@pdfbastion/core/internal';
 
 import type {
   CertificateInfo,
@@ -11,15 +11,10 @@ import type {
   SignatureReport,
   VerifyOptions,
 } from './report.ts';
-import {
-  type Certificate,
-  isTrusted,
-  readCertificates,
-  validAt,
-  verifySignature,
-} from './certificate.ts';
+import { type Certificate, isTrusted, validAt, verifySignature } from './certificate.ts';
 import { parseSignedData, type SignedData, UnsupportedCms } from './cms.ts';
 import { concat, DerError, sameBytes } from './der.ts';
+import { readCertificateFiles } from './certificate-files.ts';
 
 /** Formats holding a CMS signature of the document's bytes. */
 const FORMATS = ['adbe.pkcs7.detached', 'ETSI.CAdES.detached'];
@@ -118,7 +113,8 @@ async function integrityProblem(
   return ok ? undefined : 'SIGNATURE_MISMATCH';
 }
 
-async function check(
+/** Check one signature of a file. Without `anchors`, nothing is said about trust. */
+export async function check(
   file: Uint8Array,
   stored: StoredSignature,
   anchors: readonly Certificate[] | undefined,
@@ -194,22 +190,13 @@ async function check(
   };
 }
 
-async function readAnchors(inputs: NonNullable<VerifyOptions['trusted']>): Promise<Certificate[]> {
-  const out: Certificate[] = [];
-  for (const [index, input] of inputs.entries()) {
-    const bytes = await readFile(input);
-    try {
-      out.push(...readCertificates(bytes));
-    } catch (cause) {
-      if (!(cause instanceof DerError)) throw cause;
-      throw new PdfBastionError(
-        'INVALID_ARGUMENT',
-        `trusted[${index}] is not a DER or PEM certificate.`,
-        { cause },
-      );
-    }
-  }
-  return out;
+/** Browsers offer WebCrypto only to pages served over HTTPS (or localhost). */
+export function requireWebCrypto(): void {
+  if ((globalThis as { crypto?: { subtle?: unknown } }).crypto?.subtle !== undefined) return;
+  throw new PdfBastionError(
+    'UNSUPPORTED_FEATURE',
+    'Digital signatures need WebCrypto: serve the page over HTTPS.',
+  );
 }
 
 export async function verify(
@@ -224,16 +211,11 @@ export async function verify(
     onProgress?.({ percent, step: stage === 'load' ? -1 : 0, stepCount: 1, stage });
   };
   checkSignal();
-  // Browsers offer WebCrypto only to pages served over HTTPS (or localhost).
-  if ((globalThis as { crypto?: { subtle?: unknown } }).crypto?.subtle === undefined) {
-    throw new PdfBastionError(
-      'UNSUPPORTED_FEATURE',
-      'Checking signatures needs WebCrypto: serve the page over HTTPS.',
-    );
-  }
+  requireWebCrypto();
   progress(0, 'load');
   // No certificate given and an empty list are the same: nothing to judge trust with.
-  const anchors = trusted && trusted.length > 0 ? await readAnchors(trusted) : undefined;
+  const anchors =
+    trusted && trusted.length > 0 ? await readCertificateFiles(trusted, 'trusted') : undefined;
   const { bytes, signatures } = await openSignedFile(input, options.password, signal);
   const reports: SignatureReport[] = [];
   for (const stored of signatures) {

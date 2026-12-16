@@ -25,6 +25,7 @@ pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
 pdfbastion text report.pdf --pages 1-3 -o report.txt
 pdfbastion images slides.pdf --format jpeg -o slides/
 pdfbastion info report.pdf --json
+pdfbastion sign contract.pdf --p12 ann.p12 --p12-password-file password.txt -o signed.pdf
 pdfbastion verify contract.pdf --trust company-root.pem
 pdfbastion compare v1.pdf v2.pdf -o differences/
 pdfbastion xfdf export reviewed.pdf -o comments.xfdf
@@ -49,6 +50,7 @@ Requires Node.js 22 or later. `pdfbastion <command> --help` lists a command's op
 | `text`     | The text of the pages, on stdout by default; `--pages`, `--json` for positions and font sizes.                                                                                                                                                                                          |
 | `images`   | Draws each page into a directory: `--format png`, `jpeg` or `webp`, `--dpi`, `--quality`, `--background`, `--pages`. `--extract` writes the images inside the PDF instead.                                                                                                              |
 | `info`     | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript, layers, page labels. `--json` for scripts.                                                                                                                                                     |
+| `sign`     | Signs with a certificate: `--p12 <file>` with `--p12-password` or `--p12-password-file`, `--reason`, `--location`, `--field`, and `--text` or `--image` at `--area page:x,y,width,height` to show it.                                                                                   |
 | `verify`   | Checks each digital signature: changes since signing, signer, date. `--trust <cert>` (repeatable) to check who signed, `--json` for scripts. Exits with 0 only when every signature is valid.                                                                                           |
 | `compare`  | Differences between two files: changed words, added and removed pages. `-o <dir>` writes a picture of each page that looks different; `--mode visual` or `text`, `--pages`, `--dpi`, `--threshold`, `--json`. Exits with 0 only when the pages are the same.                            |
 | `xfdf`     | Annotations as an XFDF file: `xfdf export in.pdf -o comments.xfdf` (`--pages`, `--type`, repeatable) and `xfdf import in.pdf comments.xfdf -o out.pdf` (`--keep-both` to keep annotations of the same name).                                                                            |

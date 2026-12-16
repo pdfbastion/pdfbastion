@@ -1,6 +1,6 @@
 # 0007. Digital signatures (PAdES)
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-16
 
 ## Context
@@ -80,7 +80,7 @@ interface ExternalSigner {
   readonly sign: (
     data: Uint8Array<ArrayBuffer>,
     algorithm: 'RSA-SHA256' | 'ECDSA-SHA256' | 'ECDSA-SHA384' | 'ECDSA-SHA512',
-  ) => Promise<Uint8Array>;
+  ) => Promise<Uint8Array | ArrayBuffer>;
 }
 ```
 
@@ -94,13 +94,15 @@ With our own Triple DES and RC2, for reading only. Refusing them would turn away
 
 - Before signing: the certificate goes with the key, is valid today and may sign documents. Otherwise `INVALID_ARGUMENT`. A wrong password fails with `WRONG_PASSWORD`.
 - A document whose author forbids any change (certified, `DocMDP` level 1) is refused: signing it would break the first signature.
-- After signing: the value is checked with the certificate before the file is returned, so that a faulty `sign` never gives a broken file.
+- After signing: the value is checked with the certificate before the file is returned, so that a faulty `sign` never gives a broken file. It fails with a new code, `SIGNER_FAILED`.
 
 ### Command line
 
 ```bash
 pdfbastion sign contract.pdf --p12 ann.p12 --p12-password … -o signed.pdf
 ```
+
+`--p12-password-file` reads the password from a file, so that it is in no list of processes.
 
 ## Consequences
 

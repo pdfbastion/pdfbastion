@@ -204,7 +204,7 @@ const embedded = new WeakMap<PDFDocument, Map<string, Promise<EmbeddedImage>>>()
  * @internal
  */
 export function embedImageInput(
-  ctx: OperationContext<PdfLibDocument>,
+  ctx: Pick<OperationContext<PdfLibDocument>, 'doc' | 'readInput'>,
   ref: InputRef,
   source: ImageSource,
 ): Promise<EmbeddedImage> {

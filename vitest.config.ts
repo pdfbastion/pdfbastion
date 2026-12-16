@@ -42,6 +42,11 @@ export default defineConfig({
         // fontkit is imported lazily, only when a font file is embedded: discovered mid-run, it
         // would make Vite re-optimize and reload the tests running at that moment.
         optimizeDeps: { exclude: WASM_PACKAGES, include: ['@cantoo/fontkit'] },
+        // Vite refuses to give certificates and keys to a page. Those of `test-corpus/signers` are
+        // public and made for these tests; the rest of its list stays.
+        server: {
+          fs: { deny: ['.env', '.env.*', '*.{crt,key,pfx,cer,der}', '.npmrc', '**/.git/**'] },
+        },
         test: {
           name: 'browser',
           include: ['packages/*/src/**/*.browser.test.ts'],

@@ -33,6 +33,13 @@ network panel while it processes a file.
 - `protect()` uses AES-256 by default (AES-128 on request).
 - Recipes never contain passwords: they hold `$secret` references, filled in when the recipe runs.
 
+## Private keys
+
+`addSignature()` reads the key of a `.p12` file in memory, and hands it to the cryptography of the
+browser or of Node.js in a form that cannot be read back. The key and its password are never in an
+error, a warning or a recipe. A key in a card or a signing service stays there: the library only asks
+for the signature.
+
 ## Redaction is real
 
 `redact()` removes text, images and drawings from the page content, and cleans form fields,
@@ -43,7 +50,9 @@ and its limits, chiefly text inside images.
 
 - Where your code sends the result. The library hands you bytes; the rest is your application.
 - Running pipelines on a server: then the files are on your server, and the usual care applies.
-- Visible signatures are pictures, not proof: see [Sign visually](./guides/sign.mdx).
+- Visible signatures are pictures, not proof: see [Sign visually](./guides/sign.mdx). A digital
+  signature is as sure as its certificate: see
+  [Sign with a certificate](./guides/digital-signature.mdx).
 - Checking a digital signature happens offline: a revoked certificate is not detected. See
   [Verify signatures](./guides/verify.mdx).
 

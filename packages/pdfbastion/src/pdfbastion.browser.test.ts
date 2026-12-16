@@ -58,4 +58,22 @@ describe('pdfbastion in the browser', () => {
     const signed = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
     expect(await all.verifySignatures(signed)).toMatchObject([{ status: 'valid', intact: true }]);
   });
+
+  it.each(['rsa', 'rsa-old', 'p256', 'p384', 'p521'])('signs with %s.p12', async (name) => {
+    const all = (await import(/* @vite-ignore */ dist('../dist/index.js'))) as typeof All;
+    const bytes = async (path: string): Promise<Uint8Array<ArrayBuffer>> =>
+      Uint8Array.from(atob(await commands.readFile(path, 'base64')), (char) => char.charCodeAt(0));
+    const signed = await all.addSignature(await bytes('test-corpus/simple.pdf'), {
+      signer: { p12: await bytes(`test-corpus/signers/${name}.p12`), password: 'secret' },
+      appearance: {
+        signature: { text: 'Ann Smith' },
+        page: 1,
+        area: { x: 60, y: 80, width: 200, height: 50 },
+      },
+    });
+    const trusted = [await bytes('test-corpus/signers/root.pem')];
+    expect(await all.verifySignatures(signed, { trusted })).toMatchObject([
+      { status: 'valid', trusted: true },
+    ]);
+  });
 });

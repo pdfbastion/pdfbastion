@@ -1,0 +1,124 @@
+---
+title: Sign with a certificate
+description: Add a digital signature to a PDF with a .p12 file, a card or a signing service, without uploading the document.
+---
+
+`addSignature` signs the bytes of a file with your private key, in the PAdES format. Anyone can then
+check that the file has not changed, and which certificate signed it.
+
+```ts
+import { addSignature } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const p12: Blob; // a .p12 or .pfx file: your key and your certificate
+declare const password: string;
+
+const signed = await addSignature(contract, {
+  signer: { p12, password },
+  reason: 'I approve this contract',
+  location: 'Paris',
+});
+```
+
+It is a function, not a pipeline step, and gives the final file: **sign last**. Any later change shows
+as made after signing.
+
+The signature is added after the bytes of the file, so those it already has stay valid. The key, the
+password and the document stay on the device.
+
+## Show the signature on the page
+
+Without `appearance`, the page does not change: PDF readers list the signature in a panel.
+
+```ts
+import { addSignature, type SignerFile } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const signer: SignerFile;
+
+const signed = await addSignature(contract, {
+  signer,
+  appearance: {
+    signature: { text: 'Ada Lovelace' }, // or { image }
+    page: -1,
+    area: { x: 340, y: 680, width: 180, height: 60 },
+  },
+});
+```
+
+## Sign an empty field
+
+Many contracts have a field for the signature. Give its name: the signature takes its place on the page.
+
+```ts
+import { addSignature, openDocument, type SignerFile } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const signer: SignerFile;
+
+await using doc = await openDocument(contract);
+const fields = await doc.formFields();
+const empty = fields.find(({ type }) => type === 'signature');
+
+const signed = await addSignature(contract, {
+  signer,
+  ...(empty ? { field: empty.name } : {}),
+  appearance: { signature: { text: 'Ada Lovelace' } },
+});
+```
+
+[`addFormFields`](./forms.mdx#create-fields) makes such a field. Add those of every signer before the
+first one signs.
+
+## Use a card or a signing service
+
+Cards, tokens and signing services never give their key. Give the certificates, and a function that
+gets the signature:
+
+```ts
+import { addSignature } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const certificates: Blob; // PEM: yours first, then those of its authorities
+declare function askService(data: Uint8Array, algorithm: string): Promise<Uint8Array>;
+
+const signed = await addSignature(contract, {
+  signer: {
+    certificates: [certificates],
+    sign: (data, algorithm) => askService(data, algorithm),
+  },
+});
+```
+
+`data` is a few hundred bytes to hash and sign, not the document. `algorithm` depends on your
+certificate: `'RSA-SHA256'`, `'ECDSA-SHA256'`, `'ECDSA-SHA384'` or `'ECDSA-SHA512'`. The result is
+checked with your certificate: if it does not match, `addSignature` fails with `SIGNER_FAILED` and
+gives no file.
+
+## On the command line
+
+```bash
+pdfbastion sign contract.pdf --p12 ada.p12 --p12-password-file password.txt -o signed.pdf
+```
+
+See [the other options](./cli.mdx#commands).
+
+## What a signature is worth
+
+- **PDF readers show the signer as unknown**, unless they trust the authority that issued the
+  certificate. A certificate you made yourself proves nothing about who you are.
+- **The legal value** depends on the certificate, on how its key is kept, and on the country. Some acts
+  need a qualified signature, made with a device that a certified provider gives.
+- **The date is the one of your computer.** There is no timestamp from an authority, so software may
+  no longer confirm the signature once the certificate has expired.
+
+## Limits
+
+- An encrypted file cannot be signed, nor a signed one encrypted. Remove the password first, with
+  [`unlock()`](./protect.mdx#open-a-protected-file).
+- Keys: RSA of 2048 bits or more, and ECDSA with P-256, P-384 or P-521.
+- A document whose author certified it and allows no change is refused.
+- The file is prepared on the calling thread: a very large one may freeze the page for a moment.
+- In browsers, the page must be served over HTTPS (or from `localhost`).
+
+To check a signed file, see [Verify signatures](./verify.mdx).
