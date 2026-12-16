@@ -1,5 +1,17 @@
 # @pdfbastion/secure
 
+## 1.0.0
+
+### Major Changes
+
+- 7aff71d: The API is stable: code written for 1.0 keeps working until 2.0. The docs say [what a new version may change](https://docs.pdfbastion.com/docs/concepts/versions), and how to [move from 0.x](https://docs.pdfbastion.com/docs/upgrade).
+
+### Patch Changes
+
+- Updated dependencies [4433e33]
+- Updated dependencies [7aff71d]
+  - @pdfbastion/core@1.0.0
+
 ## 0.8.0
 
 ### Patch Changes

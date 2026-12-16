@@ -1,5 +1,20 @@
 # @pdfbastion/forms
 
+## 1.0.0
+
+### Major Changes
+
+- 4433e33: **Breaking:** `formFields()` and `formValues()` give values whose shape depends on the type of the field only. A dropdown where nothing is chosen reads `null`, as radio buttons do, and is left out of `formValues()`: it used to read `[]`. A list box always reads a list: with a single choice, it used to read a string.
+  
+  `fillForm()` takes `null` to clear a field of any type. Radio buttons could not be cleared before.
+- 7aff71d: The API is stable: code written for 1.0 keeps working until 2.0. The docs say [what a new version may change](https://docs.pdfbastion.com/docs/concepts/versions), and how to [move from 0.x](https://docs.pdfbastion.com/docs/upgrade).
+
+### Patch Changes
+
+- Updated dependencies [4433e33]
+- Updated dependencies [7aff71d]
+  - @pdfbastion/core@1.0.0
+
 ## 0.8.0
 
 ### Patch Changes
