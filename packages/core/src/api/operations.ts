@@ -148,7 +148,7 @@ export interface FromImagesOptions {
 
 // ─── content (core) ──────────────────────────────────────────────────────────────────────────
 
-/** The 14 standard PDF fonts: no embedding, Latin-1 (WinAnsi) characters only. @public */
+/** The 14 standard PDF fonts: no embedding, Windows-1252 characters only. @public */
 export type StandardFont =
   | 'Helvetica'
   | 'Helvetica-Bold'
@@ -179,7 +179,7 @@ export interface TextStyle {
 
 /**
  * Text drawn on pages. Characters the font cannot write fail with `INVALID_ARGUMENT`, naming the
- * character: the standard fonts only cover Latin-1 (WinAnsi); pass a font file for other scripts.
+ * character: the standard fonts only cover Windows-1252; pass a font file for other scripts.
  *
  * @public
  */

@@ -5,7 +5,7 @@ import { source } from '@/lib/source.ts';
 
 export const dynamic = 'force-static';
 
-/** /llms.txt (spec §16): every docs page with its description, for coding assistants. */
+/** /llms.txt: every docs page with its description, for coding assistants. */
 export function GET(): Response {
   const index = llms(source, {
     renderUrl: (item) => new URL(item.url, DOCS_URL).href,

@@ -3,7 +3,8 @@
 PDF Bastion plugin: add, remove and flatten PDF annotations, and exchange them with other applications (XFDF). Everything runs locally: no file
 leaves the device.
 
-> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+Part of [PDF Bastion](https://github.com/pdfbastion/pdfbastion). The API is stable:
+[what a new version may change](https://docs.pdfbastion.com/docs/concepts/versions).
 
 ## Install
 
@@ -71,7 +72,7 @@ The plugin's operations run on the calling thread, not in a worker, and load on 
   displayed (crop box and rotation applied).
 - The library draws each annotation's appearance itself, so every viewer shows it the same way.
 - Comment texts take any script. `freeText` follows the font rules of `addText`: the standard
-  fonts cover Latin-1 only; pass `font: { file }` for other scripts.
+  fonts cover Windows-1252 only; pass `font: { file }` for other scripts.
 
 ## removeAnnotations
 
@@ -110,13 +111,15 @@ XFDF is the XML format PDF applications exchange comments in.
   Others are left out, with the `ANNOTATION_NOT_EXCHANGED` warning.
 - `exportXfdf` takes `pages` and `types`.
 - An imported annotation replaces the one of the same name; `replace: false` keeps both.
-- The library draws each annotation. Free text uses the standard fonts (Latin-1): in other scripts it
+- The library draws each annotation. Free text uses the standard fonts (Windows-1252): in other scripts it
   is added without a drawing, with the `ANNOTATION_NOT_DRAWN` warning.
 - Form values in the file are not used (`FORM_VALUES_IGNORED`): use `fillForm`.
 - XML with a document type declaration is refused: no entity is expanded or fetched.
 
 ## Documentation
 
+- [Comment and highlight](https://docs.pdfbastion.com/docs/guides/annotations)
+- [Exchange annotations](https://docs.pdfbastion.com/docs/guides/xfdf)
 - [API reference](https://docs.pdfbastion.com/docs/api/annotate)
 
 ## License

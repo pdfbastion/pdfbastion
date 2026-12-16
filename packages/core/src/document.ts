@@ -1,5 +1,5 @@
 /**
- * `openDocument()` (spec §5.3): read a PDF without building a pipeline. The document lives in a
+ * `openDocument()`: read a PDF without building a pipeline. The document lives in a
  * worker of its own until `close()`; engines load there on first need.
  */
 import type {

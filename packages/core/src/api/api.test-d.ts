@@ -28,7 +28,7 @@ declare const signaturePng: Blob;
 declare const controller: AbortController;
 
 export async function pipelineUsage(): Promise<void> {
-  // spec §5.1, with the ADR's coordinate and naming decisions
+  // With the ADR's coordinate and naming decisions
   const bytes = await pdf(fileA, { id: 'contract' })
     .merge([fileB, { input: '/tmp/annex.pdf', id: 'annex', password: 'secret' }])
     .removePages([3])

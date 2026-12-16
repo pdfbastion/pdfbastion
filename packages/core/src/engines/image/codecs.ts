@@ -1,5 +1,5 @@
 /**
- * Image codecs (spec §6 "IMG"): PNG, JPEG (MozJPEG) and WebP encoders, and the WebP and JPEG
+ * Image codecs: PNG, JPEG (MozJPEG) and WebP encoders, and the WebP and JPEG
  * decoders, from jSquash. The same WASM builds run in browsers, workers and Node, so a page renders to the
  * same bytes everywhere. Each codec is loaded on first use.
  */

@@ -1,5 +1,5 @@
 /**
- * `redact` through the public pipeline (spec §9): the redacted strings are gone from the
+ * `redact` through the public pipeline: the redacted strings are gone from the
  * extracted text, the decoded streams, annotations, form values, metadata, XMP and bookmarks;
  * text outside the boxes stays.
  */

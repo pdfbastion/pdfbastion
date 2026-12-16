@@ -1,5 +1,5 @@
 /**
- * Plugins (spec §8.1, ADR 0001 §7): core declares every operation; a plugin brings the
+ * Plugins: core declares every operation; a plugin brings the
  * implementations (and the engines they need). `@pdfbastion/core` registers its own operations;
  * the all-in-one `pdfbastion` package registers every official plugin.
  *
@@ -11,7 +11,7 @@ import type { WarningCode } from '../warnings.ts';
 import type { OpName } from './operations.ts';
 import type { InputRef } from './recipe.ts';
 
-/** Engines an operation can run on (spec §6, ADR 0002). @public */
+/** Engines an operation can run on. @public */
 export type EngineId = 'pdfium' | 'pdf-lib';
 
 /** @beta */

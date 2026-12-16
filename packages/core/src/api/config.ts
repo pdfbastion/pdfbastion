@@ -1,5 +1,5 @@
 /**
- * Global configuration (spec §5.5). The library reads no environment variables.
+ * Global configuration. The library reads no environment variables.
  */
 
 /** WASM file names shipped in core's `dist/wasm/`. A later version may add some. @public */

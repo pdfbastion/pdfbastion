@@ -1,5 +1,5 @@
 /**
- * Recipes: the serializable form of a pipeline (spec §5.4).
+ * Recipes: the serializable form of a pipeline.
  *
  * A recipe never contains file bytes nor passwords. Files are referenced by input id
  * (`{ "$input": "annex" }`) and secrets by name (`{ "$secret": "userPassword" }`); both are

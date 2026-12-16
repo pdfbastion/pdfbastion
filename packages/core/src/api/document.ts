@@ -1,5 +1,5 @@
 /**
- * Low-level document API (spec §5.3): inspect a PDF without building a pipeline, e.g. for a
+ * Low-level document API: inspect a PDF without building a pipeline, e.g. for a
  * viewer. A document holds engine memory until it is closed: use `await using` or `close()`.
  */
 import type { Rect } from './geometry.ts';

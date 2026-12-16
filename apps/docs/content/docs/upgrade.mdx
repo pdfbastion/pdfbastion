@@ -1,16 +1,19 @@
 ---
-title: Move from 0.4 to 0.5
-description: Every change that can break your code, with the line before and after.
+title: Move from 0.x to 1.0
+description: Every change that can break your code, with the line before and after, whatever version you come from.
 ---
 
-Version 0.5 settles the names of the API before 1.0. Most changes are new names, which TypeScript
-points out. Three changes give no type error: look for them yourself.
+Find the version you use today:
 
-- [Angles of texts and watermarks](#angles-of-texts-and-watermarks) have the opposite sign.
-- [Some errors have another code](#errors).
-- [Node.js 22](#nodejs-22) or later is required.
+| You use    | To read                                                                 |
+| ---------- | ----------------------------------------------------------------------- |
+| 0.6 to 0.8 | Nothing to change: [update the packages](#update-the-packages-together) |
+| 0.5        | [From 0.5](#from-05)                                                    |
+| 0.1 to 0.4 | [From 0.5](#from-05) and [From 0.4 or older](#from-04-or-older)         |
 
 Recipes you stored keep running: see [Recipes](#recipes).
+
+From 1.0 on, your code keeps working until 2.0: see [Versions](./concepts/versions.mdx).
 
 ## Update the packages together
 
@@ -18,10 +21,37 @@ If you install packages separately, or `@pdfbastion/ocr` next to `pdfbastion`, u
 `use()` now refuses a plugin of another version.
 
 ```bash
-npm install pdfbastion@0.5 @pdfbastion/ocr@0.5
+npm install pdfbastion@1 @pdfbastion/ocr@1
 ```
 
-## Angles of texts and watermarks
+## From 0.5
+
+`merge()` asks for the owner password of an added file that opens without a password but restricts
+changes. It used to drop the restrictions without a word, and now fails with `PASSWORD_REQUIRED`:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+declare const restricted: Blob;
+declare const ownerPassword: string;
+
+// 0.5: pdf(file).merge([restricted])
+pdf(file).merge([{ input: restricted, password: ownerPassword }]);
+```
+
+## From 0.4 or older
+
+Most changes are new names, which TypeScript points out. Three changes give no type error: look for
+them yourself.
+
+- [Angles of texts and watermarks](#angles-of-texts-and-watermarks) have the opposite sign.
+- [Some errors have another code](#errors).
+- [Node.js 22](#nodejs-22) or later is required.
+
+The examples show the line of 0.4 in a comment, then the one to write.
+
+### Angles of texts and watermarks
 
 `rotate` in `addText()` and `watermark()` now turns **clockwise**, as `rotate()` does for pages and as
 in CSS. Change the sign of your angles. Nothing warns you: the text only leans the other way.
@@ -37,7 +67,7 @@ pdf(file).watermark({ text: 'DRAFT', rotate: -30 });
 
 A watermark without `rotate` looks the same as before.
 
-## New names in operations
+### New names in operations
 
 ```ts
 import { pdf } from 'pdfbastion';
@@ -79,7 +109,7 @@ pdf(file).addAnnotations([{ type: 'highlight', page: 1, areas: [area] }]);
 `grayscale()` is removed: it always failed. `crop()`, `resize()` and `addLink()`, which failed too, now
 work.
 
-## Open documents
+### Open documents
 
 ```ts
 import { openDocument } from 'pdfbastion';
@@ -106,7 +136,7 @@ await doc.attachment('data.csv');
 `render()`, `text()`, `search()` and `findPersonalData()` refuse `onProgress` and `onWarning`, which they
 never called. `signal` works on every method that reads the document.
 
-## Areas in results
+### Areas in results
 
 A place on a page is `area`, or `areas` when there can be several, in everything you read:
 
@@ -117,7 +147,7 @@ A place on a page is `area`, or `areas` when there can be several, in everything
 | `doc.search()` and `doc.findPersonalData()`     | `boxes`   | `areas` |
 | `compare()` and `pdfbastion compare --json`     | `regions` | `areas` |
 
-## Errors
+### Errors
 
 | What happened                                                                               | 0.4                | 0.5                          |
 | ------------------------------------------------------------------------------------------- | ------------------ | ---------------------------- |
@@ -134,18 +164,18 @@ used to ignore the mistake. If your code passes extra properties, remove them.
 `JAVASCRIPT_REMOVED`, when saving removes the JavaScript of a document. It was already removed, without
 a word. [Errors and warnings](./concepts/errors.mdx) explains every code.
 
-## Types
+### Types
 
 `PiiDetector` is now `PersonalDataType`. `EngineId` and `WasmAsset` lose names that stood for nothing:
 `'qpdf'`, `'image'`, `'js'` and `'qpdf.wasm'`.
 
-## Recipes
+### Recipes
 
 You have nothing to do for recipes made by 0.1 to 0.4: `runRecipe()` and `pdfbastion run` convert them
 when they read them, angles included. New recipes are in version 2 of the format, which 0.4 cannot run.
 See [Versions of the format](./concepts/recipes.mdx#versions-of-the-format).
 
-## Node.js 22
+### Node.js 22
 
 Node.js 20 has had no security updates since April 2026. The packages now ask for Node.js 22 or later,
 and are tested on it.
