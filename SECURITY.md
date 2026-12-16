@@ -21,14 +21,14 @@ What happens next:
 
 ## Supported versions
 
-| Version            | Security fixes                  |
-| ------------------ | ------------------------------- |
-| Latest `0.x` minor | Yes                             |
-| Older `0.x` minors | No: upgrade to the latest minor |
-| pdfbastion.com     | Always the deployed version     |
+| Version            | Security fixes                                                 |
+| ------------------ | -------------------------------------------------------------- |
+| Latest `1.x` minor | Yes, as a patch version                                        |
+| Older `1.x` minors | No: upgrade to the latest minor, which keeps your code working |
+| `0.x`              | No: [move to 1.0](https://docs.pdfbastion.com/docs/upgrade)    |
+| pdfbastion.com     | Always the deployed version                                    |
 
-From 1.0, fixes are released as patch versions of every supported minor version. All published
-packages share one version number, so a fix is released for all of them at once.
+All published packages share one version number, so a fix is released for all of them at once.
 
 ## Security model
 

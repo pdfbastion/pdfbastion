@@ -42,7 +42,7 @@ them itself, so every reader shows them; their look may differ a little from the
 
 - Stamps, links, attached files and sounds are left out, with an `ANNOTATION_NOT_EXCHANGED` warning.
 - Rich text in comments becomes plain text.
-- Free text is drawn with the standard fonts, which cover Latin-1 only. In other scripts it is added
+- Free text is drawn with the standard fonts, which cover Latin text only (Windows-1252). In other scripts it is added
   without a drawing (`ANNOTATION_NOT_DRAWN` warning), and some readers may not show it.
 - Form values in an XFDF file are not used (`FORM_VALUES_IGNORED` warning): set them with
   [`fillForm`](./forms.mdx).

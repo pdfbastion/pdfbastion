@@ -3,9 +3,9 @@
  *
  * - `Uint8Array` / `ArrayBuffer`: raw bytes (an `ArrayBuffer` may be transferred to a worker).
  * - `Blob` (and `File`, which extends it): browser file pickers, drag and drop.
- * - `ReadableStream<Uint8Array>`: streamed input (read fully before processing in v1).
+ * - `ReadableStream<Uint8Array>`: streamed input, read fully before processing.
  * - `string`: **Node only**, a file system path. URLs are never fetched: the library makes no
- *   network requests (spec §4.1); fetch the bytes yourself and pass them in.
+ *   network requests; fetch the bytes yourself and pass them in.
  *
  * @public
  */

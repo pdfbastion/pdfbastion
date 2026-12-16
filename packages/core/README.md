@@ -5,7 +5,8 @@ images and shapes on pages, page rendering, text extraction, repair, PDF creatio
 and `openDocument` to read a PDF without a pipeline.
 Everything runs locally: the library never makes a network request.
 
-> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+Part of [PDF Bastion](https://github.com/pdfbastion/pdfbastion). The API is stable:
+[what a new version may change](https://docs.pdfbastion.com/docs/concepts/versions).
 
 ## Install
 
@@ -36,9 +37,9 @@ Pages are 1-based; negative numbers count from the end. A page number always ref
 document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
-(`ranges`, `every`, `maxBytes`, `byBookmarks`), `extract`, `removePages`, `reorder`, `rotate`,
-`duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `setLayers`,
-`setPageLabels`, `addAttachment`, `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`,
+(`ranges`, `every`, `maxBytes`, `byBookmarks`), `extractPages`, `removePages`, `reorder`, `rotate`,
+`crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `setLayers`,
+`setPageLabels`, `addAttachment`, `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`, `addLink`,
 `watermark`, `pageNumbers`, `bates`, `headerFooter`). Other operations are declared and typed here and
 provided by plugins (`@pdfbastion/forms`, `annotate`, `secure`, `optimize`); without the plugin
 they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
@@ -237,7 +238,7 @@ const bytes = await pdf(file)
   going down: the crop box and the page's rotation are taken into account, so `{ x: 0, y: 0 }` is
   the corner a reader sees at the top left. `at` is the top-left corner of the text or image.
 - Text uses the 14 standard PDF fonts (`'Helvetica'` by default, `'Times-Roman'`, `'Courier'`…),
-  which cover Latin-1 only. For other characters (Greek, Cyrillic, CJK, emoji…), pass a TrueType
+  which cover Western European characters only (Windows-1252). For other characters (Greek, Cyrillic, CJK, emoji…), pass a TrueType
   or OpenType font file: `font: { file: bytes }`. Only the glyphs used are embedded. A character
   the font cannot write fails with `INVALID_ARGUMENT`, naming it; nothing is replaced silently.
 - Images: JPEG, PNG or WebP. The same image on many pages is stored once.

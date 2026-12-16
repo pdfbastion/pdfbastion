@@ -1,0 +1,49 @@
+---
+title: Versions
+description: What a new version may change, what it may not, and which versions get fixes.
+---
+
+PDF Bastion follows [semantic versioning](https://semver.org). All the packages have the same version
+number, and are released together: install them at the
+[same version](./engines.mdx#packages).
+
+| Version         | What it brings                                              | Your code         |
+| --------------- | ----------------------------------------------------------- | ----------------- |
+| Patch (`1.0.1`) | fixes                                                       | keeps working     |
+| Minor (`1.1.0`) | new functions, options, results or command-line options     | keeps working     |
+| Major (`2.0.0`) | changes that can break your code, with a page that explains | may need a change |
+
+## What does not change before 2.0
+
+- The functions, options and results documented here, and their types.
+- The codes of [errors and warnings](./errors.mdx), and what they mean.
+- [Recipes](./recipes.mdx): one you stored keeps running, also after a major version.
+- The commands, options and exit codes of the [command line](../guides/cli.mdx), and the fields of its
+  `--json` output.
+
+## What a minor version may do
+
+Write your code so that these do not surprise it:
+
+- **Add error and warning codes.** Keep a general message for those you do not know.
+- **Add fields to results**, and values to lists such as the types of annotations.
+- **Change the bytes of a saved file**, the pixels of a rendered page or the spacing of extracted
+  text, when an engine is updated. With `deterministic: true`, the same input gives the same bytes in
+  one version, not across versions. Do not compare files byte by byte in your tests.
+- **Find more**: the detectors of personal data improve, so `redact()` may remove more than before.
+- **Change the text of messages.** Use `code`, never `message`, in your conditions.
+- **Change the types to write a plugin**, marked `@beta`: see
+  [Writing a plugin](./engines.mdx#writing-a-plugin).
+
+Anything you import from a path with `internal` in it is not part of the API.
+
+## Node.js and browsers
+
+A minor version may stop supporting a version of Node.js that no longer gets security updates, or a
+browser version its maker no longer updates.
+
+## Fixes
+
+Fixes, security included, go into the latest minor version. Older ones do not get them: update to the
+latest, which keeps your code working. [Security model](../security.mdx) says how to report a problem,
+and the [changelog](/docs/changelog) lists every change.

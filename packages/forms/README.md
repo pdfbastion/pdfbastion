@@ -3,7 +3,8 @@
 PDF Bastion plugin: create, fill and flatten PDF forms (AcroForm), add visual signatures. Everything runs
 locally: no file leaves the device.
 
-> Early release (0.x): the API may still change before 1.0. See the [PDF Bastion repository](https://github.com/pdfbastion/pdfbastion).
+Part of [PDF Bastion](https://github.com/pdfbastion/pdfbastion). The API is stable:
+[what a new version may change](https://docs.pdfbastion.com/docs/concepts/versions).
 
 ## Install
 
@@ -62,19 +63,21 @@ const form = await pdf(file)
 
 Values by field name:
 
-| Field                 | Value                                                     |
-| --------------------- | --------------------------------------------------------- |
-| Text                  | a string (`\n` for a new line in a multiline field)       |
-| Checkbox              | `true` or `false`                                         |
-| Radio group           | the option to select                                      |
-| Dropdown, option list | an option, or several (`[]` clears) for multiselect lists |
+| Field        | Value                                               |
+| ------------ | --------------------------------------------------- |
+| Text         | a string (`\n` for a new line in a multiline field) |
+| Checkbox     | `true` or `false`                                   |
+| Radio group  | the option to select                                |
+| Dropdown     | an option                                           |
+| List box     | a list of options, or one option                    |
+| Any of these | `null` clears the field                             |
 
 - A field name the form does not have fails with `FORM_FIELD_NOT_FOUND` (`details.fields` lists
   the form's fields), unless `{ ignoreUnknownFields: true }`.
 - A value that does not suit the field (wrong type, unknown option, text over the field's
   maximum length) fails with `INVALID_ARGUMENT`, naming the field.
 - The field appearances are redrawn, so every viewer shows the new values. They use Helvetica,
-  which covers Latin-1 only: another character fails with `INVALID_ARGUMENT`.
+  which covers Windows-1252 only: another character fails with `INVALID_ARGUMENT`.
 - `{ flatten: true }` flattens the form after filling.
 - XFA forms (Adobe's XML Forms Architecture) cannot be filled: their XFA data is removed, with the
   `XFA_REMOVED` warning, and viewers show the AcroForm fields instead.
@@ -100,7 +103,8 @@ Coordinates are those of `@pdfbastion/core`: points from the top-left corner of 
 
 ## Documentation
 
-- [Fill and sign forms](https://docs.pdfbastion.com/docs/guides/forms)
+- [Create and fill forms](https://docs.pdfbastion.com/docs/guides/forms)
+- [Sign visually](https://docs.pdfbastion.com/docs/guides/sign)
 - [API reference](https://docs.pdfbastion.com/docs/api/forms)
 
 ## License

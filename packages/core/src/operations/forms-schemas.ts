@@ -66,7 +66,7 @@ export type JsonFormField = FieldCommon &
 export interface FormsArgsMap {
   addFormFields: { fields: JsonFormField[] };
   fillForm: {
-    values: Record<string, string | boolean | string[]>;
+    values: Record<string, string | boolean | string[] | null>;
     ignoreUnknownFields?: Opt<boolean>;
     flatten?: Opt<boolean>;
   };
@@ -164,7 +164,7 @@ export const formsSchemas: { readonly [K in FormsOp]: z.core.$ZodType<FormsArgsM
   fillForm: z.strictObject({
     values: z.record(
       z.string().check(z.minLength(1)),
-      z.union([z.string(), z.boolean(), z.array(z.string())]),
+      z.nullable(z.union([z.string(), z.boolean(), z.array(z.string())])),
     ),
     ignoreUnknownFields: z.optional(z.boolean()),
     flatten: z.optional(z.boolean()),

@@ -46,6 +46,6 @@ body:
     id: versions
     attributes:
       label: Versions and environment
-      placeholder: pdfbastion 0.1.0, Node 26 / Chrome 140 / Safari 19, Vite 8
+      placeholder: pdfbastion 1.0.0, Node 26 / Chrome 140 / Safari 19, Vite 8
     validations:
       required: true

@@ -1,5 +1,5 @@
 /**
- * Worker pool (spec §7.2): Web Workers in browsers, `worker_threads` in Node. One job per
+ * Worker pool: Web Workers in browsers, `worker_threads` in Node. One job per
  * worker at a time; engines stay loaded between jobs; idle workers are terminated. Aborting
  * a running job terminates its worker, which frees all of its memory.
  */

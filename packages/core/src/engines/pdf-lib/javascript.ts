@@ -1,5 +1,5 @@
 /**
- * Finds and removes document JavaScript (spec §4.10): open actions, additional actions,
+ * Finds and removes document JavaScript: open actions, additional actions,
  * document-level scripts, link and widget actions.
  */
 import type { PDFContext, PDFDict, PDFDocument, PDFObject } from '@cantoo/pdf-lib';
