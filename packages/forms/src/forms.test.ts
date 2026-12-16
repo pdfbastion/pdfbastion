@@ -118,6 +118,48 @@ describe('addFormFields', () => {
     expect((tooltip as PDFHexString).decodeText()).toBe('Nom');
   });
 
+  it('gives the place of every radio button, with the option it selects', async () => {
+    const blank = await pdf(await samplePdf({ pages: 2 }))
+      .addFormFields(everyType)
+      .save();
+    await using doc = await openDocument(blank);
+    const fields = await doc.formFields();
+    const radio = everyType.find((field) => field.type === 'radio');
+    expect(fields.find((field) => field.name === 'size')?.widgets).toEqual(
+      radio?.options.map(({ value, page, area }) => ({ page, area, option: value })),
+    );
+    for (const { type, page, area, widgets } of fields) {
+      if (type !== 'radio') expect(widgets).toEqual([{ page, area }]);
+    }
+    // The right button is the one that fillForm() turns on.
+    for (const option of ['Small', 'Très grand']) {
+      const filled = await loadPdf(await pdf(blank).fillForm({ size: option }).save());
+      const on = filled
+        .getForm()
+        .getRadioGroup('size')
+        .acroField.getWidgets()
+        .findIndex((widget) => widget.getAppearanceState() === widget.getOnValue());
+      const read = fields.find((field) => field.name === 'size');
+      expect(read?.widgets?.[on]?.option).toBe(option);
+    }
+  });
+
+  it('tells the fields that take several lines, and the longest text', async () => {
+    const out = await pdf(await samplePdf({ pages: 2 }))
+      .addFormFields(everyType)
+      .save();
+    await using doc = await openDocument(out);
+    expect(
+      (await doc.formFields())
+        .filter((field) => 'multiline' in field || 'maxLength' in field)
+        .map(({ name, multiline, maxLength }) => [name, multiline, maxLength]),
+    ).toEqual([
+      ['person.name', false, undefined],
+      ['person.zip', false, 5],
+      ['notes', true, undefined],
+    ]);
+  });
+
   it('gives fields that can be filled, then flattened', async () => {
     const values: FormValues = {
       'person.name': 'Ann',

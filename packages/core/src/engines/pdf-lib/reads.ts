@@ -13,6 +13,7 @@ import {
   PDFHexString,
   type PDFObject,
   PDFOptionList,
+  type PDFPage,
   PDFRadioGroup,
   PDFRawStream,
   PDFSignature,
@@ -20,7 +21,8 @@ import {
   PDFTextField,
 } from '@cantoo/pdf-lib';
 
-import type { Annotation, Bookmark, FormField } from '../../api/document.ts';
+import type { Annotation, Bookmark, FormField, FormFieldWidget } from '../../api/document.ts';
+import type { Rect } from '../../api/geometry.ts';
 import type { FormValues } from '../../api/operations.ts';
 import type { OutputFile } from '../../api/results.ts';
 import { PdfBastionError } from '../../errors.ts';
@@ -78,57 +80,98 @@ function fieldOptions(field: PDFField): string[] | undefined {
   return undefined;
 }
 
-/** Index of the page showing a form widget, from its /P entry or the pages' /Annots. */
-function pageIndexOf(pdf: PDFDocument, widget: PDFDict): number | undefined {
-  const pages = pdf.getPages();
-  const pageRef = widget.get(name('P'));
-  let index = pageRef ? pages.findIndex((page) => page.ref === pageRef) : -1;
-  if (index < 0) {
-    const widgetRef = pdf.context.getObjectRef(widget);
-    index = pages.findIndex((page) => {
-      const annots = page.node.Annots();
-      for (let i = 0; annots && i < annots.size(); i++) {
-        const entry = annots.get(i);
-        if (entry === widget || (widgetRef && entry === widgetRef)) return true;
+/**
+ * Finds the index of the page showing a form widget, from its /P entry or the pages' /Annots. The
+ * pages are read on first need.
+ */
+function pageFinder(pdf: PDFDocument): (widget: PDFDict) => number | undefined {
+  let byPage: Map<PDFObject, number> | undefined;
+  let byAnnotation: Map<PDFObject, number> | undefined;
+  return (widget) => {
+    byPage ??= new Map(pdf.getPages().map((page, index) => [page.ref, index]));
+    const pageRef = widget.get(name('P'));
+    const index = pageRef && byPage.get(pageRef);
+    if (index !== undefined) return index;
+    if (!byAnnotation) {
+      byAnnotation = new Map();
+      for (const [at, page] of pdf.getPages().entries()) {
+        for (const entry of page.node.Annots()?.asArray() ?? []) {
+          if (!byAnnotation.has(entry)) byAnnotation.set(entry, at);
+        }
       }
-      return false;
-    });
-  }
-  return index < 0 ? undefined : index;
+    }
+    const ref = pdf.context.getObjectRef(widget);
+    return byAnnotation.get(widget) ?? (ref && byAnnotation.get(ref));
+  };
+}
+
+/** The /Rect of an annotation, in the public frame of its page. */
+function publicArea(page: PDFPage, annotation: PDFDict): Rect {
+  const { context } = page.doc;
+  const box = arrayOf(context, annotation.get(name('Rect')));
+  const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = [0, 1, 2, 3].map(
+    (i) => (box ? numberOf(context, box.get(i)) : undefined) ?? 0,
+  );
+  const rect = toPublicRect(pageFrame(page), {
+    left: Math.min(x1, x2),
+    bottom: Math.min(y1, y2),
+    right: Math.max(x1, x2),
+    top: Math.max(y1, y2),
+  });
+  return {
+    x: round(rect.x),
+    y: round(rect.y),
+    width: round(rect.width),
+    height: round(rect.height),
+  };
+}
+
+/** The places of a field, in the order of the file; `undefined` for a widget that no page shows. */
+function fieldWidgets(
+  pdf: PDFDocument,
+  field: PDFField,
+  options: readonly string[] | undefined,
+  pageOf: (widget: PDFDict) => number | undefined,
+): (FormFieldWidget | undefined)[] {
+  let button = 0;
+  return field.acroField.getWidgets().map((widget) => {
+    // As `fillForm` does: the nth button that can be on stands for the nth option.
+    const option =
+      field instanceof PDFRadioGroup && widget.getOnValue() ? options?.[button++] : undefined;
+    const index = pageOf(widget.dict);
+    if (index === undefined) return undefined;
+    return {
+      page: index + 1,
+      area: publicArea(pdf.getPage(index), widget.dict),
+      ...(option === undefined ? {} : { option }),
+    };
+  });
+}
+
+/** What a text field takes. */
+function textLimits(field: PDFField): Pick<FormField, 'multiline' | 'maxLength'> {
+  if (!(field instanceof PDFTextField)) return {};
+  const { dict } = field.acroField;
+  const max = numberOf(dict.context, field.acroField.getInheritableAttribute(name('MaxLen')));
+  return {
+    multiline: field.isMultiline(),
+    ...(max === undefined || max < 0 ? {} : { maxLength: max }),
+  };
 }
 
 /** Fields of an AcroForm document; empty without a form. @internal */
 export function formFields(pdf: PDFDocument): FormField[] {
   if (!pdf.catalog.has(name('AcroForm'))) return [];
-  const pages = pdf.getPages();
+  const pageOf = pageFinder(pdf);
   const out: FormField[] = [];
   for (const field of pdf.getForm().getFields()) {
     const type = fieldType(field);
     if (!type) continue;
     const value = fieldValue(field);
     const options = fieldOptions(field);
-    const widget = field.acroField.getWidgets()[0];
-    let placement: Pick<FormField, 'page' | 'area'> = {};
-    const index = widget && pageIndexOf(pdf, widget.dict);
-    const page = index === undefined ? undefined : pages[index];
-    if (widget && page && index !== undefined) {
-      const { x, y, width, height } = widget.getRectangle();
-      const rect = toPublicRect(pageFrame(page), {
-        left: x,
-        bottom: y,
-        right: x + width,
-        top: y + height,
-      });
-      placement = {
-        page: index + 1,
-        area: {
-          x: round(rect.x),
-          y: round(rect.y),
-          width: round(rect.width),
-          height: round(rect.height),
-        },
-      };
-    }
+    const places = fieldWidgets(pdf, field, options, pageOf);
+    const [first] = places;
+    const widgets = places.filter((place) => place !== undefined);
     out.push({
       name: field.getName(),
       type,
@@ -136,7 +179,9 @@ export function formFields(pdf: PDFDocument): FormField[] {
       ...(options === undefined ? {} : { options }),
       required: field.isRequired(),
       readOnly: field.isReadOnly(),
-      ...placement,
+      ...(first === undefined ? {} : { page: first.page, area: first.area }),
+      ...(widgets.length === 0 ? {} : { widgets }),
+      ...textLimits(field),
     });
   }
   return out;
@@ -164,31 +209,15 @@ export function listAnnotations(pdf: PDFDocument, indexes: readonly number[]): A
   const out: Annotation[] = [];
   for (const index of indexes) {
     const page = pdf.getPage(index);
-    const frame = pageFrame(page);
     for (const annotation of pageAnnotations(page, index + 1)) {
       if (annotation.type === 'popup') continue;
-      const box = arrayOf(context, annotation.dict.get(name('Rect')));
-      const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = [0, 1, 2, 3].map(
-        (i) => (box ? numberOf(context, box.get(i)) : undefined) ?? 0,
-      );
-      const rect = toPublicRect(frame, {
-        left: Math.min(x1, x2),
-        bottom: Math.min(y1, y2),
-        right: Math.max(x1, x2),
-        top: Math.max(y1, y2),
-      });
       const contents = textOf(context, annotation.dict.get(name('Contents')));
       const author = textOf(context, annotation.dict.get(name('T')));
       out.push({
         id: annotation.id,
         type: annotation.type,
         page: index + 1,
-        area: {
-          x: round(rect.x),
-          y: round(rect.y),
-          width: round(rect.width),
-          height: round(rect.height),
-        },
+        area: publicArea(page, annotation.dict),
         ...(contents === undefined ? {} : { contents }),
         ...(author === undefined ? {} : { author }),
       });
@@ -300,9 +329,12 @@ export interface StoredSignature {
 }
 
 /** The page is a detail of the report: a damaged list of pages does not stop the verification. */
-function signaturePage(pdf: PDFDocument, widget: PDFDict): number | undefined {
+function signaturePage(
+  pageOf: (widget: PDFDict) => number | undefined,
+  widget: PDFDict,
+): number | undefined {
   try {
-    return pageIndexOf(pdf, widget);
+    return pageOf(widget);
   } catch {
     return undefined;
   }
@@ -311,6 +343,7 @@ function signaturePage(pdf: PDFDocument, widget: PDFDict): number | undefined {
 /** The signed signature fields of a document. @internal */
 export function storedSignatures(pdf: PDFDocument): StoredSignature[] {
   const { context } = pdf;
+  const pageOf = pageFinder(pdf);
   const out: StoredSignature[] = [];
   const acroForm = dictOf(context, pdf.catalog.get(name('AcroForm')));
   walkFields(context, arrayOf(context, acroForm?.get(name('Fields'))), (node, _ref, terminal) => {
@@ -328,7 +361,7 @@ export function storedSignatures(pdf: PDFDocument): StoredSignature[] {
     if (!value) return;
     const range = arrayOf(context, value.get(name('ByteRange')));
     const widget = dictOf(context, arrayOf(context, node.get(name('Kids')))?.get(0)) ?? node;
-    const index = signaturePage(pdf, widget);
+    const index = signaturePage(pageOf, widget);
     const date = resolve(context, value.get(name('M')));
     let signedAt: Date | undefined;
     try {
