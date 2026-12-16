@@ -363,6 +363,69 @@ async function scanReadByOcr(options: {
   return doc.save();
 }
 
+describe('redact on an area with no text under it', () => {
+  const empty = { x: 200, y: 240, width: 50, height: 40 };
+  const overText = { x: 15, y: 75, width: 270, height: 35 };
+
+  async function twoPages(angle = 0): Promise<Uint8Array> {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([300, 300]);
+    page.drawText('Secret line', { x: 20, y: 200, size: 20, font });
+    page.drawText('Public line', { x: 20, y: 150, size: 20, font });
+    page.setRotation(degrees(angle));
+    doc.addPage([300, 300]);
+    return doc.save();
+  }
+
+  /** The gray level at a point of a page, in points from its top-left corner. */
+  async function level(bytes: Uint8Array, page: number, x: number, y: number): Promise<number> {
+    const image = (await pdf(bytes).toImages({ dpi: 72 }))[page - 1];
+    const { data, width } = await decodePng(image?.bytes ?? new Uint8Array());
+    return data[(y * width + x) * 4] ?? -1;
+  }
+
+  it.each([0, 90, 180, 270])('draws the box and keeps the text, page turned %i°', async (angle) => {
+    const area = { x: 130, y: 5, width: 20, height: 10 };
+    const out = await pdf(await twoPages(angle))
+      .redact({ areas: [{ page: 1, area }] })
+      .save();
+    const text = await pdf(out).toText();
+    expect(text).toContain('Secret line');
+    expect(text).toContain('Public line');
+    expect(await level(out, 1, 140, 10)).toBe(0);
+  });
+
+  it('accepts a page without any content', async () => {
+    const out = await pdf(await twoPages())
+      .redact({ areas: [{ page: 2, area: empty }] })
+      .save();
+    expect(await level(out, 2, 225, 260)).toBe(0);
+    expect(await level(out, 2, 100, 100)).toBe(255);
+  });
+
+  it.each([
+    ['before', [empty, overText]],
+    ['after', [overText, empty]],
+    ['twice over the same text', [overText, overText]],
+  ])('still removes the text under the other areas: %s', async (_, areas) => {
+    const out = await pdf(await twoPages())
+      .redact({ areas: areas.map((area) => ({ page: 1, area })) })
+      .save();
+    expect((await pdf(out).toText()).trim()).toBe('Public line');
+    expectGone(await everything(out), 'Secret');
+  });
+
+  it('keeps the lines a box only touches', async () => {
+    const [run] = await pdf(await twoPages()).toText({ withPositions: true });
+    const line = run?.area ?? empty;
+    const out = await pdf(await twoPages())
+      .redact({ areas: [{ page: 1, area: { ...line, y: line.y + line.height, height: 5 } }] })
+      .save();
+    expect(await pdf(out).toText()).toContain('Secret line');
+  });
+});
+
 describe('redact on a scan read by OCR', () => {
   it.each([
     { font: 'embedded', mode: 3, angle: 0 },
@@ -398,6 +461,31 @@ describe('redact on a scan read by OCR', () => {
       // The lines around it are still there.
       expect(new Set(inRow(92)).size).toBeGreaterThan(1);
       expect(new Set(inRow(22)).size).toBeGreaterThan(1);
+    },
+  );
+
+  it.each([
+    { font: 'embedded', mode: 3, angle: 0 },
+    { font: 'embedded', mode: 3, angle: 90 },
+    { font: 'embedded', mode: 3, angle: 180 },
+    { font: 'embedded', mode: 3, angle: 270 },
+    { font: 'missing', mode: 3, angle: 0 },
+    { font: 'embedded', mode: 0, angle: 0 },
+  ] as const)(
+    'removes the hidden text under an area that stops above its baseline: $font font, mode $mode, page turned $angle°',
+    async (options) => {
+      // The word in the picture: x 20 to 126, capitals from y 50 to 67 (y up), page 300 × 120.
+      const [left, right, bottom, top] = [18, 128, 53, 69];
+      const area = {
+        0: { x: left, y: 120 - top, width: right - left, height: top - bottom },
+        90: { x: bottom, y: left, width: top - bottom, height: right - left },
+        180: { x: 300 - right, y: bottom, width: right - left, height: top - bottom },
+        270: { x: 120 - top, y: 300 - right, width: top - bottom, height: right - left },
+      }[options.angle];
+      const out = await pdf(await scanReadByOcr(options))
+        .redact({ areas: [{ page: 1, area }] })
+        .save();
+      expect((await pdf(out).toText()).split('\n').sort()).toEqual(['Public', 'Visible']);
     },
   );
 
