@@ -63,12 +63,14 @@ const form = await pdf(file)
 
 Values by field name:
 
-| Field                 | Value                                                     |
-| --------------------- | --------------------------------------------------------- |
-| Text                  | a string (`\n` for a new line in a multiline field)       |
-| Checkbox              | `true` or `false`                                         |
-| Radio group           | the option to select                                      |
-| Dropdown, option list | an option, or several (`[]` clears) for multiselect lists |
+| Field        | Value                                               |
+| ------------ | --------------------------------------------------- |
+| Text         | a string (`\n` for a new line in a multiline field) |
+| Checkbox     | `true` or `false`                                   |
+| Radio group  | the option to select                                |
+| Dropdown     | an option                                           |
+| List box     | a list of options, or one option                    |
+| Any of these | `null` clears the field                             |
 
 - A field name the form does not have fails with `FORM_FIELD_NOT_FOUND` (`details.fields` lists
   the form's fields), unless `{ ignoreUnknownFields: true }`.

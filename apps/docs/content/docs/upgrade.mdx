@@ -5,11 +5,11 @@ description: Every change that can break your code, with the line before and aft
 
 Find the version you use today:
 
-| You use    | To read                                                                 |
-| ---------- | ----------------------------------------------------------------------- |
-| 0.6 to 0.8 | Nothing to change: [update the packages](#update-the-packages-together) |
-| 0.5        | [From 0.5](#from-05)                                                    |
-| 0.1 to 0.4 | [From 0.5](#from-05) and [From 0.4 or older](#from-04-or-older)         |
+| You use    | To read                                                      |
+| ---------- | ------------------------------------------------------------ |
+| 0.6 to 0.8 | [Values of forms](#values-of-forms)                          |
+| 0.5        | [Values of forms](#values-of-forms) and [From 0.5](#from-05) |
+| 0.1 to 0.4 | All of this page                                             |
 
 Recipes you stored keep running: see [Recipes](#recipes).
 
@@ -23,6 +23,32 @@ If you install packages separately, or `@pdfbastion/ocr` next to `pdfbastion`, u
 ```bash
 npm install pdfbastion@1 @pdfbastion/ocr@1
 ```
+
+## Values of forms
+
+`formFields()` and `formValues()` gave a value whose shape changed with what was chosen. Now it depends
+on the type of the field only:
+
+| Field                    | 0.x                        | 1.0                                |
+| ------------------------ | -------------------------- | ---------------------------------- |
+| Dropdown, nothing chosen | `[]`                       | `null`, left out of `formValues()` |
+| List box with one choice | the option, such as `'FR'` | a list, such as `['FR']`           |
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+
+await using doc = await openDocument(file);
+for (const field of await doc.formFields()) {
+  // 0.x: if (field.type === 'dropdown' && Array.isArray(field.value))
+  if (field.type === 'dropdown' && field.value === null) console.log(`${field.name}: not answered`);
+}
+```
+
+`fillForm()` takes the same values as before, and `null` to clear a field of any type. Until now, a
+choice of radio buttons could not be cleared. If your code declares its own variable for the values to
+write, its type is `FormValuesInput`; `FormValues` still works for values without `null`.
 
 ## From 0.5
 

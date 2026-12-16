@@ -62,10 +62,9 @@ function fieldValue(field: PDFField): FormValues[string] | undefined {
   if (field instanceof PDFTextField) return field.getText() ?? '';
   if (field instanceof PDFCheckBox) return field.isChecked();
   if (field instanceof PDFRadioGroup) return field.getSelected();
-  if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
-    const selected = field.getSelected();
-    return field.isMultiselect() ? selected : (selected[0] ?? []);
-  }
+  // The shape depends on the type of the field only, never on what is chosen.
+  if (field instanceof PDFDropdown) return field.getSelected()[0];
+  if (field instanceof PDFOptionList) return field.getSelected();
   return undefined;
 }
 
@@ -187,7 +186,7 @@ export function formFields(pdf: PDFDocument): FormField[] {
   return out;
 }
 
-/** The form's values, ready for `fillForm()`: buttons, signatures and unset radios left out. @internal */
+/** The form's values, ready for `fillForm()`: buttons, signatures and choices not made left out. @internal */
 export function formValues(pdf: PDFDocument): FormValues {
   const values: Record<string, FormValues[string]> = {};
   if (!pdf.catalog.has(name('AcroForm'))) return values;

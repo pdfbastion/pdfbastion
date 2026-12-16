@@ -19,7 +19,7 @@ import type {
   DuplicateOptions,
   FillFormOptions,
   FormFieldInput,
-  FormValues,
+  FormValuesInput,
   FromImagesOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -219,7 +219,7 @@ class Pipeline implements PdfPipeline {
   addFormFields(fields: readonly FormFieldInput[]): PdfPipeline {
     return this.#with('addFormFields', { fields });
   }
-  fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline {
+  fillForm(values: FormValuesInput, options?: FillFormOptions): PdfPipeline {
     return this.#with('fillForm', { ...options, values });
   }
   flattenForm(): PdfPipeline {

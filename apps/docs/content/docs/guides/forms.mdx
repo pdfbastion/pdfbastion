@@ -17,8 +17,20 @@ for (const field of await doc.formFields()) {
 ```
 
 Each field has a `type`: `text`, `checkbox`, `radio`, `dropdown`, `listbox`, `signature` or
-`button`, plus its current `value`, its `options` for choice fields, and whether it is `required`
-or `readOnly`. A text field also says whether it is `multiline`, and its `maxLength` when it has one.
+`button`, its `options` for choice fields, and whether it is `required` or `readOnly`. A text field also says whether it is `multiline`, and its `maxLength` when it has one.
+
+The shape of `value` depends on the type:
+
+| Type                  | `value`                        | Nothing entered or chosen |
+| --------------------- | ------------------------------ | ------------------------- |
+| `text`                | a string                       | `''`                      |
+| `checkbox`            | `true` or `false`              | `false`                   |
+| `radio`, `dropdown`   | the chosen option              | `null`                    |
+| `listbox`             | an array of the chosen options | `[]`                      |
+| `signature`, `button` | `null`                         | `null`                    |
+
+`doc.formValues()` gives only the values, by field name, as `fillForm` takes them. Radio buttons and
+dropdowns where nothing is chosen are left out.
 
 ### Show the form over the page
 
@@ -50,7 +62,7 @@ page shows the field.
 ## Fill them
 
 Values are keyed by field name: a string for text, radio and dropdown fields, a boolean for a
-checkbox, an array of strings for a list box.
+checkbox, an array of strings for a list box. `null` clears a field of any type.
 
 ```ts
 import { pdf } from 'pdfbastion';

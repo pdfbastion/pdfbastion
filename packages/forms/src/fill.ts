@@ -59,6 +59,10 @@ function invalid(field: string, message: string): PdfBastionError {
   });
 }
 
+function notFillable(name: string): PdfBastionError {
+  return invalid(name, 'buttons and signature fields cannot be filled.');
+}
+
 function asList(value: Value): string[] {
   return typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
 }
@@ -71,8 +75,25 @@ function checkOptions(name: string, chosen: readonly string[], options: readonly
   }
 }
 
-/** Set one field, after checking the value suits its type and options. */
+/** Empty a field of any type that holds a value. */
+function clearValue(field: PDFField, name: string): void {
+  if (field instanceof PDFTextField) field.setText('');
+  else if (field instanceof PDFCheckBox) field.uncheck();
+  else if (
+    field instanceof PDFRadioGroup ||
+    field instanceof PDFDropdown ||
+    field instanceof PDFOptionList
+  ) {
+    field.clear();
+  } else throw notFillable(name);
+}
+
+/** Set one field, after checking the value suits its type and options. `null` clears it. */
 export function setValue(field: PDFField, name: string, value: Value): void {
+  if (value === null) {
+    clearValue(field, name);
+    return;
+  }
   if (field instanceof PDFTextField) {
     if (typeof value !== 'string') throw invalid(name, 'a text field takes a string.');
     const max = field.getMaxLength();
@@ -100,7 +121,7 @@ export function setValue(field: PDFField, name: string, value: Value): void {
     if (chosen.length === 0) field.clear();
     else field.select(chosen);
   } else {
-    throw invalid(name, 'buttons and signature fields cannot be filled.');
+    throw notFillable(name);
   }
 }
 

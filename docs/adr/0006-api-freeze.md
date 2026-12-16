@@ -88,6 +88,12 @@ Writing a plugin means working with the document objects of pdf-lib or PDFium, w
 
 **Proposed:** keep `use()` and the official plugins stable, and say that the rest of the contract may change in a minor version after 1.0 too. Remove the names that stand for nothing: engines `qpdf`, `image` and `js`, and `qpdf.wasm`.
 
+### A11. Values of forms (added on 2026-12-16, for 1.0.0)
+
+Found in the last review before the freeze. An empty dropdown is read `[]` and an answered one `'FR'`; a list box with a single choice reads a string, and one with several a list. The shape depends on what was chosen.
+
+**Accepted:** the shape depends on the type of the field only: the option or `null` for a dropdown, as for radio buttons, and always a list for a list box. `fillForm()` also takes `null`, which clears a field of any type. This is the one break between 0.8.0 and 1.0.0.
+
 ## B. Improvements that break nothing
 
 They could come after 1.0.0, but the first three matter to anyone who starts with the library.

@@ -339,7 +339,6 @@ describe.each([
       code: '',
       notes: '',
       agree: false,
-      country: [],
       languages: [],
     });
     await using plain = await openDocument(await corpus('simple.pdf'));

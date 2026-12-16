@@ -23,7 +23,7 @@ import type {
   DuplicateOptions,
   FillFormOptions,
   FormFieldInput,
-  FormValues,
+  FormValuesInput,
   FromImagesOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -212,7 +212,8 @@ export interface PdfPipeline {
    * reader.
    */
   addFormFields(fields: readonly FormFieldInput[]): PdfPipeline;
-  fillForm(values: FormValues, options?: FillFormOptions): PdfPipeline;
+  /** Set the value of fields, by name. `null` clears a field. */
+  fillForm(values: FormValuesInput, options?: FillFormOptions): PdfPipeline;
   flattenForm(): PdfPipeline;
   signVisual(options: SignVisualOptions): PdfPipeline;
   // secure
