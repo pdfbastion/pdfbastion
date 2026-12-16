@@ -1,6 +1,8 @@
 /**
  * Argument parsing on top of Node's `util.parseArgs`.
  */
+import type { Rect } from '@pdfbastion/core';
+
 import { UsageError } from './io.ts';
 
 /** Options every command accepts. @internal */
@@ -97,4 +99,15 @@ export function requireOutput(output: string | undefined, what = 'the output fil
     throw new UsageError(`Missing -o/--output: ${what}.`);
   }
   return output;
+}
+
+/** `page:x,y,width,height`, in points from the top-left of the displayed page. @internal */
+export function area(value: string): { readonly page: number; readonly area: Rect } {
+  const match = /^(-?\d+):([^,]+),([^,]+),([^,]+),([^,]+)$/.exec(value.replace(/\s+/g, ''));
+  const numbers = match?.slice(2).map(Number) ?? [];
+  if (!match || numbers.some((n) => !Number.isFinite(n))) {
+    throw new UsageError(`--area ${value} must look like 1:72,100,200,40 (page:x,y,width,height).`);
+  }
+  const [x = 0, y = 0, width = 0, height = 0] = numbers;
+  return { page: Number(match[1]), area: { x, y, width, height } };
 }

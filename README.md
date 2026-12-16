@@ -75,7 +75,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels                           | `@pdfbastion/core`                         |
 | Forms & signatures | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                                     | `@pdfbastion/forms`                        |
 | Annotations        | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                      | `@pdfbastion/annotate`                     |
-| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `verifySignatures`                              | `@pdfbastion/secure`                       |
+| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `addSignature` (PAdES), `verifySignatures`      | `@pdfbastion/secure`                       |
 | Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                    | `@pdfbastion/compare`                      |
 | Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                            | `@pdfbastion/ocr`                          |
 | Size & repair      | `compress`, `repair`                                                                                                                         | `@pdfbastion/optimize`, `@pdfbastion/core` |

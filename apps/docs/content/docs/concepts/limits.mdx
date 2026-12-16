@@ -39,5 +39,6 @@ configure({ limits: { timeoutMs: undefined } }); // no timeout any more
 - **Standard fonts cover Latin text only** (Windows-1252). To write other scripts, pass a font
   file: `addText({ font: { file }, … })`. Right-to-left and complex scripts are not shaped yet.
 - **Visible signatures are not digital signatures.** `signVisual` draws a signature; it does not
-  sign the file cryptographically. `verifySignatures` checks digital signatures made by other tools,
-  without revocation: see [Verify signatures](../guides/verify.mdx).
+  sign the file cryptographically: [`addSignature`](../guides/digital-signature.mdx) does, with a
+  certificate. `verifySignatures` checks digital signatures, without revocation: see
+  [Verify signatures](../guides/verify.mdx).

@@ -3,27 +3,22 @@
  * fields are upright as displayed, and get an appearance every viewer can show.
  */
 import {
-  AnnotationFlags,
   degrees,
   PDFHexString,
   PDFName,
-  PDFNumber,
   type PDFField,
   type PDFForm,
   type PDFPage,
-  PDFWidgetAnnotation,
   rectangle,
   type Rotation,
   setStrokingGrayscaleColor,
   stroke,
 } from '@cantoo/pdf-lib';
-import {
-  type OperationContext,
-  type OperationImplementation,
-  PdfBastionError,
-} from '@pdfbastion/core';
+import { type OperationContext, type OperationImplementation } from '@pdfbastion/core';
 import type { FormsArgs } from '@pdfbastion/core/internal';
 import {
+  assertNewName,
+  createSignatureField,
   pageFrame,
   pageIndex,
   type PdfLibDocument,
@@ -67,46 +62,19 @@ function placeLastWidget(field: PDFField, { rect }: Spot): void {
   field.acroField.getWidgets().at(-1)?.setRectangle(rect);
 }
 
-/** Fields are a tree along the dots of their names: a name cannot be both a field and a group. */
-function assertNewName(form: PDFForm, name: string): void {
-  const clash = form
-    .getFields()
-    .map((field) => field.getName())
-    .find(
-      (other) => other === name || other.startsWith(`${name}.`) || name.startsWith(`${other}.`),
-    );
-  if (clash === undefined) return;
-  throw new PdfBastionError(
-    'FORM_FIELD_EXISTS',
-    clash === name
-      ? `The form already has a field "${name}".`
-      : `The field "${name}" cannot be added next to "${clash}": one name cannot contain the other.`,
-    { details: { field: name, existing: clash } },
-  );
-}
-
-/**
- * An empty signature field, ready to be signed in a viewer. pdf-lib cannot create one: start from
- * a text field and make it a signature whose field and widget are one object, as signing tools
- * expect.
- */
+/** An empty signature field, ready to be signed. */
 function addSignatureField(ctx: Context, form: PDFForm, name: string, at: Spot): PDFField {
-  const field = form.createTextField(name);
-  const { dict } = field.acroField;
-  dict.delete(PDFName.of('Kids'));
-  dict.delete(PDFName.of('DA'));
-  dict.set(PDFName.of('FT'), PDFName.of('Sig'));
-  dict.set(PDFName.of('Type'), PDFName.of('Annot'));
-  dict.set(PDFName.of('Subtype'), PDFName.of('Widget'));
-  const widget = PDFWidgetAnnotation.fromDict(dict);
-  widget.setRectangle(at.rect);
-  widget.setP(at.page.ref);
-  widget.setFlagTo(AnnotationFlags.Print, true);
+  const { x, y, width, height } = at.rect;
+  const { field, widget } = createSignatureField(form, name, at.page, {
+    left: x,
+    bottom: y,
+    right: x + width,
+    top: y + height,
+  });
 
   // A thin frame, so the place to sign shows on paper and in viewers without signing support.
   // The same on every side: it needs no rotation.
   const { context } = ctx.doc.pdf;
-  const { width, height } = at.rect;
   const frame = context.formXObject(
     [
       setStrokingGrayscaleColor(0),
@@ -116,10 +84,6 @@ function addSignatureField(ctx: Context, form: PDFForm, name: string, at: Spot):
     { BBox: [0, 0, width, height] },
   );
   widget.setNormalAppearance(context.register(frame));
-  at.page.node.addAnnot(field.ref);
-  // SignaturesExist: the document has a signature field.
-  const flags = form.acroForm.dict.lookupMaybe(PDFName.of('SigFlags'), PDFNumber)?.asNumber() ?? 0;
-  form.acroForm.dict.set(PDFName.of('SigFlags'), PDFNumber.of(flags | 1));
   return field;
 }
 

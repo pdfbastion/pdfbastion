@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 
 import type { Color, PersonalDataType, RedactOptions } from '@pdfbastion/core';
 
-import { COMMON_OPTIONS, requireOutput, usage } from '../args.ts';
+import { area, COMMON_OPTIONS, requireOutput, usage } from '../args.ts';
 import type { Command } from '../context.ts';
 import { input, UsageError, writeOutput } from '../io.ts';
 import { ENCRYPTION_OPTIONS, open } from '../open.ts';
@@ -26,17 +26,6 @@ function pattern(value: string): RegExp {
   } catch {
     throw new UsageError(`--pattern ${value} is not a valid regular expression.`);
   }
-}
-
-/** `page:x,y,width,height`, in points from the top-left of the displayed page. */
-function area(value: string): NonNullable<RedactOptions['areas']>[number] {
-  const match = /^(-?\d+):([^,]+),([^,]+),([^,]+),([^,]+)$/.exec(value.replace(/\s+/g, ''));
-  const numbers = match?.slice(2).map(Number) ?? [];
-  if (!match || numbers.some((n) => !Number.isFinite(n))) {
-    throw new UsageError(`--area ${value} must look like 1:72,100,200,40 (page:x,y,width,height).`);
-  }
-  const [x = 0, y = 0, width = 0, height = 0] = numbers;
-  return { page: Number(match[1]), area: { x, y, width, height } };
 }
 
 /** @internal */

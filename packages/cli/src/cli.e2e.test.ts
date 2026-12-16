@@ -310,6 +310,58 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(unsigned.stderr).toContain('error [NOT_SIGNED]');
   });
 
+  it('signs a file, checked by verify', async () => {
+    const signer = (name: string): string =>
+      fileURLToPath(new URL(`../../../test-corpus/signers/${name}`, import.meta.url));
+    await writeFile(join(dir, 'password.txt'), 'secret\n');
+    const key = ['--p12', signer('rsa.p12'), '--p12-password-file', 'password.txt'];
+    const first = await cli([
+      'sign', corpus('simple.pdf'), ...key, '--reason', 'I approve', '--location', 'Paris',
+      '--text', 'Ann Smith', '--area', '1:60,80,200,50', '-o', 'signed.pdf',
+    ]); /* prettier-ignore */
+    expect([first.code, first.stderr]).toEqual([0, '']);
+    expect(first.stdout.toString()).toBe('Wrote signed.pdf\n');
+    const checked = await cli(['verify', 'signed.pdf', '--trust', signer('root.pem')]);
+    expect(checked.code).toBe(0);
+    expect(checked.stdout.toString()).toMatch(/Signer:\s+CN=Ann Smith[\s\S]+Reason:\s+I approve/);
+
+    // A second one, through a pipe.
+    const other = ['--p12', signer('p256.p12'), '--p12-password', 'secret', '--field', 'second'];
+    const second = await cli(
+      ['sign', '-', ...other, '-o', '-'],
+      await readFile(join(dir, 'signed.pdf')),
+    );
+    expect(second.code).toBe(0);
+    await writeFile(join(dir, 'twice.pdf'), second.stdout);
+    const both = await cli(['verify', 'twice.pdf', '--json']);
+    const reports = JSON.parse(both.stdout.toString()) as { field: string; intact: boolean }[];
+    expect(reports.map(({ field, intact }) => [field, intact])).toEqual([
+      ['Signature1', true],
+      ['second', true],
+    ]);
+  });
+
+  it('refuses to sign without what it needs', async () => {
+    const file = corpus('simple.pdf');
+    const p12 = fileURLToPath(new URL('../../../test-corpus/signers/rsa.p12', import.meta.url));
+    const wrong = await cli(['sign', file, '--p12', p12, '--p12-password', 'no', '-o', 'no.pdf']);
+    expect([wrong.code, wrong.stderr]).toEqual([
+      1,
+      expect.stringContaining('error [WRONG_PASSWORD]'),
+    ]);
+    expect(existsSync(join(dir, 'no.pdf'))).toBe(false);
+    for (const [options, message] of [
+      [[], 'Missing --p12'],
+      [['--p12', p12, '--area', '1:1,1,9,9'], '--area needs'],
+      [['--p12', p12, '--text', 'A', '--image', 'a.png'], 'not both'],
+      [['--p12', p12, '--text', 'A', '--area', '1,1'], 'must look like'],
+      [['--p12', '-', '--p12-password-file', '-'], 'Only one input'],
+    ] as const) {
+      const result = await cli(['sign', file, ...options, '-o', 'no.pdf']);
+      expect([result.code, result.stderr]).toEqual([2, expect.stringContaining(message)]);
+    }
+  });
+
   it('compares two files, with an exit code for scripts', async () => {
     const same = await cli(['compare', corpus('simple.pdf'), corpus('simple.pdf')]);
     expect([same.code, same.stdout.toString()]).toEqual([

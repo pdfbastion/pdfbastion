@@ -20,6 +20,7 @@ import { redact } from './commands/redact.ts';
 import { repair } from './commands/repair.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
+import { sign } from './commands/sign.ts';
 import { split } from './commands/split.ts';
 import { text } from './commands/text.ts';
 import { unlock } from './commands/unlock.ts';
@@ -41,6 +42,7 @@ const COMMANDS: readonly Command[] = [
   text,
   images,
   info,
+  sign,
   verify,
   compare,
   xfdf,
@@ -69,6 +71,7 @@ Examples:
   pdfbastion text report.pdf --pages 1-3 -o report.txt
   pdfbastion images slides.pdf --format jpeg -o slides/
   pdfbastion info report.pdf --json
+  pdfbastion sign contract.pdf --p12 ann.p12 --p12-password-file password.txt -o signed.pdf
   pdfbastion verify contract.pdf --trust company-root.pem
   pdfbastion compare v1.pdf v2.pdf -o differences/
   pdfbastion xfdf export reviewed.pdf -o comments.xfdf

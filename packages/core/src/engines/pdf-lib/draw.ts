@@ -415,10 +415,7 @@ export interface LoadedFont {
 
 const fonts = new WeakMap<PDFDocument, Map<string, Promise<LoadedFont>>>();
 
-async function embedFontFile(
-  ctx: OperationContext<PdfLibDocument>,
-  ref: InputRef,
-): Promise<LoadedFont> {
+async function embedFontFile(ctx: DrawingContext, ref: InputRef): Promise<LoadedFont> {
   const pdf = ctx.doc.pdf;
   const bytes = await ctx.readInput(ref);
   const { default: fontkit } = await import('@cantoo/fontkit');
@@ -436,6 +433,9 @@ async function embedFontFile(
   return { font, standard: false, characters: new Set(font.getCharacterSet()) };
 }
 
+/** What fonts and images need: the document, and the files given with the options. @internal */
+export type DrawingContext = Pick<OperationContext<PdfLibDocument>, 'doc' | 'readInput'>;
+
 /**
  * Embed a font once per document. Default `'Helvetica'`. Font files are embedded as a subset of
  * the glyphs drawn, through `@cantoo/fontkit`, loaded on first use.
@@ -443,7 +443,7 @@ async function embedFontFile(
  * @internal
  */
 export function loadFont(
-  ctx: OperationContext<PdfLibDocument>,
+  ctx: DrawingContext,
   font: JsonFont | undefined = 'Helvetica',
 ): Promise<LoadedFont> {
   const pdf = ctx.doc.pdf;
