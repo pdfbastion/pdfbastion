@@ -18,7 +18,34 @@ for (const field of await doc.formFields()) {
 
 Each field has a `type`: `text`, `checkbox`, `radio`, `dropdown`, `listbox`, `signature` or
 `button`, plus its current `value`, its `options` for choice fields, and whether it is `required`
-or `readOnly`.
+or `readOnly`. A text field also says whether it is `multiline`, and its `maxLength` when it has one.
+
+### Show the form over the page
+
+`widgets` gives every place a field is shown: its `page`, its `area` and, for radio buttons, the
+`option` that this button selects. A field can be on several pages, with the same value everywhere.
+
+```ts
+import { openDocument } from 'pdfbastion';
+
+declare const file: Blob;
+declare function place(
+  field: string,
+  option: string | undefined,
+  box: { x: number; y: number; width: number; height: number },
+): void;
+
+await using doc = await openDocument(file);
+for (const field of await doc.formFields()) {
+  for (const { page, area, option } of field.widgets ?? []) {
+    // Points from the top-left corner of the page, as `getPage(1)` gives its width and height.
+    if (page === 1) place(field.name, option, area);
+  }
+}
+```
+
+`page` and `area` on the field itself are those of its first widget. `widgets` is left out when no
+page shows the field.
 
 ## Fill them
 

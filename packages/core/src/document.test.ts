@@ -6,15 +6,24 @@ import {
   degrees,
   type PDFArray,
   PDFDocument,
+  PDFHexString,
   PDFName,
   PDFString,
+  type PDFTextField,
   StandardFonts,
 } from '@cantoo/pdf-lib';
 import { corpusUrl, loadPdf, PERSONAL_DATA, samplePdf } from '@pdfbastion/test-utils';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { resetConfig } from './config.ts';
-import { configure, isPdfBastionError, openDocument, pdf, type PdfBastionError } from './index.ts';
+import {
+  configure,
+  type FormField,
+  isPdfBastionError,
+  openDocument,
+  pdf,
+  type PdfBastionError,
+} from './index.ts';
 import { shutdownWorkerPool } from './runtime/run.ts';
 
 // This package has no Node typings: the few Node APIs used here are typed by hand.
@@ -336,6 +345,90 @@ describe.each([
     await using plain = await openDocument(await corpus('simple.pdf'));
     expect(await plain.formFields()).toEqual([]);
     expect(await plain.formValues()).toEqual({});
+  });
+
+  describe('places of form fields', () => {
+    /** Two pages, the second one turned, and a field with a widget on each. */
+    async function twoPlaces(
+      change: (doc: PDFDocument, field: PDFTextField) => void = () => undefined,
+    ): Promise<Uint8Array> {
+      const doc = await PDFDocument.create({ updateMetadata: false });
+      const first = doc.addPage([300, 400]);
+      const second = doc.addPage([300, 400]);
+      second.setRotation(degrees(90));
+      const field = doc.getForm().createTextField('name');
+      const box = { width: 100, height: 20, borderWidth: 0 };
+      field.addToPage(first, { x: 10, y: 350, ...box });
+      field.addToPage(second, { x: 30, y: 40, ...box });
+      change(doc, field);
+      return doc.save();
+    }
+    const FIRST = { page: 1, area: { x: 10, y: 30, width: 100, height: 20 } };
+    const SECOND = { page: 2, area: { x: 40, y: 30, width: 20, height: 100 } };
+
+    async function read(bytes: Uint8Array): Promise<FormField | undefined> {
+      await using doc = await openDocument(bytes);
+      return (await doc.formFields())[0];
+    }
+
+    it('gives them all, in the frame of each page', async () => {
+      setup();
+      const field = await read(await twoPlaces());
+      expect(field?.widgets).toEqual([FIRST, SECOND]);
+      expect(field).toMatchObject(FIRST);
+    });
+
+    it('finds the page from its annotations when the widget does not name it', async () => {
+      setup();
+      const field = await read(
+        await twoPlaces((_, { acroField }) => {
+          for (const widget of acroField.getWidgets()) widget.dict.delete(PDFName.of('P'));
+        }),
+      );
+      expect(field?.widgets).toEqual([FIRST, SECOND]);
+    });
+
+    it('leaves out a widget that no page shows', async () => {
+      setup();
+      const hide = (numbers: number[]) =>
+        twoPlaces((doc, { acroField }) => {
+          for (const number of numbers) {
+            acroField.getWidgets()[number]?.dict.delete(PDFName.of('P'));
+            doc.getPage(number).node.delete(PDFName.of('Annots'));
+          }
+        });
+      const second = await read(await hide([0]));
+      expect(second?.widgets).toEqual([SECOND]);
+      expect(second).not.toHaveProperty('page');
+      expect(await read(await hide([0, 1]))).not.toHaveProperty('widgets');
+    });
+
+    it('reads a field whose limits or places are damaged', async () => {
+      setup();
+      const field = await read(
+        await twoPlaces((_, { acroField }) => {
+          acroField.dict.set(PDFName.of('MaxLen'), PDFName.of('Many'));
+          acroField.getWidgets()[1]?.dict.set(PDFName.of('Rect'), PDFName.of('None'));
+        }),
+      );
+      expect(field).not.toHaveProperty('maxLength');
+      expect(field?.widgets).toHaveLength(2);
+    });
+
+    it('names the options that the file gives apart from the buttons', async () => {
+      setup();
+      const doc = await PDFDocument.create({ updateMetadata: false });
+      const page = doc.addPage([300, 400]);
+      const group = doc.getForm().createRadioGroup('size');
+      for (const [index, option] of ['a', 'b'].entries()) {
+        group.addOptionToPage(option, page, { x: 10 + index * 50, y: 350, width: 10, height: 10 });
+      }
+      const labels = ['Petit', 'Très grand'].map((text) => PDFHexString.fromText(text));
+      group.acroField.dict.set(PDFName.of('Opt'), doc.context.obj(labels));
+      const field = await read(await doc.save());
+      expect(field?.options).toEqual(['Petit', 'Très grand']);
+      expect(field?.widgets?.map(({ option }) => option)).toEqual(['Petit', 'Très grand']);
+    });
   });
 
   it('lists annotations with their ids, in displayed-page coordinates', async () => {
