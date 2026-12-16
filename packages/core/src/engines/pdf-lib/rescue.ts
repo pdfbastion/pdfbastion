@@ -77,13 +77,18 @@ type Orphans = ReadonlyMap<string, readonly PDFRef[]>;
 const isPageOrTree = (object: PDFObject | undefined): object is PDFPageLeaf | PDFPageTree =>
   object instanceof PDFPageLeaf || object instanceof PDFPageTree;
 
+const hasKids = (tree: PDFPageTree): boolean =>
+  tree.context.lookup(tree.get(name('Kids'))) instanceof PDFArray;
+
 /** What belongs to a node that is lost, by object number: the order most programs write pages in. */
 function findOrphans(context: PDFContext): Orphans {
   const orphans = new Map<string, PDFRef[]>();
   for (const [ref, object] of context.enumerateIndirectObjects()) {
     if (!isPageOrTree(object)) continue;
     const parent = object.get(name('Parent'));
-    if (context.lookup(parent) instanceof PDFPageTree) continue;
+    const owner = context.lookup(parent);
+    // A node that lost the list of its pages is of no more use than a lost node.
+    if (owner instanceof PDFPageTree && hasKids(owner)) continue;
     const key = parent instanceof PDFRef ? parent.toString() : '';
     const group = orphans.get(key);
     if (group) group.push(ref);
@@ -170,10 +175,13 @@ function mendTree(
     pages += inside.pages;
     guessed ||= inside.guessed;
   };
-  context
-    .lookupMaybe(tree.get(name('Kids')), PDFArray)
-    ?.asArray()
-    .forEach(add);
+  const kids = context.lookup(tree.get(name('Kids')));
+  if (kids instanceof PDFArray) kids.asArray().forEach(add);
+  else {
+    const found = orphans.get(ref.toString()) ?? [];
+    if (found.length > 1) guessed = true;
+    found.forEach(add);
+  }
   tree.set(name('Kids'), left);
   tree.set(name('Count'), context.obj(pages));
   return { pages, guessed };

@@ -350,3 +350,20 @@ describe('options', () => {
     expect(await verifySignatures(locked, { password: 'secret' })).toEqual([]);
   });
 });
+
+describe('a damaged list of pages', () => {
+  it.each([
+    ['/Pages 1 0 R', '/Pages 9 0 R'],
+    ['/Kids', '/Kidz'],
+    ['/Type /Pages', '/Type /Pagez'],
+  ])('still proves the signature wrong: %s', async (from, to) => {
+    const report = await verifyOne(patch(rsa, from, to));
+    expect(report).toMatchObject({
+      field: 'Signature1',
+      intact: false,
+      status: 'invalid',
+      problems: ['DIGEST_MISMATCH'],
+    });
+    expect(report.page).toBeUndefined();
+  });
+});

@@ -244,3 +244,46 @@ describe('repair of a file cut before its list of pages', () => {
     ).toBe('CORRUPT_FILE');
   });
 });
+
+describe('a file whose list of pages is damaged, but that PDFium opens', () => {
+  /** Two pages; `from` is replaced by text of the same length, so nothing moves. */
+  async function damaged(from: RegExp, to: (found: string) => string): Promise<Uint8Array> {
+    const text = latin1(await plainPdf(2));
+    const found = from.exec(text)?.[0] ?? '';
+    expect(found).not.toBe('');
+    expect(to(found)).toHaveLength(found.length);
+    const bytes = await plainPdf(2);
+    const at = text.indexOf(found);
+    bytes.set(new TextEncoder().encode(to(found)), at);
+    return bytes;
+  }
+  const CASES = {
+    'the catalog points to nothing': [
+      /\/Pages \d+ 0 R/,
+      (s: string) => s.replace(/\d/g, '9'),
+      false,
+    ],
+    'its root has no list': [/\/Kids/, () => '/Kidz', true],
+    'its root is not one': [/\/Type \/Pages/, () => '/Type /Pagez', true],
+  } as const;
+
+  it.each(Object.entries(CASES))('says that it is damaged: %s', async (_, [from, to]) => {
+    const input = await damaged(from, to);
+    expect(await failure(pdf(input).rotate({ degrees: 90 }).save())).toBe('CORRUPT_FILE');
+    expect(await failure(pdf(input).info())).toBe('CORRUPT_FILE');
+    await using doc = await openDocument(input);
+    expect(await failure(doc.info())).toBe('CORRUPT_FILE');
+    expect(await failure(doc.pageLabels())).toBe('CORRUPT_FILE');
+    expect(await failure(doc.bookmarks())).toBe('CORRUPT_FILE');
+    expect(await doc.attachments()).toEqual([]);
+  });
+
+  it.each(Object.entries(CASES))('repairs it: %s', async (_, [from, to, guessed]) => {
+    const { bytes, warnings } = await repair(await damaged(from, to));
+    expect(await pdf(bytes).toText()).toBe(await pdf(await plainPdf(2)).toText());
+    expect((await pdf(bytes).info()).pageCount).toBe(2);
+    expect(warnings.map((w) => w.split(':')[0])).toEqual(['REPAIR_INCOMPLETE']);
+    // The order is a guess, unless the list itself is whole.
+    expect(warnings[0]?.includes('check their order')).toBe(guessed);
+  });
+});
