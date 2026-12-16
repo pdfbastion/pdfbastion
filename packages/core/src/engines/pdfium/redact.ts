@@ -14,7 +14,16 @@ import type { Rect } from '../../api/geometry.ts';
 import { PdfBastionError } from '../../errors.ts';
 import type { TextMatcher } from '../../runtime/text-pattern.ts';
 import { live, loaded, type PdfiumDocument } from './adapter.ts';
-import { matchBoxes, publicMapping, type UserBox } from './text.ts';
+import {
+  charBox,
+  charLine,
+  isInvisible,
+  lineBand,
+  lineBox,
+  matchBoxes,
+  publicMapping,
+  type UserBox,
+} from './text.ts';
 
 // fpdf_edit.h
 const FPDF_PAGEOBJ_TEXT = 1;
@@ -220,6 +229,98 @@ function paintImage(
   } finally {
     if (target) m.FPDFBitmap_Destroy(target);
     m.FPDFBitmap_Destroy(source);
+  }
+}
+
+/** How far above the baseline the body of the letters goes, as a share of the font size. */
+const BODY = 0.5;
+
+/** A character as the redaction sees it. */
+interface Glyph {
+  /** The box PDFium gives it: flat, on the baseline, for an empty glyph. */
+  readonly box: UserBox;
+  /** Where it is read on the page: the body of the letter in the picture, for text over a scan. */
+  readonly shown: UserBox;
+}
+
+/** Every character of a loaded page that is not blank, hidden ones included. */
+function pageGlyphs(m: WrappedPdfiumModule, page: number): Glyph[] {
+  const textPage = m.FPDFText_LoadPage(page);
+  if (!textPage) throw new PdfBastionError('INTERNAL', 'PDFium could not read the text of a page.');
+  const memory = m.pdfium.wasmExports.malloc(32);
+  try {
+    const glyphs: Glyph[] = [];
+    const count = m.FPDFText_CountChars(textPage);
+    for (let i = 0; i < count; i++) {
+      const code = m.FPDFText_GetUnicode(textPage, i);
+      // An unknown character (code 0) still holds something.
+      if (code > 0 && code <= 0x10ffff && String.fromCodePoint(code).trim() === '') continue;
+      const box = charBox(m, textPage, i, memory);
+      if (!box) continue;
+      const line = charLine(m, textPage, i, memory);
+      const full = lineBox(box, line, isInvisible(m, textPage, i));
+      glyphs.push({ box, shown: full === box ? box : lineBand(box, line, BODY, 0) });
+    }
+    return glyphs;
+  } finally {
+    m.pdfium.wasmExports.free(memory);
+    m.FPDFText_ClosePage(textPage);
+  }
+}
+
+/** A character touched by less than this, in points, is next to a box, not under it. */
+const TOUCH = 0.05;
+
+/** The part of a glyph that counts when a box only touches its edge. */
+function core(box: UserBox): UserBox {
+  const x = box.right - box.left > 4 * TOUCH ? TOUCH : 0;
+  const y = box.top - box.bottom > 4 * TOUCH ? TOUCH : 0;
+  return {
+    left: box.left + x,
+    bottom: box.bottom + y,
+    right: box.right - x,
+    top: box.top - y,
+  };
+}
+
+/**
+ * Removes the text under the boxes from the content streams.
+ *
+ * What PDFium returns does not say whether text is left: it is `false` when a box has no text under
+ * it, and `true` on a page with an image even when hidden text stays. It also keeps an empty glyph
+ * (the text OCR puts over a scan) that a box does not surround, such as a box drawn over a word a
+ * little above its baseline. So the page is read again: what is left is removed glyph by glyph,
+ * and nothing is saved if a single one resists.
+ */
+function removeText(
+  m: WrappedPdfiumModule,
+  page: number,
+  index: number,
+  boxes: readonly UserBox[],
+  memory: Memory,
+): void {
+  const remove = (box: UserBox): void => {
+    memory.setFloat(0, box.left);
+    memory.setFloat(1, box.top);
+    memory.setFloat(2, box.right);
+    memory.setFloat(3, box.bottom);
+    m.EPDFText_RedactInRect(page, memory.pointer, true, false);
+  };
+  const left = (): Glyph[] =>
+    pageGlyphs(m, page).filter(({ shown }) => boxes.some((box) => overlaps(box, core(shown))));
+  for (const box of boxes) remove(box);
+  const resisting = left();
+  if (resisting.length === 0) return;
+  for (const { box } of resisting) {
+    remove({
+      left: box.left - TOUCH,
+      bottom: box.bottom - TOUCH,
+      right: box.right + TOUCH,
+      top: box.top + TOUCH,
+    });
+  }
+  if (left().length > 0) {
+    throw new PdfBastionError('INTERNAL', `PDFium could not redact page ${index + 1}.`);
   }
 }
 
@@ -450,15 +551,7 @@ export function redactPages(
       const boxes = [...areaBoxes, ...textBoxes];
       if (plan.matchers.length > 0 && hasImages(m, page)) pagesWithImages.push(index + 1);
       if (boxes.length === 0) continue;
-      for (const box of boxes) {
-        memory.setFloat(0, box.left);
-        memory.setFloat(1, box.top);
-        memory.setFloat(2, box.right);
-        memory.setFloat(3, box.bottom);
-        if (!m.EPDFText_RedactInRect(page, memory.pointer, true, false)) {
-          throw new PdfBastionError('INTERNAL', `PDFium could not redact page ${index + 1}.`);
-        }
-      }
+      removeText(m, page, index, boxes, memory);
       imagesRemoved += redactObjects(m, page, boxes, plan.fill, memory);
       // Displayed-page axes in user space: reading direction, then up.
       const right = [inverse[0], inverse[1]];
