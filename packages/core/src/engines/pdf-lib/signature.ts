@@ -14,6 +14,7 @@ import {
 
 import { PdfBastionError } from '../../errors.ts';
 import type { JsonRect, JsonSignature } from '../../operations/content-schemas.ts';
+import { annotsOf } from './annotations.ts';
 import {
   assertDrawable,
   type Canvas,
@@ -122,7 +123,7 @@ export function createSignatureField(
   });
   widget.setP(page.ref);
   widget.setFlagTo(AnnotationFlags.Print, true);
-  page.node.addAnnot(field.ref);
+  annotsOf(page).push(field.ref);
   raiseSignatureFlags(form, 1); // SignaturesExist: the document has a signature field
   return { field, widget };
 }

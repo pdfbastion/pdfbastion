@@ -35,5 +35,7 @@ const signed = await pdf(contract)
 To sign with a certificate, see [Sign with a certificate](./digital-signature.mdx). To check digital
 signatures, see [Verify signatures](./verify.mdx).
 
-To add a signature to a file that already holds digital signatures without breaking them, save
-with `save({ incremental: true })`.
+In a file that already holds digital signatures, do not draw one: Adobe Acrobat calls a signature
+invalid when the pages change after it. Use
+[`addSignature()`](./digital-signature.mdx#show-the-signature-on-the-page), which can show a name or an
+image too.

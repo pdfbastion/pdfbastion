@@ -80,8 +80,9 @@ export interface RunOptions {
 /** @public */
 export interface SaveOptions extends RunOptions {
   /**
-   * Append changes as an incremental update instead of rewriting the file: keeps existing
-   * digital signatures valid. Default `false`.
+   * Append changes as an incremental update instead of rewriting the file: what was digitally
+   * signed stays intact. Readers may still refuse some changes made after signing, such as text
+   * added to a page; filled fields, comments and more signatures are fine. Default `false`.
    */
   readonly incremental?: boolean;
   /** Fixed document ID and no generated dates, for byte-identical outputs. Default `false`. */

@@ -2,11 +2,16 @@
  * Annotation helpers shared by `removeAnnotations` and `flattenAnnotations`: visibility, removal
  * with popups. Listing lives in core (`pageAnnotations`), which `openDocument` also uses.
  */
-import type { PDFArray, PDFDict } from '@cantoo/pdf-lib';
+import type { PDFDict } from '@cantoo/pdf-lib';
 import { PDFName, PDFNumber, type PDFPage, PDFRef } from '@cantoo/pdf-lib';
 import type { PageAnnotation } from '@pdfbastion/core/internal/pdf-lib';
 
-export { annotationId, pageAnnotations, typeName } from '@pdfbastion/core/internal/pdf-lib';
+export {
+  annotationId,
+  annotsOf,
+  pageAnnotations,
+  typeName,
+} from '@pdfbastion/core/internal/pdf-lib';
 export type { PageAnnotation } from '@pdfbastion/core/internal/pdf-lib';
 
 const HIDDEN = 1 << 1;
@@ -37,13 +42,4 @@ export function removeFromPage(page: PDFPage, removed: readonly PageAnnotation[]
   }
   for (const index of [...drop].sort((a, b) => b - a)) annots.remove(index);
   if (annots.size() === 0) page.node.delete(PDFName.of('Annots'));
-}
-
-/** The page's `/Annots` array, created when missing. */
-export function annotsOf(page: PDFPage): PDFArray {
-  const existing = page.node.Annots();
-  if (existing) return existing;
-  const annots = page.doc.context.obj([]);
-  page.node.set(PDFName.of('Annots'), annots);
-  return annots;
 }

@@ -112,7 +112,7 @@ pdfbastion sign contract.pdf --p12 ann.p12 --p12-password … -o signed.pdf
 - **Legal value:** the docs say that this is an electronic signature, and that its legal value depends on the certificate, on how the key is kept, and on the country. They never call it "qualified".
 - The key is read in memory, imported as non-extractable, and never in an error, a warning or a recipe.
 - The code loads on first use. The size of the other functions does not change.
-- Before the release: a file opened in Adobe Acrobat and checked with the DSS validator.
+- Before the release: a file opened in Adobe Acrobat and checked with the DSS validator. Acrobat was tried on 2026-12-17, and showed two defects that no other tool did: a list of objects of another kind than that of the file, and a page content rewritten by pdf-lib when a field is added. Both are fixed, and tested without Acrobat.
 
 ## Left for later
 

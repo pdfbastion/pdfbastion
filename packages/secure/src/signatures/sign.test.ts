@@ -316,6 +316,28 @@ describe('the signed document', () => {
     expect(reports.at(-1)?.status).toBe('valid');
   });
 
+  it('changes nothing of the page but its list of annotations', async () => {
+    // Adobe Acrobat calls an earlier signature invalid when a later one touches the content.
+    const entries = async (bytes: Uint8Array): Promise<string[]> => {
+      const page = (await PDFDocument.load(bytes)).getPage(0).node;
+      return page
+        .entries()
+        .filter(([key]) => key !== PDFName.of('Annots'))
+        .map(([key, value]) => `${key.toString()} ${value.toString()}`);
+    };
+    const appearance = {
+      signature: { text: 'Bob' },
+      page: 1,
+      area: { x: 60, y: 80, width: 200, height: 50 },
+    };
+    for (const input of [file, await pdf(file).save(), corpus('form-fields.pdf')]) {
+      const before = await entries(input);
+      const first = await sign(input, { appearance });
+      expect(await entries(first)).toEqual(before);
+      expect(await entries(await sign(first))).toEqual(before);
+    }
+  });
+
   it('shows a change made after signing', async () => {
     const signed = await sign(file);
     const changed = signed.slice();
