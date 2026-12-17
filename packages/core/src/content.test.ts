@@ -162,6 +162,23 @@ describe('addText', () => {
     expect(error.message).toContain('font: { file }');
   });
 
+  it('refuses a font without outlines, such as the NISC18030 of macOS', async () => {
+    // Without its measures: the table is there, under a name that nothing reads.
+    const file = testFont('ABC');
+    const at = Array.from(file, (byte) => String.fromCharCode(byte))
+      .join('')
+      .indexOf('hhea');
+    expect(at).toBeGreaterThan(0);
+    file[at] = 'x'.charCodeAt(0);
+    const error = await rejection(
+      pdf(await samplePdf({ pages: 1 }))
+        .addText({ text: 'A', at: { x: 0, y: 0 }, font: { file } })
+        .save(),
+    );
+    expect(error.code).toBe('INVALID_INPUT');
+    expect(error.message).toContain('can be embedded');
+  });
+
   it('embeds a font whole when it cannot be reduced, such as the Courier New of macOS', async () => {
     const { default: fontkit } = await import('@cantoo/fontkit');
     const file = testFont(String.fromCharCode(...Array.from({ length: 200 }, (_, i) => 65 + i)));

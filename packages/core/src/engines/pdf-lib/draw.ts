@@ -434,9 +434,12 @@ async function embedFontFile(ctx: DrawingContext, ref: InputRef): Promise<Loaded
   const bytes = await ctx.readInput(ref);
   const { default: fontkit } = await import('@cantoo/fontkit');
   pdf.registerFontkit(fontkit);
-  let font: PDFFont;
   try {
-    font = await pdf.embedFont(bytes, { subset: canBeSubset(fontkit, bytes) });
+    const font = await pdf.embedFont(bytes, { subset: canBeSubset(fontkit, bytes) });
+    const characters = new Set(font.getCharacterSet());
+    // A font made of pictures only, such as the NISC18030 of macOS, opens but has no measures.
+    font.heightAtSize(1);
+    return { font, standard: false, characters };
   } catch (cause) {
     throw new PdfBastionError(
       'INVALID_INPUT',
@@ -444,7 +447,6 @@ async function embedFontFile(ctx: DrawingContext, ref: InputRef): Promise<Loaded
       { details: { input: ref.$input }, cause },
     );
   }
-  return { font, standard: false, characters: new Set(font.getCharacterSet()) };
 }
 
 /** What fonts and images need: the document, and the files given with the options. @internal */
