@@ -46,5 +46,8 @@ A pipeline is not a promise: it records steps. Call a terminal method such as `s
 ## How do I keep a digital signature valid?
 
 Save with `save({ incremental: true })`: the changes are added at the end of the original file instead of
-rewriting it. The signature stays intact, and readers (like
-[`verifySignatures`](./guides/verify.mdx)) report that something was added after it.
+rewriting it. What was signed stays as it was, and readers report that something was added after it.
+
+What you add matters too. Adobe Acrobat accepts filled fields, comments and more signatures, but calls
+the signature invalid when the pages change, as with `addText()` or `signVisual()`. See
+[After signing](./guides/digital-signature.mdx#after-signing).

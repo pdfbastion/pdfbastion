@@ -70,6 +70,21 @@ const signed = await addSignature(contract, {
 [`addFormFields`](./forms.mdx#create-fields) makes such a field. Add those of every signer before the
 first one signs.
 
+## After signing
+
+A signed file can still receive some additions, with `save({ incremental: true })`. This is what Adobe
+Acrobat says of the signatures already there:
+
+| Added after signing                                | Signature in Acrobat                            |
+| -------------------------------------------------- | ----------------------------------------------- |
+| Another signature (`addSignature`)                 | accepted                                        |
+| Filled fields (`fillForm`)                         | accepted                                        |
+| Comments (`addAnnotations`)                        | accepted, and the change is reported            |
+| Text, images or drawings (`addText`, `signVisual`) | **invalid**, as the content of the page changed |
+| Anything saved without `incremental`               | **invalid**                                     |
+
+`verifySignatures` reports them all with `CHANGED_AFTER_SIGNING`, without judging the change.
+
 ## Use a card or a signing service
 
 Cards, tokens and signing services never give their key. Give the certificates, and a function that

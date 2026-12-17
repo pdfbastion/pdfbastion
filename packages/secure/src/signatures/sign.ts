@@ -218,7 +218,7 @@ interface Prepared {
 /** Write the file with the signature dictionary, and the positions it covers. */
 async function prepare(
   original: Uint8Array,
-  { pdf }: PdfLibDocument,
+  { pdf, streamed }: PdfLibDocument,
   { field }: Place,
   { reason, location }: SignatureOptions,
   room: number,
@@ -242,7 +242,7 @@ async function prepare(
   raiseSignatureFlags(pdf.getForm(), 3); // signed, and to be changed by additions only
 
   const bytes = await pdf.save({
-    useObjectStreams: false,
+    useObjectStreams: streamed === true,
     rewrite: false,
     updateFieldAppearances: false,
   });

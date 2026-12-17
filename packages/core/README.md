@@ -50,8 +50,9 @@ they fail with `UNSUPPORTED_OPERATION`, naming the package to install.
 - `save({ deterministic: true })` gives byte-identical output for identical input and steps.
 - `save({ linearize: true })` orders the file so that a reader can show the first page before the
   rest is downloaded ("fast web view"). Not possible with `incremental`.
-- `save({ incremental: true })` appends the changes to the original bytes, which keeps existing
-  digital signatures valid. `protect()` and `sanitize()` cannot be saved this way: encryption
+- `save({ incremental: true })` appends the changes to the original bytes, which keeps what was
+  signed intact. Adobe Acrobat still calls a signature invalid when the content of the pages changes after
+  it; filled fields, comments and more signatures are fine. `protect()` and `sanitize()` cannot be saved this way: encryption
   covers every object, and removed data would stay in the original bytes.
 - An encrypted input is never saved without its encryption by accident: the pipeline needs
   `unlock()` or `protect()` (from `@pdfbastion/secure`). Reading its text, images or info needs
