@@ -1,5 +1,24 @@
 # @pdfbastion/secure
 
+## 1.1.0
+
+### Minor Changes
+
+- 8c018f0: `addSignature()` signs a PDF with a certificate, in the PAdES format. The signer is a `.p12` or `.pfx` file with its password, or a function that asks a card or a signing service. It signs an empty field of the document or a new one, with or without a name or an image on the page, and keeps the signatures the file already has.
+  
+  On the command line: `pdfbastion sign contract.pdf --p12 ann.p12 -o signed.pdf`.
+  
+  A new error code, `SIGNER_FAILED`, says that the function of the signer failed.
+
+### Patch Changes
+
+- d406fd0: Files saved with `save({ incremental: true })` keep their digital signatures valid in Adobe Acrobat. When the file listed its objects in a stream, as most files do today, the changes were added with a table instead: Acrobat then called the signatures invalid, although nothing signed had changed.
+  
+  The docs now say which changes Acrobat accepts after signing: filled fields, comments and more signatures, but not text or drawings on a page.
+- Updated dependencies [8c018f0]
+- Updated dependencies [d406fd0]
+  - @pdfbastion/core@1.1.0
+
 ## 1.0.0
 
 ### Major Changes
