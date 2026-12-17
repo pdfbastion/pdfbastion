@@ -12,6 +12,7 @@
     "layers",
     "forms",
     "sign",
+    "digital-signature",
     "verify",
     "protect",
     "redact",

@@ -12,6 +12,8 @@ export interface PdfLibDocument {
   readonly encryption: DocumentInfo['encryption'];
   /** Opened with `forIncrementalUpdate`: saved as an update appended to the input. */
   readonly incremental: boolean;
+  /** For an incremental save: the list of objects of the file is a stream, not a table. */
+  readonly streamed?: boolean;
   /** Set when a step wrote the modification date itself. */
   modificationDateSet: boolean;
 }

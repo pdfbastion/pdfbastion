@@ -8,7 +8,13 @@ import * as z from 'zod/mini';
 import { colorSchema, pageNumberSchema } from '../recipe/schema.ts';
 import type { PersonalDataType } from '../api/operations.ts';
 import { PERSONAL_DATA_TYPES } from '../runtime/pii.ts';
-import { rectShape } from './content-schemas.ts';
+import {
+  type JsonRect,
+  type JsonSignature,
+  rectSchema,
+  rectShape,
+  signatureSchema,
+} from './content-schemas.ts';
 
 type Opt<T> = T | undefined;
 
@@ -168,3 +174,27 @@ export const secureSchemas: { readonly [K in SecureOp]: z.core.$ZodType<SecureAr
     privateData: flag,
   }),
 };
+
+/** The options of `addSignature()` that say what is written, with files as references. @internal */
+export interface SignatureOptions {
+  field?: Opt<string>;
+  appearance?: Opt<{ signature: JsonSignature; page?: Opt<number>; area?: Opt<JsonRect> }>;
+  reason?: Opt<string>;
+  location?: Opt<string>;
+}
+
+const shortText = z.string().check(z.minLength(1), z.maxLength(1000));
+
+/** @internal */
+export const signatureOptionsSchema: z.core.$ZodType<SignatureOptions> = z.strictObject({
+  field: z.optional(shortText),
+  appearance: z.optional(
+    z.strictObject({
+      signature: signatureSchema,
+      page: z.optional(pageNumberSchema),
+      area: z.optional(rectSchema),
+    }),
+  ),
+  reason: z.optional(shortText),
+  location: z.optional(shortText),
+});

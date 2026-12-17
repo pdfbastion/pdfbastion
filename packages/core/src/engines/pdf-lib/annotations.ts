@@ -2,7 +2,7 @@
  * A page's annotations as listed in its `/Annots` array, with their library type names and ids.
  * Shared by the annotate plugin and `openDocument().annotations`.
  */
-import { PDFDict, PDFName, type PDFPage, PDFRef } from '@cantoo/pdf-lib';
+import { type PDFArray, PDFDict, PDFName, type PDFPage, PDFRef } from '@cantoo/pdf-lib';
 
 /** An annotation of a page, as listed in its `/Annots` array. @internal */
 export interface PageAnnotation {
@@ -62,4 +62,19 @@ export function pageAnnotations(page: PDFPage, pageNumber: number): PageAnnotati
     });
   }
   return list;
+}
+
+/**
+ * The page's `/Annots` array, created when missing. Not `page.node.addAnnot()` of pdf-lib, which
+ * also rewrites the content of the page: in a signed file, Adobe Acrobat takes that for a change of
+ * the document, and calls the signature invalid.
+ *
+ * @internal
+ */
+export function annotsOf(page: PDFPage): PDFArray {
+  const existing = page.node.Annots();
+  if (existing) return existing;
+  const annots = page.doc.context.obj([]);
+  page.node.set(PDFName.of('Annots'), annots);
+  return annots;
 }

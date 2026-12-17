@@ -55,6 +55,9 @@ pdfbastion images slides.pdf --extract -o pictures/
 # Inspect: pages, metadata, encryption, forms.
 pdfbastion info report.pdf --json
 
+# Sign with a certificate.
+pdfbastion sign contract.pdf --p12 ann.p12 --p12-password-file password.txt -o signed.pdf
+
 # Check digital signatures. Exits with 1 unless every signature is valid.
 pdfbastion verify contract.pdf --trust company-root.pem
 
@@ -84,6 +87,10 @@ To change the password of a file, give `protect` both the current one and the ne
 ```bash
 pdfbastion protect locked.pdf --password secret --user-password 'another one' -o changed.pdf
 ```
+
+To show the signature on the page, give `sign` a `--text` or an `--image`, with
+`--area page:x,y,width,height`, or the `--field` of the form to sign. See
+[Sign with a certificate](./digital-signature.mdx).
 
 See [what each restriction means](./protect.mdx#limit-what-people-can-do), and what `repair`
 [cannot get back](./repair.mdx).

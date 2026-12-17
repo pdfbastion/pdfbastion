@@ -96,8 +96,14 @@
   },
   {
     "name": "@pdfbastion/secure: plugin entry and its operations, loaded on first use (dependencies excluded)",
-    "path": ["packages/secure/dist/*.js"],
+    "path": ["packages/secure/dist/*.js", "!packages/secure/dist/sign-*.js"],
     "limit": "24 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/secure addSignature(), loaded on first use (dependencies excluded)",
+    "path": ["packages/secure/dist/sign-*.js"],
+    "limit": "13 kB",
     "gzip": true
   },
   {

@@ -6,6 +6,7 @@ import { EncryptedPDFError, PDFDocument } from '@cantoo/pdf-lib';
 import type { EngineOpenOptions, EngineSaveOptions } from '../../api/plugin.ts';
 import { PdfBastionError } from '../../errors.ts';
 import type { InfoCapableAdapter } from '../../runtime/execute.ts';
+import { endsWithStream } from './cross-references.ts';
 import type { PdfLibDocument } from './document.ts';
 import { documentInfo, encryptionInfo } from './info.ts';
 import { scanJavaScript } from './javascript.ts';
@@ -43,7 +44,13 @@ async function open(bytes: Uint8Array, options: EngineOpenOptions): Promise<PdfL
     throw corrupt(cause);
   }
   if (!probe.isEncrypted) {
-    return { pdf: probe, encryption: null, incremental, modificationDateSet: false };
+    return {
+      pdf: probe,
+      encryption: null,
+      incremental,
+      ...(incremental ? { streamed: endsWithStream(bytes) } : {}),
+      modificationDateSet: false,
+    };
   }
   if (incremental) {
     throw new PdfBastionError(
@@ -115,7 +122,7 @@ async function save(doc: PdfLibDocument, options: EngineSaveOptions): Promise<Ui
     encryptStrings(pdf);
   }
   return pdf.save({
-    useObjectStreams: !incremental,
+    useObjectStreams: !incremental || doc.streamed === true,
     rewrite: !incremental,
     updateFieldAppearances: false,
   });

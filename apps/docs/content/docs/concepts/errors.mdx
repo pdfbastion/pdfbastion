@@ -47,6 +47,7 @@ A later version may add codes: keep a general message for those you do not know.
 | `PAGE_OUT_OF_RANGE`          | The document does not have this page.                                                                                                |
 | `FORM_FIELD_NOT_FOUND`       | The form does not have this field.                                                                                                   |
 | `FORM_FIELD_EXISTS`          | The form already has a field with this name.                                                                                         |
+| `SIGNER_FAILED`              | The function you gave to `addSignature()` failed, or its result does not match the certificate. `cause` holds its error.             |
 | `LIMIT_EXCEEDED`             | A limit was reached: file size, number of pages, time or pixels. `details.limit` says which, and `configure()` sets the first three. |
 | `ABORTED`                    | Your `signal` stopped the run.                                                                                                       |
 | `WORKER_FAILED`              | The [worker](./workers.mdx) stopped unexpectedly, for instance for lack of memory.                                                   |

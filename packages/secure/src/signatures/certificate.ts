@@ -351,10 +351,56 @@ export async function verifySignature(
   );
 }
 
+/**
+ * The kind of key of a certificate: `RSA`, or the name of a curve. `undefined` when the key is not
+ * supported for signing.
+ */
+export function keyOf(certificate: Certificate): string | undefined {
+  const [algorithm] = children(certificate.publicKey);
+  if (!algorithm) return undefined;
+  const [type, parameters] = children(algorithm);
+  const oid = oidOf(type);
+  if (oid === RSA) return 'RSA';
+  return oid === EC && parameters?.tag === TAG.oid ? CURVES[oidOf(parameters)]?.name : undefined;
+}
+
+/**
+ * An ECDSA private key (PKCS #8) with its public key, taken from the certificate when it is left
+ * out: Java writes such keys, and Firefox refuses them. Other keys are given back as they are.
+ */
+export function completeKey(
+  pkcs8: Uint8Array<ArrayBuffer>,
+  certificate: Certificate,
+): Uint8Array<ArrayBuffer> {
+  const [version, algorithm, key] = children(expectTag(readDer(pkcs8), TAG.sequence));
+  if (!version || !algorithm || oidOf(children(algorithm)[0]) !== EC) return pkcs8;
+  const parts = children(expectTag(readDer(octets(key)), TAG.sequence));
+  const [, publicBits] = children(certificate.publicKey);
+  if (!publicBits || parts.some(({ tag }) => tag === 0xa1)) return pkcs8;
+  return encodeDer(
+    TAG.sequence,
+    version.bytes,
+    algorithm.bytes,
+    encodeDer(
+      TAG.octetString,
+      encodeDer(
+        TAG.sequence,
+        ...parts.map(({ bytes }) => bytes),
+        encodeDer(0xa1, publicBits.bytes),
+      ),
+    ),
+  );
+}
+
 // ─── chains ────────────────────────────────────────────────────────────────────────────────
 
 export function validAt(certificate: Certificate, date: Date): boolean {
   return certificate.validFrom <= date && date <= certificate.validTo;
+}
+
+/** Whether the certificate is for signing documents, as far as it says. */
+export function maySign({ keyUsage }: Certificate): boolean {
+  return keyUsage === undefined || (keyUsage & (DIGITAL_SIGNATURE | NON_REPUDIATION)) !== 0;
 }
 
 const MAX_CHAIN = 8;
@@ -371,8 +417,7 @@ export async function isTrusted(
   anchors: readonly Certificate[],
   date: Date,
 ): Promise<boolean> {
-  const usage = leaf.keyUsage;
-  if (usage !== undefined && (usage & (DIGITAL_SIGNATURE | NON_REPUDIATION)) === 0) return false;
+  if (!maySign(leaf)) return false;
   const isAnchor = (certificate: Certificate): boolean =>
     anchors.some((anchor) => sameBytes(anchor.bytes, certificate.bytes));
   let checks = 0;

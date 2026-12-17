@@ -1,6 +1,6 @@
 /**
- * PDF Bastion plugin: password protection, true redaction and sanitization of PDFs, and
- * `verifySignatures()`, which checks digital signatures. Register the plugin with
+ * PDF Bastion plugin: password protection, true redaction and sanitization of PDFs, and digital
+ * signatures: `addSignature()` signs, `verifySignatures()` checks. Register the plugin with
  * `use(securePlugin)`; the all-in-one `pdfbastion` package does it for you.
  *
  * @packageDocumentation
@@ -9,8 +9,16 @@ import type { PdfBastionPlugin, PdfSource } from '@pdfbastion/core';
 import { argsParser, checkOptions, RUN_OPTIONS, secureSchemas } from '@pdfbastion/core/internal';
 
 import packageJson from '../package.json' with { type: 'json' };
+import type { AddSignatureOptions } from './signatures/options.ts';
 import type { SignatureReport, VerifyOptions } from './signatures/report.ts';
 
+export type {
+  AddSignatureOptions,
+  ExternalSigner,
+  SignatureAlgorithm,
+  SignatureAppearance,
+  SignerFile,
+} from './signatures/options.ts';
 export type {
   CertificateInfo,
   SignatureProblem,
@@ -92,4 +100,30 @@ export async function verifySignatures(
   checkOptions('verifySignatures()', options, ['password', 'trusted', ...RUN_OPTIONS]);
   const { verify } = await import('./signatures/verify.ts');
   return verify(input, options);
+}
+
+/**
+ * Sign a PDF with a certificate, in the PAdES format. The signature is added after the bytes of the
+ * file, so those it already has stay valid. Needs no `use()`.
+ *
+ * Sign last: any later change of the file shows as made after signing. An encrypted file cannot be
+ * signed. The date is the one of this computer, and who signed is only as sure as the certificate:
+ * see the guide.
+ *
+ * @example
+ * ```ts
+ * const signed = await addSignature(contract, {
+ *   signer: { p12: file, password },
+ *   reason: 'I approve this contract',
+ * });
+ * ```
+ *
+ * @public
+ */
+export async function addSignature(
+  input: PdfSource,
+  options: AddSignatureOptions,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const { sign } = await import('./signatures/sign.ts');
+  return sign(input, options);
 }

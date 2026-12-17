@@ -6,17 +6,14 @@
 import * as z from 'zod/mini';
 
 import type { Anchor } from '../api/geometry.ts';
-import {
-  inputRefSchema,
-  type JsonPageSelection,
-  pageNumberSchema,
-  pageSelectionSchema,
-} from '../recipe/schema.ts';
+import { type JsonPageSelection, pageNumberSchema, pageSelectionSchema } from '../recipe/schema.ts';
 import {
   anchorSchema,
   type JsonRect,
+  type JsonSignature,
   type JsonTextStyle,
   rectSchema,
+  signatureSchema,
   textSchema,
   textStyleShape,
 } from './content-schemas.ts';
@@ -72,7 +69,7 @@ export interface FormsArgsMap {
   };
   flattenForm: Record<never, never>;
   signVisual: {
-    signature: { image: { $input: string } } | ({ text: string } & JsonTextStyle);
+    signature: JsonSignature;
     pages: JsonPageSelection;
     area: JsonRect;
     date?: Opt<boolean | { locale?: Opt<string>; style?: Opt<'short' | 'long'> }>;
@@ -171,10 +168,7 @@ export const formsSchemas: { readonly [K in FormsOp]: z.core.$ZodType<FormsArgsM
   }),
   flattenForm: z.strictObject({}),
   signVisual: z.strictObject({
-    signature: z.union([
-      z.strictObject({ image: inputRefSchema }),
-      z.strictObject({ text: textSchema, ...textStyleShape }),
-    ]),
+    signature: signatureSchema,
     pages: pageSelectionSchema,
     area: rectSchema,
     date: z.optional(

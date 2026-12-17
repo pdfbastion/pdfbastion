@@ -8,7 +8,12 @@
  */
 export { readPageAnnotations } from './engines/pdf-lib/annotation-data.ts';
 export type { AnnotationData, ReadAnnotation } from './engines/pdf-lib/annotation-data.ts';
-export { annotationId, pageAnnotations, typeName } from './engines/pdf-lib/annotations.ts';
+export {
+  annotationId,
+  annotsOf,
+  pageAnnotations,
+  typeName,
+} from './engines/pdf-lib/annotations.ts';
 export type { PageAnnotation } from './engines/pdf-lib/annotations.ts';
 export type { PdfLibDocument } from './engines/pdf-lib/document.ts';
 export {
@@ -32,6 +37,7 @@ export {
   userBounds,
 } from './engines/pdf-lib/draw.ts';
 export type {
+  DrawingContext,
   JsonFont,
   LoadedFont,
   Matrix,
@@ -40,6 +46,12 @@ export type {
   TextPlacement,
   UserRect,
 } from './engines/pdf-lib/draw.ts';
+export {
+  assertNewName,
+  createSignatureField,
+  raiseSignatureFlags,
+  signatureDrawer,
+} from './engines/pdf-lib/signature.ts';
 export { embedImageInput } from './engines/pdf-lib/images.ts';
 export { layerStates } from './engines/pdf-lib/layers.ts';
 export { scanJavaScript } from './engines/pdf-lib/javascript.ts';
@@ -50,6 +62,7 @@ export {
   nameOf,
   nameTreeEntries,
   numberOf,
+  pageFinder,
   resolve,
   walkFields,
 } from './engines/pdf-lib/objects.ts';

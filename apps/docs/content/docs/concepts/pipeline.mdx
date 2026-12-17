@@ -58,7 +58,7 @@ flattened. [Errors and warnings](./errors.mdx) lists them all.
 ## Saving
 
 `save()` rewrites the whole file. `save({ incremental: true })` appends the changes instead, which
-keeps existing digital signatures valid. `save({ deterministic: true })` gives byte-identical
+keeps what was signed intact: see [After signing](../guides/digital-signature.mdx#after-signing). `save({ deterministic: true })` gives byte-identical
 output for identical input. Document JavaScript is removed on save, with a `JAVASCRIPT_REMOVED`
 warning, unless you pass `keepJavaScript: true`.
 

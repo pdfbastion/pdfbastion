@@ -173,6 +173,27 @@ export function encodeDer(tag: number, ...content: readonly Uint8Array[]): Uint8
   return concat([Uint8Array.of(tag, ...length), body]);
 }
 
+/** Write an OBJECT IDENTIFIER: `1.2.840.113549.1.7.2`. */
+export function encodeOid(oid: string): Uint8Array<ArrayBuffer> {
+  const [first = 0, second = 0, ...rest] = oid.split('.').map(Number);
+  const bytes = [first * 40 + second, ...rest].flatMap((arc) => {
+    const digits = [arc % 128];
+    for (let left = Math.floor(arc / 128); left > 0; left = Math.floor(left / 128)) {
+      digits.unshift((left % 128) + 128);
+    }
+    return digits;
+  });
+  return encodeDer(TAG.oid, Uint8Array.from(bytes));
+}
+
+/** Write a positive INTEGER from its bytes, most significant first. */
+export function encodeInteger(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const start = bytes.findIndex((byte) => byte !== 0);
+  const value = start < 0 ? Uint8Array.of(0) : bytes.subarray(start);
+  // A first bit of 1 would make it negative.
+  return encodeDer(TAG.integer, ...((value[0] ?? 0) > 0x7f ? [Uint8Array.of(0)] : []), value);
+}
+
 /** A UTCTime or GeneralizedTime. */
 export function timeOf(node: DerNode | undefined): Date {
   const text = node ? new TextDecoder('latin1').decode(node.content) : '';

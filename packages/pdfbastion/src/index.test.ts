@@ -6,6 +6,7 @@ import { shutdownWorkerPool, workerPoolStats } from '@pdfbastion/core/internal/w
 import { afterAll, describe, expect, it } from 'vitest';
 
 import {
+  addSignature,
   annotatePlugin,
   configure,
   formsPlugin,
@@ -14,7 +15,18 @@ import {
   type RecipeV1,
   runRecipe,
   securePlugin,
+  verifySignatures,
 } from './index.ts';
+
+// This package has no Node typings: the Node API used here is typed by hand.
+const fsModule = 'node:fs/promises';
+const fs = (await import(/* @vite-ignore */ fsModule)) as {
+  readFile(path: URL): Promise<Uint8Array>;
+};
+const p256 = async (): Promise<Uint8Array> =>
+  new Uint8Array(
+    await fs.readFile(new URL('../../../test-corpus/signers/p256.p12', import.meta.url)),
+  );
 
 afterAll(async () => {
   await shutdownWorkerPool();
@@ -63,6 +75,43 @@ describe('pdfbastion', () => {
     const result = await runRecipe(old, { inputs: { main } });
     if (result.kind !== 'images') throw new Error('Expected images');
     expect(result.images).toEqual(today);
+  });
+
+  it('draws a digital signature as signVisual draws one, on turned pages too', async () => {
+    const area = { x: 60, y: 80, width: 200, height: 50 };
+    const font = { font: 'Courier', color: '#b91c1c' } as const;
+    const signer = { p12: await p256(), password: 'secret' };
+    for (const degrees of [undefined, 90, 180, 270] as const) {
+      const blank = pdf(await samplePdf({ pages: 1 }));
+      const file = await (degrees === undefined ? blank : blank.rotate({ degrees })).save();
+      for (const signature of [{ text: 'Ann Smith' }, { text: 'Ann', ...font, size: 14 }]) {
+        const signed = await addSignature(file, {
+          signer,
+          appearance: { signature, page: 1, area },
+        });
+        // A margin of 8 % of the height, left and right.
+        const inside = { ...area, x: 64, width: 192 };
+        const drawn = pdf(file).signVisual({ signature, pages: [1], area: inside });
+        expect(await pdf(signed).toImages({ dpi: 100 })).toEqual(
+          await drawn.toImages({ dpi: 100 }),
+        );
+      }
+    }
+  });
+
+  it('signs in an empty field made by addFormFields', async () => {
+    const area = { x: 60, y: 80, width: 200, height: 50 };
+    const form = await pdf(await samplePdf({ pages: 1 }))
+      .addFormFields([{ type: 'signature', name: 'client', page: 1, area }])
+      .save();
+    const signed = await addSignature(form, {
+      signer: { p12: await p256(), password: 'secret' },
+      field: 'client',
+      appearance: { signature: { text: 'Ann Smith' } },
+    });
+    expect(await verifySignatures(signed)).toMatchObject([
+      { field: 'client', page: 1, status: 'valid' },
+    ]);
   });
 
   it('runs protect and sanitize without use()', async () => {

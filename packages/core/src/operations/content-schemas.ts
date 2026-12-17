@@ -125,3 +125,12 @@ export const anchorSchema: z.core.$ZodType<Anchor> = z.enum([
 export const textSchema: z.core.$ZodType<string> = z
   .string()
   .check(z.minLength(1), z.maxLength(100_000));
+
+/** A drawn signature, in recipe form. @internal */
+export type JsonSignature = { image: { $input: string } } | ({ text: string } & JsonTextStyle);
+
+/** @internal */
+export const signatureSchema: z.core.$ZodType<JsonSignature> = z.union([
+  z.strictObject({ image: inputRefSchema }),
+  z.strictObject({ text: textSchema, ...textStyleShape }),
+]);

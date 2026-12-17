@@ -11,6 +11,7 @@ import {
   PDFStream,
   PDFString,
   type PDFContext,
+  type PDFDocument,
   type PDFObject,
 } from '@cantoo/pdf-lib';
 
@@ -106,4 +107,31 @@ export function walkFields(
     if (kids && hasFieldKids) for (let i = 0; i < kids.size(); i += 1) walk(kids.get(i), depth + 1);
   };
   for (let i = 0; i < fields.size(); i += 1) walk(fields.get(i), 0);
+}
+
+/**
+ * Finds the index of the page showing a form widget, from its /P entry or the pages' /Annots. The
+ * pages are read on first need.
+ *
+ * @internal
+ */
+export function pageFinder(pdf: PDFDocument): (widget: PDFDict) => number | undefined {
+  let byPage: Map<PDFObject, number> | undefined;
+  let byAnnotation: Map<PDFObject, number> | undefined;
+  return (widget) => {
+    byPage ??= new Map(pdf.getPages().map((page, index) => [page.ref, index]));
+    const pageRef = widget.get(name('P'));
+    const index = pageRef && byPage.get(pageRef);
+    if (index !== undefined) return index;
+    if (!byAnnotation) {
+      byAnnotation = new Map();
+      for (const [at, page] of pdf.getPages().entries()) {
+        for (const entry of page.node.Annots()?.asArray() ?? []) {
+          if (!byAnnotation.has(entry)) byAnnotation.set(entry, at);
+        }
+      }
+    }
+    const ref = pdf.context.getObjectRef(widget);
+    return byAnnotation.get(widget) ?? (ref && byAnnotation.get(ref));
+  };
 }
