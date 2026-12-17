@@ -52,6 +52,10 @@ pdfbastion text report.pdf --json
 pdfbastion images slides.pdf --format jpeg --dpi 200 -o slides/
 pdfbastion images slides.pdf --extract -o pictures/
 
+# Make a PDF from Markdown or plain text, with the images of the same folder.
+pdfbastion create notes.md -o notes.pdf
+pdfbastion create notes.txt --font Courier -o notes.pdf
+
 # Inspect: pages, metadata, encryption, forms.
 pdfbastion info report.pdf --json
 
@@ -94,6 +98,8 @@ To show the signature on the page, give `sign` a `--text` or an `--image`, with
 
 See [what each restriction means](./protect.mdx#limit-what-people-can-do), and what `repair`
 [cannot get back](./repair.mdx).
+
+See [Create from text](./text.mdx) for what `create` keeps of Markdown.
 
 For `ocr`, see [where to get language files](./ocr.mdx#language-files).
 

@@ -33,6 +33,17 @@ Their own dependencies:
 | `restructure`             | 3.0.2   | MIT        | fontkit          |
 | `comlink`                 | 4.4.2   | Apache-2.0 | tesseract-wasm   |
 
+Written into the file that `fromMarkdown()` loads, with their licenses in `dist/licenses/`:
+
+| Library       | Version | License      | Used for         |
+| ------------- | ------- | ------------ | ---------------- |
+| `markdown-it` | 14.3.3  | MIT          | Reading Markdown |
+| `entities`    | 4.5.0   | BSD-2-Clause | markdown-it      |
+| `linkify-it`  | 5.0.2   | MIT          | markdown-it      |
+| `mdurl`       | 2.1.0   | MIT          | markdown-it      |
+| `punycode.js` | 2.3.1   | MIT          | markdown-it      |
+| `uc.micro`    | 2.1.0   | MIT          | markdown-it      |
+
 The image codecs come from Google's [Squoosh](https://github.com/GoogleChromeLabs/squoosh) app,
 packaged by jSquash.
 

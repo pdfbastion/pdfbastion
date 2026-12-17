@@ -24,6 +24,7 @@ const PAGES = [
   '/docs/concepts/recipes',
   '/docs/guides/redact',
   '/docs/guides/digital-signature',
+  '/docs/guides/text',
   '/docs/api/core',
   '/docs/concepts/versions',
   '/docs/upgrade',

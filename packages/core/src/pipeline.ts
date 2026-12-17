@@ -2,7 +2,7 @@
  * The fluent pipeline: an immutable list of steps, compiled to a recipe and executed by a
  * terminal method.
  */
-import type { ImageInput, OpenOptions, PdfInput, PdfSource } from './api/inputs.ts';
+import type { BinaryInput, ImageInput, OpenOptions, PdfInput, PdfSource } from './api/inputs.ts';
 import type {
   AddImageOptions,
   AddLinkOptions,
@@ -21,6 +21,8 @@ import type {
   FormFieldInput,
   FormValuesInput,
   FromImagesOptions,
+  FromMarkdownOptions,
+  FromTextOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
   InsertBlankOptions,
@@ -41,6 +43,7 @@ import type {
   SignVisualOptions,
   SplitNaming,
   SplitOptions,
+  TextSource,
   WatermarkOptions,
 } from './api/operations.ts';
 import type { PageNumber, PageSelection } from './api/pages.ts';
@@ -60,9 +63,13 @@ import type { RecipeResult, RunRecipeOptions } from './api/run.ts';
 import { PdfBastionError } from './errors.ts';
 import { compile, type LiveStep } from './recipe/compile.ts';
 import { checkOptions, RUN_OPTIONS } from './recipe/explain.ts';
+import { isBinaryInput } from './runtime/read-input.ts';
 import { run } from './runtime/run.ts';
 
-/** The PDF given to `pdf()`; `undefined` for pipelines started by `fromImages()`. */
+/** Functions that start a pipeline: `op()` cannot add them to one. */
+const SOURCE_NAMES: ReadonlySet<string> = new Set(['fromImages', 'fromText', 'fromMarkdown']);
+
+/** The PDF given to `pdf()`; `undefined` for those started by `fromImages()`… */
 type Main = { readonly input: PdfInput; readonly options: OpenOptions } | undefined;
 
 function runOptions(options: RunOptions | undefined): RunOptions {
@@ -250,7 +257,7 @@ class Pipeline implements PdfPipeline {
     if (typeof name !== 'string' || (name as string) === '') {
       throw new PdfBastionError('INVALID_ARGUMENT', 'op() needs an operation name.');
     }
-    if (name === 'split' || name === 'fromImages') {
+    if (name === 'split' || SOURCE_NAMES.has(name)) {
       throw new PdfBastionError('INVALID_ARGUMENT', `op() cannot run "${name}": use ${name}().`);
     }
     return this.#with(name, args);
@@ -365,6 +372,51 @@ export function fromImages(
     throw new PdfBastionError('INVALID_ARGUMENT', 'fromImages() needs at least one image.');
   }
   return new Pipeline(undefined, [{ op: 'fromImages', args: { ...options, images } }]);
+}
+
+/** A source as an input: the text itself becomes a file, so that recipes never hold it. */
+function textInput(name: string, source: TextSource): BinaryInput {
+  if (isBinaryInput(source)) return source;
+  // JavaScript callers may pass anything.
+  const text = (source as Partial<{ text: unknown }> | null | undefined)?.text;
+  if (typeof text !== 'string') {
+    throw new PdfBastionError('INVALID_ARGUMENT', `${name}() needs a file, or { text }.`);
+  }
+  checkOptions(`${name}(), the source`, source, ['text']);
+  return new TextEncoder().encode(text);
+}
+
+/**
+ * Start a pipeline from a plain text. Lines are kept, and wrapped when they are too long; a form
+ * feed (`\f`) starts a page. Nothing is read until a terminal method runs.
+ *
+ * @example
+ * ```ts
+ * const letter = await fromText({ text: 'Dear Ann,' }).save();
+ * ```
+ *
+ * @public
+ */
+export function fromText(source: TextSource, options: FromTextOptions = {}): PdfPipeline {
+  const args = { ...options, source: textInput('fromText', source) };
+  return new Pipeline(undefined, [{ op: 'fromText', args }]);
+}
+
+/**
+ * Start a pipeline from a Markdown text: CommonMark, with tables, strikethrough and task lists.
+ * HTML is left out, and nothing is downloaded: give the images in `images`. Nothing is read until
+ * a terminal method runs.
+ *
+ * @example
+ * ```ts
+ * const report = await fromMarkdown(file).pageNumbers().save();
+ * ```
+ *
+ * @public
+ */
+export function fromMarkdown(source: TextSource, options: FromMarkdownOptions = {}): PdfPipeline {
+  const args = { ...options, source: textInput('fromMarkdown', source) };
+  return new Pipeline(undefined, [{ op: 'fromMarkdown', args }]);
 }
 
 /**

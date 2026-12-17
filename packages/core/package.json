@@ -100,6 +100,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@pdfbastion/test-utils": "workspace:*"
+    "@pdfbastion/test-utils": "workspace:*",
+    "markdown-it": "14.3.3"
   }
 }

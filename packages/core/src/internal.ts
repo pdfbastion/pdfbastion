@@ -38,3 +38,12 @@ export type { AnnotationData } from './engines/pdf-lib/annotation-data.ts';
 export { openAnnotationData, openInput } from './runtime/open-input.ts';
 export type { OpenedInput, PageBitmap } from './runtime/open-input.ts';
 export { resolvePages } from './runtime/pages.ts';
+
+/** The addresses of the images of a Markdown text, for the command line. @internal */
+export async function markdownImages(text: string): Promise<string[]> {
+  const [{ parseMarkdown }, { imagesOf }] = await Promise.all([
+    import('./engines/pdf-lib/text/markdown.ts'),
+    import('./engines/pdf-lib/text/blocks.ts'),
+  ]);
+  return [...imagesOf(parseMarkdown(text).blocks)];
+}

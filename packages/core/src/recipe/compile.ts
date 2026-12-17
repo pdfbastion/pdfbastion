@@ -203,13 +203,14 @@ class Compiler {
     if (key === 'image') return true;
     if (key === 'file') return op === 'addAttachment' || parentKey === 'font';
     if (key === 'language') return op === 'ocr';
-    return false;
+    if (key === 'source') return op === 'fromText' || op === 'fromMarkdown';
+    return op === 'fromMarkdown' && (parentKey === 'images' || parentKey === 'fonts');
   }
 
   #fileKind(op: OpName, key: string, parentKey: string | undefined): InputKind {
-    if (key === 'image') return 'image';
-    if (parentKey === 'font') return 'font';
-    return op === 'addAttachment' || op === 'ocr' ? 'file' : 'font';
+    if (key === 'image' || parentKey === 'images') return 'image';
+    if (parentKey === 'font' || parentKey === 'fonts') return 'font';
+    return 'file';
   }
 
   step(step: LiveStep, index: number): RecipeStep {
@@ -269,7 +270,7 @@ class Compiler {
 
 /**
  * @param main The PDF given to `pdf(input)`; `undefined` when the first step creates the document
- *   (`fromImages`).
+ *   (`fromImages`, `fromText`, `fromMarkdown`).
  * @internal
  */
 export function compile(

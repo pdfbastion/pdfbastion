@@ -1,3 +1,6 @@
+import { realpathSync } from 'node:fs';
+import { dirname } from 'node:path';
+
 import { packageConfig } from '../../tooling/tsdown.base.ts';
 
 /**
@@ -24,9 +27,31 @@ const WASM_LICENSES: Readonly<Record<string, string>> = {
   'webp-codec.LICENSE.md': 'node_modules/@jsquash/webp/codec/LICENSE.codec.md',
 };
 
+/**
+ * Written into the file that `fromMarkdown()` loads, rather than installed next to the package:
+ * applications get one file, and nothing more to set in their bundler.
+ */
+const BUNDLED: Readonly<Record<string, string>> = {
+  'markdown-it': 'LICENSE',
+  entities: 'LICENSE',
+  'linkify-it': 'LICENSE',
+  mdurl: 'LICENSE',
+  'punycode.js': 'LICENSE-MIT.txt',
+  'uc.micro': 'LICENSE.txt',
+};
+/** Where pnpm puts `markdown-it` and what it needs, side by side. */
+const BUNDLED_FROM = dirname(realpathSync('node_modules/markdown-it'));
+
 // `worker` is the pool's worker script, loaded by URL next to the entry chunk. The `internal`
 // entries are for the official plugins only (`@pdfbastion/core/internal…`).
 export default packageConfig({
+  deps: {
+    alwaysBundle: Object.keys(BUNDLED).map(
+      (name) => new RegExp(`^${name.replace('.', '\\.')}(?:/|$)`),
+    ),
+  },
+  // `punycode.js` only says where its files are in these old fields.
+  inputOptions: { resolve: { mainFields: ['module', 'main'] } },
   entry: [
     'src/index.ts',
     'src/worker.ts',
@@ -37,6 +62,11 @@ export default packageConfig({
   ],
   copy: [
     { from: WASM_ASSETS, to: 'dist/wasm', flatten: true },
+    ...Object.entries(BUNDLED).map(([name, license]) => ({
+      from: `${BUNDLED_FROM}/${name}/${license}`,
+      to: 'dist/licenses',
+      rename: `${name}.LICENSE`,
+    })),
     { from: 'wasm-assets.md', to: 'dist/wasm', rename: 'README.md' },
     ...Object.entries(WASM_LICENSES).map(([name, from]) => ({
       from,

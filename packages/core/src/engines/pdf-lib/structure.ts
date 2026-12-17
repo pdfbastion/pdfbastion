@@ -3,6 +3,7 @@
  * (`addAttachment`, `removeAttachments`).
  */
 import {
+  type PDFDict,
   PDFHexString,
   type PDFDocument,
   PDFNumber,
@@ -43,10 +44,7 @@ export function addLink(pdf: PDFDocument, args: CoreArgs<'addLink'>): void {
     P: page.ref,
   });
   if ('url' in args.to) {
-    // PDF wants ASCII here: accents and international domain names are encoded.
-    const action = context.obj({ S: 'URI' });
-    action.set(name('URI'), PDFString.of(escapeLiteral(new URL(args.to.url).href)));
-    link.set(name('A'), action);
+    link.set(name('A'), webAction(pdf, args.to.url));
   } else {
     const target = pdf.getPage(pageIndex(args.to.page, pages.length));
     link.set(name('Dest'), context.obj([target.ref, 'Fit']));
@@ -54,6 +52,18 @@ export function addLink(pdf: PDFDocument, args: CoreArgs<'addLink'>): void {
   // A new array: copies of a page may share theirs.
   const annots = arrayOf(context, page.node.get(name('Annots')))?.asArray() ?? [];
   page.node.set(name('Annots'), context.obj([...annots, context.register(link)]));
+}
+
+/**
+ * The action of a link to an address, which must be absolute. PDF wants ASCII here: accents and
+ * international domain names are encoded.
+ *
+ * @internal
+ */
+export function webAction(pdf: PDFDocument, url: string): PDFDict {
+  const action = pdf.context.obj({ S: 'URI' });
+  action.set(name('URI'), PDFString.of(escapeLiteral(new URL(url).href)));
+  return action;
 }
 
 const escapeLiteral = (text: string): string => text.replace(/[\\()]/g, '\\$&');

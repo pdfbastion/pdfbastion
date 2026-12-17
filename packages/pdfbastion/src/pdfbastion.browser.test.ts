@@ -76,4 +76,14 @@ describe('pdfbastion in the browser', () => {
       { status: 'valid', trusted: true },
     ]);
   });
+
+  it('makes a PDF from Markdown, in its worker', async () => {
+    const all = (await import(/* @vite-ignore */ dist('../dist/index.js'))) as typeof All;
+    const text = '# Title\n\n- **bold** item\n\n| A |\n|-|\n| cell |';
+    const bytes = await all.fromMarkdown({ text }).pageNumbers({ format: 'page {page}' }).save();
+    const out = await all.pdf(bytes).toText();
+    for (const part of ['Title', 'bold item', 'cell', 'page 1']) expect(out).toContain(part);
+    const lines = all.fromText(new File(['One line\nAnother line'], 'a.txt'));
+    expect(await lines.toText()).toBe('One line\nAnother line');
+  });
 });

@@ -19,6 +19,8 @@ import {
   anchorSchema,
   angleSchema,
   coordinateSchema,
+  fontSchema,
+  type JsonFont,
   type JsonPoint,
   type JsonRect,
   type JsonTextStyle,
@@ -36,6 +38,12 @@ type Opt<T> = T | undefined;
 type Naming = { fileName?: Opt<string> };
 type Pages = { pages?: Opt<JsonPageSelection> };
 type Slots = { left?: Opt<string>; center?: Opt<string>; right?: Opt<string> };
+interface TextPages {
+  pageSize?: Opt<JsonPageSize>;
+  margin?: Opt<JsonMargins>;
+  fontSize?: Opt<number>;
+  missingCharacters?: Opt<'error' | 'replace'>;
+}
 type NullableText = Opt<string | null>;
 
 /** Validated arguments of the core operations (recipe/JSON form). @internal */
@@ -46,6 +54,19 @@ export interface CoreArgsMap {
     orientation?: Opt<'auto' | 'portrait' | 'landscape'>;
     margin?: Opt<JsonMargins>;
     fit?: Opt<'contain' | 'cover' | 'stretch'>;
+  };
+  fromText: TextPages & { source: { $input: string }; font?: Opt<JsonFont> };
+  fromMarkdown: TextPages & {
+    source: { $input: string };
+    fonts?: Opt<{
+      regular: { $input: string };
+      bold?: Opt<{ $input: string }>;
+      italic?: Opt<{ $input: string }>;
+      boldItalic?: Opt<{ $input: string }>;
+      code?: Opt<{ $input: string }>;
+    }>;
+    images?: Opt<Record<string, { $input: string }>>;
+    bookmarks?: Opt<boolean>;
   };
   merge: {
     inputs: { $input: string }[];
@@ -223,6 +244,14 @@ function hasText(slots: Slots | undefined): boolean {
   );
 }
 
+const textPagesShape = {
+  source: inputRefSchema,
+  pageSize: z.optional(pageSizeSchema),
+  margin: z.optional(marginsSchema),
+  fontSize: z.optional(z.number().check(z.gte(4), z.lte(72))),
+  missingCharacters: z.optional(z.enum(['error', 'replace'])),
+};
+
 /** @internal */
 export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<CoreArgsMap[K]> } = {
   fromImages: z.strictObject({
@@ -231,6 +260,21 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     orientation: z.optional(z.enum(['auto', 'portrait', 'landscape'])),
     margin: z.optional(marginsSchema),
     fit: z.optional(z.enum(['contain', 'cover', 'stretch'])),
+  }),
+  fromText: z.strictObject({ ...textPagesShape, font: z.optional(fontSchema) }),
+  fromMarkdown: z.strictObject({
+    ...textPagesShape,
+    fonts: z.optional(
+      z.strictObject({
+        regular: inputRefSchema,
+        bold: z.optional(inputRefSchema),
+        italic: z.optional(inputRefSchema),
+        boldItalic: z.optional(inputRefSchema),
+        code: z.optional(inputRefSchema),
+      }),
+    ),
+    images: z.optional(z.record(z.string(), inputRefSchema)),
+    bookmarks: z.optional(z.boolean()),
   }),
   merge: z.strictObject({
     inputs: z.array(inputRefSchema).check(z.minLength(1)),
