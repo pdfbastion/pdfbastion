@@ -1,6 +1,6 @@
 # 0008. A PDF from text or Markdown
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-17
 
 ## Context
@@ -88,9 +88,9 @@ CommonMark, with tables, strikethrough and task lists (GitHub's additions).
 
 The text is an input of the recipe, not a part of it, also when it is given as `{ text }`: a recipe still holds no content of a document.
 
-### A new dependency: `markdown-it`
+### A new library: `markdown-it`
 
-Reading Markdown well is long work: its rules about nesting and emphasis fill a book of examples. `markdown-it` (MIT) follows CommonMark and stays fast on text made to slow it down. It is about 53 kB compressed, loaded only by `fromMarkdown()`. It brings 6 small packages, all under permissive licenses (MIT, BSD-2-Clause, and Python-2.0 for `argparse`, which only its command uses).
+Reading Markdown well is long work: its rules about nesting and emphasis fill a book of examples. `markdown-it` (MIT) follows CommonMark and stays fast on text made to slow it down. It is about 53 kB compressed, loaded only by `fromMarkdown()`. It and the 5 small packages it needs (MIT and BSD-2-Clause) are written into our own file, with their licenses: nothing more to install, and nothing more to set in a bundler. A fix of theirs then needs a release of ours.
 
 ### Command line
 
@@ -106,7 +106,7 @@ The extension tells the format; `--format markdown` or `text` says it for standa
 - **Arabic, Hebrew and other complex scripts are refused**, as in `addText()`: the library does not shape them yet. The docs say so.
 - **One look**, simple and neutral. No style sheet: size, margins and fonts only.
 - The PDF has no accessibility tags. Headings become bookmarks.
-- Quotes and lists are limited to 50 levels, and the pages to `limits.maxPages`.
+- Lists inside each other are limited to 48 levels, quotes to 97: deeper, the parser would lose text, so the run fails instead. Pages are limited to `limits.maxPages`.
 - A heading stays with the text that follows it, and the first row of a table with the next one.
 
 ## Left for later

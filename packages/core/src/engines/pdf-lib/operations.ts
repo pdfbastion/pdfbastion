@@ -481,6 +481,12 @@ const setMetadata = implementation<'setMetadata'>((ctx, args) => {
 /** @internal */
 export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   fromImages: implementation<'fromImages'>(fromImages),
+  fromText: implementation<'fromText'>(async (ctx, args) =>
+    (await import('./text/from-text.ts')).fromText(ctx, args),
+  ),
+  fromMarkdown: implementation<'fromMarkdown'>(async (ctx, args) =>
+    (await import('./text/from-text.ts')).fromMarkdown(ctx, args),
+  ),
   merge,
   split,
   extractPages,

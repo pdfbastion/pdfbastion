@@ -52,6 +52,18 @@
     "gzip": true
   },
   {
+    "name": "@pdfbastion/core page layout of fromText() and fromMarkdown(), loaded on first use (dependencies excluded)",
+    "path": ["packages/core/dist/from-text-*.js"],
+    "limit": "10 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core Markdown parser, loaded by fromMarkdown()",
+    "path": ["packages/core/dist/markdown-*.js"],
+    "limit": "68 kB",
+    "gzip": true
+  },
+  {
     "name": "@pdfbastion/core annotation data, loaded by the XFDF functions (dependencies excluded)",
     "path": ["packages/core/dist/annotation-data-*.js"],
     "limit": "3 kB",

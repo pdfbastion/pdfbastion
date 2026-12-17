@@ -11,7 +11,7 @@ One file per decision, numbered, never rewritten once accepted: a later ADR supe
 | [0005](0005-m6-ocr.md)             | M6 API: OCR                 | Accepted |
 | [0006](0006-api-freeze.md)         | API review before 1.0.0     | Accepted |
 | [0007](0007-digital-signatures.md) | Digital signatures (PAdES)  | Accepted |
-| [0008](0008-text-to-pdf.md)        | A PDF from text or Markdown | Proposed |
+| [0008](0008-text-to-pdf.md)        | A PDF from text or Markdown | Accepted |
 
 ## Template
 

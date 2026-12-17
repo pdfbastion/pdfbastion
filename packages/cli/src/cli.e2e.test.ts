@@ -4,7 +4,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -308,6 +308,53 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const unsigned = await cli(['verify', corpus('simple.pdf')]);
     expect([unsigned.code, unsigned.stdout.toString()]).toEqual([1, 'No digital signature.\n']);
     expect(unsigned.stderr).toContain('error [NOT_SIGNED]');
+  });
+
+  it('creates a PDF from Markdown, with the images of its folder only', async () => {
+    const image = (await pdf(corpus('simple.pdf')).toImages({ pages: [1], dpi: 20 }))[0];
+    await mkdir(join(dir, 'notes'));
+    for (const path of ['notes/inside.png', 'outside.png']) {
+      await writeFile(join(dir, path), image?.bytes ?? new Uint8Array());
+    }
+    await symlink(join(dir, 'outside.png'), join(dir, 'notes/link.png'));
+    const absolute = join(dir, 'outside.png');
+    const text = `# Notes\n\n![a](inside.png)\n\n![b](../outside.png)\n\n![c](link.png)\n\n![d](${absolute})\n`;
+    await writeFile(join(dir, 'notes/notes.md'), text);
+    const made = await cli(['create', 'notes/notes.md', '-o', 'notes.pdf']);
+    expect([made.code, made.stdout.toString()]).toEqual([0, 'Wrote notes.pdf\n']);
+    expect(made.stderr).toContain('[IMAGE_NOT_INCLUDED]');
+    const result = pdf(join(dir, 'notes.pdf'));
+    expect(await result.extractImages()).toHaveLength(1);
+    expect(await result.toText()).toMatch(/Notes[\s\S]+\[b\][\s\S]+\[c\][\s\S]+\[d\]/);
+  });
+
+  it('creates a PDF from text, through a pipe', async () => {
+    const options = ['--format', 'text', '--page-size', '400x300', '--font', 'courier'];
+    const made = await cli(
+      ['create', '-', ...options, '-o', '-'],
+      new TextEncoder().encode('Hello\fSecond page'),
+    );
+    expect(made.code).toBe(0);
+    const { pages, pageCount } = await pdf(new Uint8Array(made.stdout)).info();
+    expect([pageCount, pages[0]]).toEqual([2, expect.objectContaining({ width: 400 })]);
+
+    await writeFile(join(dir, 'greek.txt'), 'Ω');
+    const missing = await cli(['create', 'greek.txt', '-o', 'greek.pdf']);
+    expect([missing.code, missing.stderr]).toEqual([1, expect.stringContaining('U+03A9')]);
+    const replaced = await cli(['create', 'greek.txt', '--replace-missing', '-o', 'greek.pdf']);
+    expect([replaced.code, replaced.stderr]).toEqual([
+      0,
+      expect.stringContaining('[CHARACTERS_REPLACED]'),
+    ]);
+    for (const [args, message] of [
+      [['notes.doc'], 'Give --format'],
+      [['a.md', '--font', 'Courier'], 'must be a font file'],
+      [['a.md', '--page-size', 'B5'], '--page-size'],
+      [['a.md', '--margin', 'x'], '--margin'],
+    ] as const) {
+      const wrong = await cli(['create', ...args, '-o', 'x.pdf']);
+      expect([wrong.code, wrong.stderr]).toEqual([2, expect.stringContaining(message)]);
+    }
   });
 
   it('signs a file, checked by verify', async () => {

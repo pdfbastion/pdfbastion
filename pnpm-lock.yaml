@@ -421,6 +421,9 @@ importers:
       '@pdfbastion/test-utils':
         specifier: workspace:*
         version: link:../test-utils
+      markdown-it:
+        specifier: 14.3.3
+        version: 14.3.3
 
   packages/forms:
     dependencies:

@@ -1,0 +1,115 @@
+---
+title: Create from text
+description: Make a PDF from a Markdown or plain text, with headings, lists, tables, links and images, without uploading it.
+---
+
+## From Markdown
+
+```ts
+import { fromMarkdown } from 'pdfbastion';
+
+declare const notes: Blob; // a .md file
+
+const bytes = await fromMarkdown(notes, { pageSize: 'A4' })
+  .pageNumbers({ format: '{page} / {total}' })
+  .save();
+```
+
+`fromMarkdown` starts a pipeline, as `pdf()` does: any step can follow. To give the text itself instead
+of a file, use `{ text }`:
+
+```ts
+import { fromMarkdown } from 'pdfbastion';
+
+const bytes = await fromMarkdown({ text: '# Report\n\nAll is **well**.' }).save();
+```
+
+In Node.js, a string alone is the path of a file, as everywhere in the library.
+
+### What is kept
+
+| Markdown                                  | In the PDF                                                |
+| ----------------------------------------- | --------------------------------------------------------- |
+| Headings                                  | larger text, and a bookmark (`bookmarks: false` for none) |
+| Bold, italic, strikethrough, code         | the same                                                  |
+| Links to `http`, `https`, `mailto`, `tel` | links that can be clicked                                 |
+| Other links, such as `other.md`           | plain text                                                |
+| Lists, numbered lists, task lists         | the same, up to 48 inside each other                      |
+| Tables                                    | the same, with the header repeated on each page           |
+| Quotes, code blocks, rules                | the same                                                  |
+| Images                                    | the ones you give: see below                              |
+| HTML                                      | left out, with an `HTML_IGNORED` warning, except `<br>`   |
+
+There is one style, plain and neutral. `margin` (56 points), `fontSize` (11) and the fonts can change.
+
+### Images
+
+Nothing is downloaded. Give each image by the address that the text gives it:
+
+```ts
+import { fromMarkdown } from 'pdfbastion';
+
+declare const notes: Blob; // with ![Our logo](images/logo.png)
+declare const logo: Blob; // JPEG, PNG or WebP
+
+const bytes = await fromMarkdown(notes, { images: { 'images/logo.png': logo } }).save({
+  onWarning: ({ code, message }) => {
+    if (code === 'IMAGE_NOT_INCLUDED') console.log(message); // which ones are missing
+  },
+});
+```
+
+For an image that you do not give, its alternative text is written.
+
+## From plain text
+
+```ts
+import { fromText } from 'pdfbastion';
+
+declare const log: Blob;
+
+const bytes = await fromText(log, { font: 'Courier', fontSize: 9 }).save();
+```
+
+Lines are kept, and wrapped when they are too long. A form feed (`\f`) starts a page, as `toText()`
+writes it between pages. `'Courier'` keeps columns aligned.
+
+## Other scripts
+
+The standard fonts cover Latin text only. For Greek, Cyrillic, Chinese and others, give font files:
+
+```ts
+import { fromMarkdown } from 'pdfbastion';
+
+declare const notes: Blob;
+declare const regular: Blob; // TrueType or OpenType
+declare const bold: Blob;
+
+const bytes = await fromMarkdown(notes, { fonts: { regular, bold } }).save();
+```
+
+A style that you leave out uses the closest one. With `fromText`, the option is `font: { file }`.
+
+A character that the font lacks fails with `INVALID_ARGUMENT`, and the message names it. To write `?`
+instead, with a `CHARACTERS_REPLACED` warning, pass `missingCharacters: 'replace'`: useful for texts with
+emoji.
+
+<Callout type="warn" title="Arabic, Hebrew and the scripts of India">
+  They cannot be written yet, whatever the font: the library does not join nor order their letters.
+</Callout>
+
+## On the command line
+
+```bash
+pdfbastion create notes.md -o notes.pdf
+pdfbastion create notes.txt --font Courier --page-size Letter -o notes.pdf
+```
+
+The images named by the text are read from the folder of the file, and never from outside it.
+
+## Limits
+
+- Files must be in UTF-8 or UTF-16.
+- The PDF has no accessibility tags.
+- There are no footnotes, formulas, colors in code, nor page breaks in Markdown. To cut a document in
+  two, make each part, then [merge](./merge.mdx) them.

@@ -11,6 +11,7 @@ import { securePlugin } from '@pdfbastion/secure';
 import packageJson from '../package.json' with { type: 'json' };
 import { compare } from './commands/compare.ts';
 import { compress } from './commands/compress.ts';
+import { create } from './commands/create.ts';
 import { images } from './commands/images.ts';
 import { info } from './commands/info.ts';
 import { merge } from './commands/merge.ts';
@@ -41,6 +42,7 @@ const COMMANDS: readonly Command[] = [
   ocr,
   text,
   images,
+  create,
   info,
   sign,
   verify,
@@ -70,6 +72,7 @@ Examples:
   pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
   pdfbastion text report.pdf --pages 1-3 -o report.txt
   pdfbastion images slides.pdf --format jpeg -o slides/
+  pdfbastion create notes.md -o notes.pdf
   pdfbastion info report.pdf --json
   pdfbastion sign contract.pdf --p12 ann.p12 --p12-password-file password.txt -o signed.pdf
   pdfbastion verify contract.pdf --trust company-root.pem

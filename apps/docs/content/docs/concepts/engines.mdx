@@ -20,17 +20,17 @@ operations that need it.
 
 ## Packages
 
-| Package                | Brings                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `pdfbastion`           | everything below except `ocr` and the command, with the plugins registered and running in workers |
-| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, text, rendering, `openDocument`                        |
-| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                          |
-| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`           |
-| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `addSignature`, `verifySignatures`                     |
-| `@pdfbastion/optimize` | `compress`                                                                                        |
-| `@pdfbastion/compare`  | `compare`                                                                                         |
-| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                               |
-| `@pdfbastion/cli`      | the `pdfbastion` command                                                                          |
+| Package                | Brings                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pdfbastion`           | everything below except `ocr` and the command, with the plugins registered and running in workers       |
+| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, PDFs from text and Markdown, text, rendering, `openDocument` |
+| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                |
+| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                 |
+| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `addSignature`, `verifySignatures`                           |
+| `@pdfbastion/optimize` | `compress`                                                                                              |
+| `@pdfbastion/compare`  | `compare`                                                                                               |
+| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                                     |
+| `@pdfbastion/cli`      | the `pdfbastion` command                                                                                |
 
 With separate packages, register the plugins you use:
 

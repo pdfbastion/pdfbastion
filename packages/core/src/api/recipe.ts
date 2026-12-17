@@ -56,7 +56,8 @@ export type RecipeOutput =
 export interface Recipe {
   /** Format version. Bumped only on incompatible changes; old versions keep running. */
   readonly version: 2;
-  /** The first input is the main document (`pdf(input)`), unless the recipe starts with `fromImages`. */
+  /** The first input is the main document (`pdf(input)`), unless the recipe starts with `fromImages`,
+   * `fromText` or `fromMarkdown`. */
   readonly inputs: readonly RecipeInput[];
   readonly steps: readonly RecipeStep[];
   readonly output: RecipeOutput;

@@ -667,12 +667,67 @@ export interface AttachmentInput {
 }
 
 /**
+ * A text: a file, as everywhere in the library (a string is a path, in Node.js), or the text
+ * itself, as `{ text }`. Files are read as UTF-8, or UTF-16 when they say so.
+ *
+ * @public
+ */
+export type TextSource = BinaryInput | { readonly text: string };
+
+/** What `fromText()` and `fromMarkdown()` share. @public */
+export interface TextPageOptions {
+  /** Default `'A4'`. For landscape pages, give a width and a height. */
+  readonly pageSize?: PageSize;
+  /** Default 56 points. */
+  readonly margin?: Margins;
+  /** Size of the text. Headings and code follow it. Default 11. */
+  readonly fontSize?: Points;
+  /**
+   * What to do with a character that the font lacks: fail with `INVALID_ARGUMENT` (default), or
+   * write `?` in its place, with a `CHARACTERS_REPLACED` warning. Arabic, Hebrew and the scripts of
+   * India are never written, whatever the font: the library does not shape them yet.
+   */
+  readonly missingCharacters?: 'error' | 'replace';
+}
+
+/** @public */
+export interface FromTextOptions extends TextPageOptions {
+  /** Default `'Helvetica'`. `'Courier'` keeps columns aligned. */
+  readonly font?: StandardFont | { readonly file: FontInput };
+}
+
+/** @public */
+export interface FromMarkdownOptions extends TextPageOptions {
+  /**
+   * Font files, for other scripts than Latin ones. A style left out uses the closest one given.
+   * Default: Helvetica, and Courier for code.
+   */
+  readonly fonts?: {
+    readonly regular: FontInput;
+    readonly bold?: FontInput;
+    readonly italic?: FontInput;
+    readonly boldItalic?: FontInput;
+    readonly code?: FontInput;
+  };
+  /**
+   * The images of the text, by the address it gives them: `{ 'logo.png': file }`. Nothing is
+   * downloaded: for an image left out, its alternative text is written, with an
+   * `IMAGE_NOT_INCLUDED` warning.
+   */
+  readonly images?: Readonly<Record<string, ImageInput>>;
+  /** Make a bookmark of each heading. Default `true`. */
+  readonly bookmarks?: boolean;
+}
+
+/**
  * Every operation and its arguments, keyed by recipe op name. Third-party plugins add theirs
  * through declaration merging; core-provided names are reserved.
  *
  * @public
  */
 export interface OperationArgs {
+  fromText: { readonly source: BinaryInput } & FromTextOptions;
+  fromMarkdown: { readonly source: BinaryInput } & FromMarkdownOptions;
   fromImages: { readonly images: readonly ImageInput[] } & FromImagesOptions;
   merge: { readonly inputs: readonly PdfSource[] } & MergeOptions;
   split: SplitOptions & SplitNaming;

@@ -202,6 +202,30 @@ JPEG, PNG and WebP are accepted, detected from their content. JPEG files are emb
 and AVIF are not supported: convert them first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
 
+### Creating a PDF from text or Markdown
+
+```ts
+import { fromMarkdown, fromText } from '@pdfbastion/core';
+
+const report = await fromMarkdown(file, {
+  pageSize: 'A4', // default
+  margin: 56, // points, default
+  fontSize: 11, // default
+  images: { 'logo.png': logo }, // by the address the text gives them
+}).save();
+
+const letter = await fromText({ text: 'Dear Ann,' }, { font: 'Courier' }).save();
+```
+
+The source is a file (in Node.js, a string is a path), or the text itself as `{ text }`. Markdown is
+CommonMark, with tables, strikethrough and task lists. HTML is left out (`HTML_IGNORED` warning), and
+images are never downloaded (`IMAGE_NOT_INCLUDED`). Headings become bookmarks, unless
+`bookmarks: false`. `fromText()` keeps the lines, and starts a page at a form feed.
+
+A character that the font lacks fails with `INVALID_ARGUMENT`; `missingCharacters: 'replace'` writes `?`
+instead. For other scripts than Latin ones, give font files: `fonts: { regular, bold, italic, code }`,
+or `font: { file }` for `fromText()`. Arabic, Hebrew and the scripts of India cannot be written yet.
+
 ### Crop, resize and links
 
 ```ts
@@ -399,7 +423,8 @@ run in two phases on two engines (`finish: { engine, load }`), as `redact` does.
 
 ## License
 
-MIT. Dependencies: [`@cantoo/pdf-lib`](https://github.com/cantoo-scribe/pdf-lib) (MIT),
+MIT. `fromMarkdown()` contains [`markdown-it`](https://github.com/markdown-it/markdown-it) and what it
+needs (MIT and BSD-2-Clause): see `dist/licenses/`. Dependencies: [`@cantoo/pdf-lib`](https://github.com/cantoo-scribe/pdf-lib) (MIT),
 [`zod`](https://zod.dev) (MIT), [`@cantoo/fontkit`](https://github.com/cantoo-scribe/fontkit)
 (MIT; dependencies brotli, dfa, fflate, restructure: MIT), loaded only to embed a font file, [`@embedpdf/pdfium`](https://github.com/embedpdf/embed-pdf-viewer)
 (MIT; PDFium: Apache-2.0 / BSD-3-Clause), [jSquash](https://github.com/jamsinclair/jSquash)

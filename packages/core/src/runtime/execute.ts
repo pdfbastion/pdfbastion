@@ -318,13 +318,13 @@ export function planRecipe(
   if (!source && main?.kind !== 'pdf') {
     throw new PdfBastionError(
       'INVALID_RECIPE',
-      'The first recipe input must be the main PDF, unless the recipe starts with "fromImages".',
+      'The first recipe input must be the main PDF, unless the recipe starts with "fromImages", "fromText" or "fromMarkdown".',
     );
   }
   if (source && recipe.inputs[0]?.kind === 'pdf') {
     throw new PdfBastionError(
       'INVALID_RECIPE',
-      `A recipe starting with "${recipe.steps[0]?.op ?? ''}" has no main PDF: its first input must be one of its images.`,
+      `A recipe starting with "${recipe.steps[0]?.op ?? ''}" has no main PDF: its first input must be a file of that step.`,
     );
   }
   recipe.steps.forEach((step, index) => {
