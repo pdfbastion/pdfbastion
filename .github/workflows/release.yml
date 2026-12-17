@@ -24,18 +24,17 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write # push the tags, create the GitHub Releases
-      id-token: write # npm provenance (and trusted publishing)
+      id-token: write # npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
-      # registry-url writes a user-level .npmrc that reads NODE_AUTH_TOKEN; pnpm reads it too.
+      # No registry-url: it writes an .npmrc that reads NODE_AUTH_TOKEN, and there is no token.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -54,12 +53,12 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
       # pnpm publish for each package whose version is not on npm yet, then a git tag for it.
-      # NPM_TOKEN serves the first publish; once trusted publishing is set up on npm for every
-      # package, the secret is deleted and pnpm uses the workflow's OIDC identity instead.
+      # There is no npm token: pnpm proves the identity of this workflow to npm (OIDC). On npm, each
+      # package names this repository and this file as its trusted publisher, so renaming the file
+      # breaks the publish, and a new package needs its trusted publisher too.
       - name: Publish to npm
         run: pnpm changeset publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PNPM_CONFIG_PROVENANCE: 'true'
 
       - name: Push the tags and create the GitHub Releases
