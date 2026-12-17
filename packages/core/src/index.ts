@@ -7,7 +7,7 @@
 export { configure } from './config.ts';
 export { openDocument } from './document.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
-export { fromImages, pdf, runRecipe } from './pipeline.ts';
+export { fromImages, fromMarkdown, fromText, pdf, runRecipe } from './pipeline.ts';
 export { use } from './runtime/registry.ts';
 export { WARNING_CODES } from './warnings.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
@@ -53,6 +53,8 @@ export type { PageNumber, PageRange, PageSelection } from './api/pages.ts';
 export type {
   ExtractImagesOptions,
   FromImagesFunction,
+  FromMarkdownFunction,
+  FromTextFunction,
   PdfFunction,
   PdfPipeline,
   Progress,

@@ -25,6 +25,8 @@ import type {
   FormFieldInput,
   FormValuesInput,
   FromImagesOptions,
+  FromMarkdownOptions,
+  FromTextOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
   InsertBlankOptions,
@@ -45,6 +47,7 @@ import type {
   SignVisualOptions,
   SplitNaming,
   SplitOptions,
+  TextSource,
   WatermarkOptions,
 } from './operations.ts';
 import type { PageNumber, PageSelection } from './pages.ts';
@@ -259,4 +262,13 @@ export type PdfFunction = (input: PdfInput, options?: OpenOptions) => PdfPipelin
 export type FromImagesFunction = (
   images: readonly ImageInput[],
   options?: FromImagesOptions,
+) => PdfPipeline;
+
+/** `fromText(source, options?)`: start a pipeline from a plain text. @public */
+export type FromTextFunction = (source: TextSource, options?: FromTextOptions) => PdfPipeline;
+
+/** `fromMarkdown(source, options?)`: start a pipeline from a Markdown text. @public */
+export type FromMarkdownFunction = (
+  source: TextSource,
+  options?: FromMarkdownOptions,
 ) => PdfPipeline;

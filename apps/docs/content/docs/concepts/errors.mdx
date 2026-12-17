@@ -73,29 +73,32 @@ These matter for the safety or the content of the document.
 
 ### Something was left out
 
-| Code                         | Meaning                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `ANNOTATIONS_NOT_KEPT`       | `nUp()` and `booklet()` do not keep links, annotations and form fields.                          |
-| `ANNOTATION_NOT_DRAWN`       | An imported comment uses characters that standard fonts lack: some readers may not show it.      |
-| `ANNOTATION_NOT_EXCHANGED`   | Some annotations are of a type that [XFDF](../guides/xfdf.mdx) does not carry, or are not valid. |
-| `ANNOTATION_NOT_FLATTENED`   | An annotation has no drawing to put in the page, and was kept as it is.                          |
-| `ANNOTATION_NOT_FOUND`       | `removeAnnotations()` found nothing for one of the ids.                                          |
-| `FORM_FIELDS_NOT_DUPLICATED` | A duplicated page does not have the form fields of the original.                                 |
-| `FORM_VALUES_IGNORED`        | The XFDF file also holds form values, which were not used: set them with `fillForm()`.           |
-| `IMAGES_NOT_COMPRESSED`      | `compress()` could not decode some images, and left them as they were.                           |
-| `IMAGE_NOT_EXTRACTED`        | `extractImages()` could not decode an image, or it is too large.                                 |
-| `LAYER_NOT_FOUND`            | `setLayers()` found no layer with this name.                                                     |
-| `NO_BOOKMARKS`               | `split()` by bookmarks found none: the result is one file.                                       |
-| `OCR_NO_TEXT`                | `ocr()` read nothing on this page.                                                               |
-| `OCR_PAGE_SKIPPED`           | This page already has text, so `ocr()` did not read it. `force: true` reads it too.              |
+| Code                         | Meaning                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `ANNOTATIONS_NOT_KEPT`       | `nUp()` and `booklet()` do not keep links, annotations and form fields.                                          |
+| `ANNOTATION_NOT_DRAWN`       | An imported comment uses characters that standard fonts lack: some readers may not show it.                      |
+| `ANNOTATION_NOT_EXCHANGED`   | Some annotations are of a type that [XFDF](../guides/xfdf.mdx) does not carry, or are not valid.                 |
+| `ANNOTATION_NOT_FLATTENED`   | An annotation has no drawing to put in the page, and was kept as it is.                                          |
+| `ANNOTATION_NOT_FOUND`       | `removeAnnotations()` found nothing for one of the ids.                                                          |
+| `FORM_FIELDS_NOT_DUPLICATED` | A duplicated page does not have the form fields of the original.                                                 |
+| `FORM_VALUES_IGNORED`        | The XFDF file also holds form values, which were not used: set them with `fillForm()`.                           |
+| `IMAGES_NOT_COMPRESSED`      | `compress()` could not decode some images, and left them as they were.                                           |
+| `HTML_IGNORED`               | The text given to `fromMarkdown()` holds HTML, which is not in the PDF.                                          |
+| `IMAGE_NOT_EXTRACTED`        | `extractImages()` could not decode an image, or it is too large.                                                 |
+| `IMAGE_NOT_INCLUDED`         | `fromMarkdown()` was not given an image that the text names: its text is written instead. Nothing is downloaded. |
+| `LAYER_NOT_FOUND`            | `setLayers()` found no layer with this name.                                                                     |
+| `NO_BOOKMARKS`               | `split()` by bookmarks found none: the result is one file.                                                       |
+| `OCR_NO_TEXT`                | `ocr()` read nothing on this page.                                                                               |
+| `OCR_PAGE_SKIPPED`           | This page already has text, so `ocr()` did not read it. `force: true` reads it too.                              |
 
 ### Done another way
 
-| Code                       | Meaning                                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `BATES_DIGITS_EXCEEDED`    | Numbers are longer than `digits`: they are written in full, and no longer sort as text.                          |
-| `FORM_FIELD_RENAMED`       | Two merged files have a field with the same name: the second was renamed.                                        |
-| `PART_TOO_LARGE`           | One page alone is above the `maxBytes` of `split()`.                                                             |
-| `WORKERS_UNAVAILABLE`      | [Workers](./workers.mdx) could not start: the run went on in the page's thread, which may freeze it.             |
-| `XFA_REMOVED`              | The form also had XFA data, a format readers no longer show: it was removed so that they show the filled fields. |
-| `XMP_METADATA_NOT_UPDATED` | `setMetadata()` did not change the document's XMP metadata, which some readers show instead.                     |
+| Code                       | Meaning                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `BATES_DIGITS_EXCEEDED`    | Numbers are longer than `digits`: they are written in full, and no longer sort as text.                               |
+| `CHARACTERS_REPLACED`      | `fromText()` or `fromMarkdown()` wrote `?` for characters that the font lacks, as you asked with `missingCharacters`. |
+| `FORM_FIELD_RENAMED`       | Two merged files have a field with the same name: the second was renamed.                                             |
+| `PART_TOO_LARGE`           | One page alone is above the `maxBytes` of `split()`.                                                                  |
+| `WORKERS_UNAVAILABLE`      | [Workers](./workers.mdx) could not start: the run went on in the page's thread, which may freeze it.                  |
+| `XFA_REMOVED`              | The form also had XFA data, a format readers no longer show: it was removed so that they show the filled fields.      |
+| `XMP_METADATA_NOT_UPDATED` | `setMetadata()` did not change the document's XMP metadata, which some readers show instead.                          |

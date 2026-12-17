@@ -215,6 +215,10 @@ export const MULTI_OUTPUT_OPS: ReadonlySet<OpName> = new Set<OpName>(['split']);
 export const CURRENT_ENGINE_OPS: ReadonlySet<OpName> = new Set<OpName>(['unlock']);
 
 /** Operations that start a pipeline from other files instead of a PDF (first step only). @internal */
-export const SOURCE_OPS: ReadonlySet<OpName> = new Set<OpName>(['fromImages']);
+export const SOURCE_OPS: ReadonlySet<OpName> = new Set<OpName>([
+  'fromImages',
+  'fromText',
+  'fromMarkdown',
+]);
 
 register(corePlugin);
