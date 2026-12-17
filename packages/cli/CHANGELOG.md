@@ -1,5 +1,27 @@
 # @pdfbastion/cli
 
+## 1.2.0
+
+### Minor Changes
+
+- b5966c9: `fromMarkdown()` and `fromText()` make a PDF from a text. Markdown keeps its headings, as bookmarks too, its emphasis, links, lists, quotes, code and tables, and the images you give. Nothing is downloaded. The source is a file, or the text itself as `{ text }`, and any step can follow.
+  
+  On the command line: `pdfbastion create notes.md -o notes.pdf`.
+  
+  New warnings: `CHARACTERS_REPLACED`, `HTML_IGNORED` and `IMAGE_NOT_INCLUDED`.
+
+### Patch Changes
+
+- Updated dependencies [b5966c9]
+- Updated dependencies [3349065]
+  - @pdfbastion/core@1.2.0
+  - @pdfbastion/annotate@1.2.0
+  - @pdfbastion/compare@1.2.0
+  - @pdfbastion/forms@1.2.0
+  - @pdfbastion/ocr@1.2.0
+  - @pdfbastion/optimize@1.2.0
+  - @pdfbastion/secure@1.2.0
+
 ## 1.1.0
 
 ### Minor Changes

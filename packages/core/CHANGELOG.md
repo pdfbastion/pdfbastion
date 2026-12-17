@@ -1,5 +1,19 @@
 # @pdfbastion/core
 
+## 1.2.0
+
+### Minor Changes
+
+- b5966c9: `fromMarkdown()` and `fromText()` make a PDF from a text. Markdown keeps its headings, as bookmarks too, its emphasis, links, lists, quotes, code and tables, and the images you give. Nothing is downloaded. The source is a file, or the text itself as `{ text }`, and any step can follow.
+  
+  On the command line: `pdfbastion create notes.md -o notes.pdf`.
+  
+  New warnings: `CHARACTERS_REPLACED`, `HTML_IGNORED` and `IMAGE_NOT_INCLUDED`.
+
+### Patch Changes
+
+- 3349065: Font files that cannot be reduced to the characters used, such as the Courier New of macOS, are embedded whole. `addText({ font: { file } })` used to fail with `INTERNAL`.
+
 ## 1.1.0
 
 ### Minor Changes
