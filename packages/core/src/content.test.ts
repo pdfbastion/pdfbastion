@@ -10,9 +10,9 @@ import {
   shownText,
   testFont,
 } from '@pdfbastion/test-utils';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { resetConfig } from './config.ts';
+import { configure, resetConfig } from './config.ts';
 import { decodePng, type Pixels } from './golden/golden.ts';
 import { isPdfBastionError, type PdfBastionError } from './errors.ts';
 import { pdf } from './pipeline.ts';
@@ -160,6 +160,31 @@ describe('addText', () => {
     expect(error.code).toBe('INVALID_ARGUMENT');
     expect(error.message).toContain('"Ω" (U+03A9)');
     expect(error.message).toContain('font: { file }');
+  });
+
+  it('embeds a font whole when it cannot be reduced, such as the Courier New of macOS', async () => {
+    const { default: fontkit } = await import('@cantoo/fontkit');
+    const file = testFont(String.fromCharCode(...Array.from({ length: 200 }, (_, i) => 65 + i)));
+    const text = { text: 'AB', at: { x: 20, y: 20 }, font: { file } };
+    const reduced = await pdf(await samplePdf({ pages: 1 }))
+      .addText(text)
+      .save();
+    // The first call is the check; the next ones embed the font.
+    const create = vi.spyOn(fontkit, 'create').mockImplementationOnce(() => {
+      throw new Error('Cannot decode glyph 0');
+    });
+    configure({ workers: { enabled: false } });
+    try {
+      const whole = await pdf(await samplePdf({ pages: 1 }))
+        .addText(text)
+        .save();
+      expect(create.mock.calls.length).toBeGreaterThan(1);
+      expect(whole.length).toBeGreaterThan(reduced.length + 500);
+      expect(await pdf(whole).toText()).toContain('AB');
+    } finally {
+      configure({ workers: { enabled: true } });
+      create.mockRestore();
+    }
   });
 
   it('embeds a font file as a subset, with the same bytes on every run', async () => {

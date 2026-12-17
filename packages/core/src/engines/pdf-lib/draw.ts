@@ -415,6 +415,20 @@ export interface LoadedFont {
 
 const fonts = new WeakMap<PDFDocument, Map<string, Promise<LoadedFont>>>();
 
+/**
+ * Whether fontkit can keep only the glyphs that are used. It fails on a few fonts, such as the
+ * Courier New of macOS, and only says so when the document is saved.
+ */
+function canBeSubset(fontkit: { create(bytes: Uint8Array): unknown }, bytes: Uint8Array): boolean {
+  try {
+    const font = fontkit.create(bytes) as { createSubset(): { encode(): unknown } };
+    font.createSubset().encode();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function embedFontFile(ctx: DrawingContext, ref: InputRef): Promise<LoadedFont> {
   const pdf = ctx.doc.pdf;
   const bytes = await ctx.readInput(ref);
@@ -422,7 +436,7 @@ async function embedFontFile(ctx: DrawingContext, ref: InputRef): Promise<Loaded
   pdf.registerFontkit(fontkit);
   let font: PDFFont;
   try {
-    font = await pdf.embedFont(bytes, { subset: true });
+    font = await pdf.embedFont(bytes, { subset: canBeSubset(fontkit, bytes) });
   } catch (cause) {
     throw new PdfBastionError(
       'INVALID_INPUT',
