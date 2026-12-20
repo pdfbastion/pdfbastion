@@ -1,5 +1,11 @@
 # @pdfbastion/core
 
+## 1.2.1
+
+### Patch Changes
+
+- 37d2481: A font file that cannot be used, such as one made of pictures only, fails with `INVALID_INPUT` instead of `INTERNAL`.
+
 ## 1.2.0
 
 ### Minor Changes

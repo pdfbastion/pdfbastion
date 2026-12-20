@@ -1,5 +1,12 @@
 # @pdfbastion/compare
 
+## 1.2.1
+
+### Patch Changes
+
+- Updated dependencies [37d2481]
+  - @pdfbastion/core@1.2.1
+
 ## 1.2.0
 
 ### Patch Changes
