@@ -98,6 +98,7 @@ page gives the same pixels everywhere.
 ```ts
 const text = await pdf(file).toText({ pages: '1-3' }); // pages separated by a form feed (\f)
 const runs = await pdf(file).toText({ withPositions: true });
+const markdown = await pdf(file).toMarkdown(); // titles, lists, tables, links, bold and italic
 // [{ page: 1, text: 'Invoice 2026-12', area: { x: 72, y: 61.6, width: 115, height: 13.4 }, fontSize: 14 }, …]
 ```
 

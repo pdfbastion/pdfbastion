@@ -80,6 +80,8 @@ const pdfsOutputOptions = z.strictObject({
 export interface TextOptions {
   readonly pages?: JsonPageSelection | undefined;
   readonly withPositions?: boolean | undefined;
+  /** `markdown`: `toMarkdown()`. */
+  readonly format?: 'plain' | 'markdown' | undefined;
 }
 
 /** Options of the `imageFiles` output (`extractImages()`). @internal */
@@ -96,6 +98,7 @@ const imageFilesOutputOptions: z.core.$ZodType<ImageFilesOptions> = z.strictObje
 const textOutputOptions: z.core.$ZodType<TextOptions> = z.strictObject({
   pages: z.optional(pageSelectionSchema),
   withPositions: z.optional(z.boolean()),
+  format: z.optional(z.enum(['plain', 'markdown'])),
 });
 /** @internal */
 export const imagesOutputOptions: z.core.$ZodType<ImagesOptions> = z.strictObject({
@@ -370,6 +373,12 @@ export function planRecipe(
   }
   const output = recipe.output;
   const textOptions = output.kind === 'text' ? outputOptions(textOutputOptions, output) : undefined;
+  if (textOptions?.format === 'markdown' && textOptions.withPositions === true) {
+    throw new PdfBastionError(
+      'INVALID_ARGUMENT',
+      'Markdown has no positions: leave out withPositions.',
+    );
+  }
   const imageFilesOptions =
     output.kind === 'imageFiles' ? outputOptions(imageFilesOutputOptions, output) : undefined;
   let imageOptions: ImagesOptions | undefined;

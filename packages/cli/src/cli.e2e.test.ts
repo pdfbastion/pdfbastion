@@ -239,6 +239,15 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect((await infoOf('repaired.pdf')).pageCount).toBe(3);
   });
 
+  it('gives the text as Markdown', async () => {
+    await writeFile(join(dir, 'list.md'), '# Title\n\n- One\n- Two\n');
+    await cli(['create', 'list.md', '-o', 'list.pdf']);
+    const { stdout } = await cli(['text', 'list.pdf', '--markdown']);
+    expect(stdout.toString()).toBe('# Title\n\n- One\n- Two\n');
+    const both = await cli(['text', 'list.pdf', '--markdown', '--json']);
+    expect(both.code).toBe(2);
+  });
+
   it('prints text', async () => {
     const all = await cli(['text', corpus('simple.pdf')]);
     expect([all.code, all.stdout.toString()]).toEqual([0, 'Page p1\fPage p2\fPage p3\n']);

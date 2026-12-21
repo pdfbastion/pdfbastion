@@ -5,7 +5,7 @@ description: Open a document to read its text, search it, draw its pages, and li
 
 There are two ways to read a PDF:
 
-- **`pdf(file)`**, to read once: `toText()`, `toImages()`, `extractImages()` or `info()`. It can follow
+- **`pdf(file)`**, to read once: `toText()`, `toMarkdown()`, `toImages()`, `extractImages()` or `info()`. It can follow
   other steps.
 - **`openDocument(file)`**, to ask several questions or show the pages one by one, as a viewer does. The
   file is read once.
@@ -25,6 +25,29 @@ const { pageCount, metadata, encryption } = await pdf(file).info();
 
 `toText({ withPositions: true })` gives each piece of text with its page, area and font size. Scanned
 pages have no text: [read them with OCR](./ocr.mdx) first.
+
+### As Markdown
+
+`toMarkdown()` keeps the structure of the text: titles, paragraphs, lists, tables, links, bold and italic.
+It is made for search, for notes, and for language models, which read it better than plain text.
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const markdown = await pdf(report).toMarkdown();
+```
+
+- **A tagged PDF**, such as those of Word, LibreOffice or a browser, says itself what is a title, a list or a
+  table. `toMarkdown()` follows its tags.
+- **Without tags**, the structure is worked out from the page: sizes, columns, bullets, lines around the
+  cells, aligned texts. This is a guess. Most reports and articles come out well; forms, invoices and
+  brochures less so. Check what matters.
+
+A paragraph or a table that goes on to the next page is put back together. Page numbers are left out, and
+headers and footers are written once. Pictures and formulas are not described, and bullets drawn as shapes
+are not seen.
 
 ## Open a document
 

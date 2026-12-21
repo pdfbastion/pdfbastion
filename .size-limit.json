@@ -58,6 +58,12 @@
     "gzip": true
   },
   {
+    "name": "@pdfbastion/core toMarkdown(), loaded on first use",
+    "path": ["packages/core/dist/to-markdown-*.js"],
+    "limit": "18 kB",
+    "gzip": true
+  },
+  {
     "name": "@pdfbastion/core SVG drawing of fromSVG(), loaded on first use (dependencies excluded)",
     "path": ["packages/core/dist/from-svg-*.js"],
     "limit": "28 kB",

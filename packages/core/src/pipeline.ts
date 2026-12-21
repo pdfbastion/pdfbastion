@@ -56,6 +56,7 @@ import type {
   SaveOptions,
   SplitPipeline,
   ToImagesOptions,
+  ToMarkdownOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 import type { JsonValue, Recipe, RecipeOutput, RecipeV1, ToRecipeOptions } from './api/recipe.ts';
@@ -313,6 +314,18 @@ class Pipeline implements PdfPipeline {
     const result = await this.#run(output, options);
     if (result.kind !== 'text') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     return typeof result.text === 'string' ? result.text : [...result.text];
+  }
+
+  async toMarkdown(options?: ToMarkdownOptions): Promise<string> {
+    const own = outputOptions('toMarkdown()', options, ['pages']);
+    const result = await this.#run(
+      { kind: 'text', options: { ...own, format: 'markdown' } },
+      options,
+    );
+    if (result.kind !== 'text' || typeof result.text !== 'string') {
+      throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    }
+    return result.text;
   }
 
   async extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {

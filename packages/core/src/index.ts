@@ -63,6 +63,7 @@ export type {
   SaveAllOptions,
   SplitPipeline,
   ToImagesOptions,
+  ToMarkdownOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 export type {

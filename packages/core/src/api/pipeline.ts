@@ -122,6 +122,11 @@ export interface ToTextOptions extends RunOptions {
 }
 
 /** @public */
+export interface ToMarkdownOptions extends RunOptions {
+  readonly pages?: PageSelection;
+}
+
+/** @public */
 export interface ExtractImagesOptions extends RunOptions {
   readonly pages?: PageSelection;
   /** Skip images smaller than this, in pixels (icons, bullets). Default 0. */
@@ -254,6 +259,13 @@ export interface PdfPipeline {
   toImages(options?: ToImagesOptions): Promise<RenderedPage[]>;
   toText(options?: ToTextOptions & { readonly withPositions?: false }): Promise<string>;
   toText(options: ToTextOptions & { readonly withPositions: true }): Promise<TextRun[]>;
+  /**
+   * The text as Markdown, with its titles, paragraphs, lists, tables, links, bold and italic. They
+   * come from the tags of the document when it has some. Otherwise they are worked out from where
+   * the text is on the page: check the result. Headers and page numbers repeated from page to page
+   * are left out, and so are images. A scan has no text: read it first with `ocr()`.
+   */
+  toMarkdown(options?: ToMarkdownOptions): Promise<string>;
   extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]>;
   info(options?: RunOptions): Promise<DocumentInfo>;
 
