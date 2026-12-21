@@ -1,5 +1,18 @@
 # pdfbastion
 
+## 1.2.1
+
+### Patch Changes
+
+- 37d2481: A font file that cannot be used, such as one made of pictures only, fails with `INVALID_INPUT` instead of `INTERNAL`.
+- Updated dependencies [37d2481]
+  - @pdfbastion/core@1.2.1
+  - @pdfbastion/annotate@1.2.1
+  - @pdfbastion/compare@1.2.1
+  - @pdfbastion/forms@1.2.1
+  - @pdfbastion/optimize@1.2.1
+  - @pdfbastion/secure@1.2.1
+
 ## 1.2.0
 
 ### Minor Changes

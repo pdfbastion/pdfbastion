@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/forms",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "PDF Bastion plugin: create, fill, flatten and export PDF forms, add visual signatures.",
   "license": "MIT",
   "keywords": [
