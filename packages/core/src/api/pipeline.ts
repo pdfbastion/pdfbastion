@@ -228,6 +228,11 @@ export interface PdfPipeline {
   sanitize(options?: SanitizeOptions): PdfPipeline;
   // optimize
   compress(options?: CompressOptions): PdfPipeline;
+  /**
+   * Turn every color into a gray level, to print without color ink or to make a file lighter.
+   * Text stays text. A color that cannot be read stays, with a `COLORS_NOT_CONVERTED` warning.
+   */
+  grayscale(): PdfPipeline;
 
   // ocr
   /**

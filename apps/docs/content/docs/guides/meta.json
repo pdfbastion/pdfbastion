@@ -18,6 +18,7 @@
     "protect",
     "redact",
     "compress",
+    "grayscale",
     "ocr",
     "repair",
     "compare",

@@ -250,6 +250,9 @@ class Pipeline implements PdfPipeline {
   compress(options?: CompressOptions): PdfPipeline {
     return this.#with('compress', options ?? {});
   }
+  grayscale(): PdfPipeline {
+    return this.#with('grayscale', {});
+  }
   ocr(options: OcrOptions): PdfPipeline {
     return this.#with('ocr', options);
   }

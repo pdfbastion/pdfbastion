@@ -26,6 +26,7 @@ pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 
 # Make a file smaller: --level light, balanced or strong.
 pdfbastion compress big.pdf --level strong -o small.pdf
+pdfbastion grayscale flyer.pdf -o gray.pdf
 
 # Encrypt with a password, or ask readers to refuse copying and printing.
 pdfbastion protect payslip.pdf --user-password secret -o locked.pdf

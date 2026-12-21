@@ -769,6 +769,7 @@ export interface OperationArgs {
   redact: RedactOptions;
   sanitize: SanitizeOptions;
   compress: CompressOptions;
+  grayscale: Record<string, never>;
   ocr: OcrOptions;
 }
 

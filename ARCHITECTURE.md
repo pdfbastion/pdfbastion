@@ -135,7 +135,7 @@ flowchart BT
 | `packages/forms`      | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                         |
 | `packages/annotate`   | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`                                      |
 | `packages/secure`     | `protect`, `unlock`, `redact` (with personal data detection), `sanitize`                         |
-| `packages/optimize`   | `compress`                                                                                       |
+| `packages/optimize`   | `compress`, `grayscale`                                                                          |
 | `packages/compare`    | `compare`, a function: it reads two documents and is not a plugin                                |
 | `packages/ocr`        | `ocr`: reads pages with Tesseract in its own workers, writes invisible text; not in `pdfbastion` |
 | `packages/pdfbastion` | Re-exports core and the plugins, registers them, ships a worker with all of them                 |

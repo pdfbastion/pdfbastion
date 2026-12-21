@@ -67,6 +67,7 @@ These matter for the safety or the content of the document.
 | `REPAIR_INCOMPLETE`        | `repair()` read what is left of a damaged file. Pages or content may be missing: the message says how many pages were read, and when to check their order. |
 | `REDACTED_OUTSIDE_PAGES`   | `redact()` also removed or cut something outside the page content. The message lists it: fields, annotations, metadata.                                    |
 | `IMAGES_REMOVED`           | An image in a redacted area was too large to be cleaned, and was removed whole.                                                                            |
+| `COLORS_NOT_CONVERTED`     | `grayscale()` could not read some colors or images, and left them as they were.                                                                            |
 | `ENCRYPTION_REMOVED`       | A merged file was encrypted. Its pages are not, in the result.                                                                                             |
 | `SIGNATURES_REMOVED`       | `flattenForm()` removed the signature fields: the document is no longer digitally signed.                                                                  |
 | `JAVASCRIPT_REMOVED`       | The document had JavaScript, which is removed on save. A form with calculated fields no longer calculates. Keep it with `save({ keepJavaScript: true })`.  |

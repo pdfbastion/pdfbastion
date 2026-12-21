@@ -78,7 +78,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `addSignature` (PAdES), `verifySignatures`      | `@pdfbastion/secure`                       |
 | Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                    | `@pdfbastion/compare`                      |
 | Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                            | `@pdfbastion/ocr`                          |
-| Size & repair      | `compress`, `repair`                                                                                                                         | `@pdfbastion/optimize`, `@pdfbastion/core` |
+| Size & repair      | `compress`, `grayscale`, `repair`                                                                                                            | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
 error code.
