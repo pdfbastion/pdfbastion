@@ -77,6 +77,13 @@ True redaction: what is redacted is removed from the file, not covered.
 | `fr-nir`        | French social security numbers (Corsica 2A/2B included) with a valid key                   |
 | `fr-siret`      | SIRET numbers with a valid Luhn key (La Poste's rule included)                             |
 | `fr-siren`      | SIREN numbers with a valid Luhn key                                                        |
+| `es-dni`        | Spanish identity numbers (DNI), with their control letter                                  |
+| `es-nie`        | Spanish numbers of foreigners (NIE), with their control letter                             |
+| `pt-nif`        | Portuguese tax numbers (NIF) of people, with their key                                     |
+| `br-cpf`        | Brazilian tax numbers (CPF), with their keys                                               |
+| `de-steuer-id`  | German tax identification numbers (Steuer-ID), with their key                              |
+| `gb-nino`       | British National Insurance numbers. They have no key: the letters are checked              |
+| `us-ssn`        | American social security numbers, written with dashes or spaces. They have no key          |
 | `date-of-birth` | A date right after a birth label in English, French, Spanish, German, Portuguese or Arabic |
 
 Spaces, dots and dashes inside numbers are allowed. A number with a wrong key is left alone, and

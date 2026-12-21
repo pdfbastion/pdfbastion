@@ -551,7 +551,21 @@ export interface ProtectOptions {
 
 /** Kinds of personal data the library can find. @public */
 export type PersonalDataType =
-  'email' | 'phone' | 'iban' | 'credit-card' | 'fr-nir' | 'fr-siret' | 'fr-siren' | 'date-of-birth';
+  | 'email'
+  | 'phone'
+  | 'iban'
+  | 'credit-card'
+  | 'fr-nir'
+  | 'fr-siret'
+  | 'fr-siren'
+  | 'es-dni'
+  | 'es-nie'
+  | 'pt-nif'
+  | 'br-cpf'
+  | 'de-steuer-id'
+  | 'gb-nino'
+  | 'us-ssn'
+  | 'date-of-birth';
 
 /** @public */
 export interface RedactOptions {

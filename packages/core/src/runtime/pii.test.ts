@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PersonalDataType } from '../api/operations.ts';
-import { findPii, luhn, validCard, validIban, validNir, validSiren, validSiret } from './pii.ts';
+import {
+  findPii,
+  luhn,
+  validCard,
+  validCpf,
+  validDni,
+  validIban,
+  validNie,
+  validNif,
+  validNino,
+  validNir,
+  validSiren,
+  validSiret,
+  validSsn,
+  validSteuerId,
+} from './pii.ts';
 
 const found = (detector: PersonalDataType, text: string): string[] =>
   findPii(text, [detector]).map((span) => span.text);
@@ -42,6 +57,87 @@ describe('checksums', () => {
     expect(validSiret('73282932000075')).toBe(false);
     expect(validSiret('35600000000001')).toBe(true);
     expect(validSiret('35600000000002')).toBe(false);
+  });
+});
+
+describe('numbers of other countries', () => {
+  it('checks the control letters of Spanish numbers', () => {
+    expect(validDni('12345678Z')).toBe(true);
+    expect(validDni('12345678A')).toBe(false);
+    expect(validNie('X1234567L')).toBe(true);
+    expect(validNie('Z1234567R')).toBe(true);
+    expect(validNie('X1234567R')).toBe(false);
+  });
+
+  it('checks the keys of Portuguese, Brazilian and German tax numbers', () => {
+    expect(validNif('123456789')).toBe(true);
+    expect(validNif('123456780')).toBe(false);
+    // A company.
+    expect(validNif('501442600')).toBe(false);
+    expect(validCpf('52998224725')).toBe(true);
+    expect(validCpf('52998224724')).toBe(false);
+    expect(validCpf('11111111111')).toBe(false);
+    // The examples of the German tax office.
+    expect(validSteuerId('86095742719')).toBe(true);
+    expect(validSteuerId('65929970489')).toBe(true);
+    expect(validSteuerId('86095742718')).toBe(false);
+    expect(validSteuerId('11111111111')).toBe(false);
+  });
+
+  it('checks the parts of British and American numbers', () => {
+    expect(validNino('AB123456C')).toBe(true);
+    expect(validNino('GB123456C')).toBe(false);
+    expect(validNino('AO123456C')).toBe(false);
+    expect(validNino('AB123456E')).toBe(false);
+    expect(validSsn('123456789')).toBe(true);
+    for (const never of ['000456789', '666456789', '912456789', '123006789', '123450000']) {
+      expect(validSsn(never), never).toBe(false);
+    }
+  });
+
+  it('finds them as people write them', () => {
+    expect(found('es-dni', 'DNI: 12345678Z, 12.345.678-Z o 12345678-z; no 12345678A')).toEqual([
+      '12345678Z',
+      '12.345.678-Z',
+      '12345678-z',
+    ]);
+    expect(found('es-nie', 'NIE X-1234567-L, Y1234567X.')).toEqual(['X-1234567-L', 'Y1234567X']);
+    expect(found('pt-nif', 'NIF 123 456 789, PT123456789, total 123.456.780')).toEqual([
+      '123 456 789',
+      '123456789',
+    ]);
+    expect(found('br-cpf', 'CPF 529.982.247-25 ou 52998224725')).toEqual([
+      '529.982.247-25',
+      '52998224725',
+    ]);
+    expect(found('de-steuer-id', 'Steuer-ID: 86 095 742 719, IdNr. 86095742719')).toEqual([
+      '86 095 742 719',
+      '86095742719',
+    ]);
+    expect(found('gb-nino', 'NI number AB 12 34 56 C, or ab123456c')).toEqual([
+      'AB 12 34 56 C',
+      'ab123456c',
+    ]);
+    expect(found('us-ssn', 'SSN 123-45-6789, 123 45 6789, not 123456789 or 123-45 6789')).toEqual([
+      '123-45-6789',
+      '123 45 6789',
+    ]);
+  });
+
+  it('leaves longer numbers and amounts alone', () => {
+    const text =
+      'Ref 0012345678Z9, 9123-45-6789, 123-45-6789-1, 1.529.982.247-25, +86095742719, EUR 123.456.789,00';
+    for (const detector of [
+      'es-dni',
+      'es-nie',
+      'pt-nif',
+      'br-cpf',
+      'de-steuer-id',
+      'gb-nino',
+      'us-ssn',
+    ] as const) {
+      expect(found(detector, text), detector).toEqual([]);
+    }
   });
 });
 
