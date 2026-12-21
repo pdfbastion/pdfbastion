@@ -37,6 +37,8 @@ export type { StoredSignature } from './engines/pdf-lib/reads.ts';
 export type { AnnotationData } from './engines/pdf-lib/annotation-data.ts';
 export { openAnnotationData, openInput } from './runtime/open-input.ts';
 export type { OpenedInput, PageBitmap } from './runtime/open-input.ts';
+export { heifFormat } from './runtime/heif.ts';
+export { convertImages } from './runtime/convert-images.ts';
 export { elements, escapeXml, parseXml, textContent } from './runtime/xml.ts';
 export type { XmlElement } from './runtime/xml.ts';
 export { resolvePages } from './runtime/pages.ts';

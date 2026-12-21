@@ -198,8 +198,9 @@ const bytes = await fromImages([photo1, photo2, scan], {
 ```
 
 JPEG, PNG and WebP are accepted, detected from their content. JPEG files are embedded as they are
-(no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG. HEIC
-and AVIF are not supported: convert them first. `fromImages()` starts a pipeline like `pdf()`, so other operations
+(no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG.
+HEIC photos need the package [`@pdfbastion/heic`](../heic). AVIF is not supported: convert it
+first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
 
 ### Creating a PDF from text or Markdown

@@ -9,6 +9,7 @@ import { getConfig } from '../config.ts';
 import { abortError, execute, planRecipe, timeoutError, type ExecuteOptions } from './execute.ts';
 import { transferable, type WasmSettings } from './protocol.ts';
 import { detectSpawner, WorkerPool, type WorkerScript, WorkersUnavailableError } from './pool.ts';
+import { convertImages } from './convert-images.ts';
 import { readInput } from './read-input.ts';
 import { isBuiltIn } from './registry.ts';
 
@@ -100,6 +101,25 @@ function monotonic(
   };
 }
 
+/** A signal that also aborts at the end of `limits.timeoutMs`. */
+function withTimeout(signal: AbortSignal | undefined, ms: number | undefined): AbortSignal {
+  const controller = new AbortController();
+  signal?.addEventListener(
+    'abort',
+    () => {
+      controller.abort(abortError());
+    },
+    { once: true, signal: controller.signal },
+  );
+  if (ms !== undefined) {
+    const timer = setTimeout(() => {
+      controller.abort(timeoutError(ms));
+    }, ms) as unknown as { unref?: () => void };
+    timer.unref?.();
+  }
+  return controller.signal;
+}
+
 /** @internal */
 export async function run(
   recipe: Recipe | RecipeV1,
@@ -132,8 +152,24 @@ export async function run(
     // BinaryInput); bytes read from a Blob, stream or file are ours to transfer.
     if (!(source instanceof Uint8Array)) fresh.push(read.bytes);
   }
-
   const timeoutMs = config.limits.timeoutMs;
+  const started = performance.now();
+  const images = plan.recipe.inputs.filter(({ id, kind }) => kind === 'image' && inputs[id]);
+  const converted = await convertImages(
+    images.map(({ id }) => inputs[id] ?? new Uint8Array()),
+    {
+      signal: withTimeout(options.signal, timeoutMs),
+      warn: (code, message) => options.onWarning?.({ code, message }),
+    },
+  );
+  for (const [i, { id }] of images.entries()) {
+    const bytes = converted[i];
+    if (bytes === undefined || bytes === inputs[id]) continue;
+    inputs[id] = bytes;
+    fresh.push(bytes);
+  }
+  if (options.signal?.aborted) throw abortError();
+
   const onProgress = monotonic(options.onProgress);
   try {
     return await workers.run({
@@ -156,7 +192,10 @@ export async function run(
       timeout:
         timeoutMs === undefined
           ? undefined
-          : { ms: timeoutMs, error: () => timeoutError(timeoutMs) },
+          : {
+              ms: Math.max(1, timeoutMs - (performance.now() - started)),
+              error: () => timeoutError(timeoutMs),
+            },
       abortError,
     });
   } catch (error) {

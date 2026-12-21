@@ -123,6 +123,7 @@ flowchart BT
   optimize["@pdfbastion/optimize"] --> core
   compare["@pdfbastion/compare"] --> core
   ocr["@pdfbastion/ocr"] --> core
+  heic["@pdfbastion/heic"] --> core
   all[pdfbastion] --> forms & annotate & secure & optimize & compare
   cli["@pdfbastion/cli"] --> forms & annotate & secure & optimize & compare & ocr
   docs[apps/docs] --> all
@@ -138,6 +139,7 @@ flowchart BT
 | `packages/optimize`   | `compress`, `grayscale`                                                                          |
 | `packages/compare`    | `compare`, a function: it reads two documents and is not a plugin                                |
 | `packages/ocr`        | `ocr`: reads pages with Tesseract in its own workers, writes invisible text; not in `pdfbastion` |
+| `packages/heic`       | Turns HEIC photos into JPEG with libheif (LGPL-3.0) in its own workers; not in `pdfbastion`      |
 | `packages/pdfbastion` | Re-exports core and the plugins, registers them, ships a worker with all of them                 |
 | `packages/cli`        | The `pdfbastion` command                                                                         |
 | `packages/test-utils` | Private: corpus generator and test helpers                                                       |

@@ -18,6 +18,7 @@ import {
 } from '@cantoo/pdf-lib';
 import { type BinaryInput, PdfBastionError, type PdfSource } from '@pdfbastion/core';
 import {
+  convertImages,
   argsParser,
   checkOptions,
   openForSigning,
@@ -301,7 +302,11 @@ export async function sign(
     : newField(doc.pdf, written.field, look);
   const ctx: DrawingContext = {
     doc,
-    readInput: (ref) => readFile(files.get(ref.$input) as BinaryInput),
+    readInput: async (ref) => {
+      const bytes = await readFile(files.get(ref.$input) as BinaryInput);
+      const [converted = bytes] = await convertImages([bytes], { signal: options.signal });
+      return converted;
+    },
   };
   if (look) await draw(ctx, place, look);
 

@@ -7,6 +7,7 @@ const WASM_PACKAGES = [
   '@jsquash/jpeg',
   '@jsquash/webp',
   'tesseract-wasm',
+  'libheif-js',
 ];
 
 export default defineConfig({

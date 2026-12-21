@@ -194,9 +194,19 @@ describe('fromImages', () => {
   it('rejects files that are not images, HEIC included', async () => {
     const notImage = await rejection(fromImages([new Uint8Array([1, 2, 3, 4])]).save());
     expect(notImage.code).toBe('INVALID_INPUT');
-    const heic = new Uint8Array(16);
-    heic.set(new TextEncoder().encode('ftypheic'), 4);
-    expect((await rejection(fromImages([heic]).save())).code).toBe('UNSUPPORTED_FEATURE');
+    for (const [brand, message] of [
+      ['heic', '@pdfbastion/heic'],
+      ['avif', 'is AVIF'],
+    ] as const) {
+      const file = new Uint8Array(16);
+      file.set([0, 0, 0, 16]);
+      file.set(new TextEncoder().encode(`ftyp${brand}`), 4);
+      const error = await rejection(fromImages([file]).save());
+      expect([error.code, error.message]).toEqual([
+        'UNSUPPORTED_FEATURE',
+        expect.stringContaining(message),
+      ]);
+    }
     expect(() => fromImages([])).toThrow(/at least one image/);
   });
 

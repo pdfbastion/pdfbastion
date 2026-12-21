@@ -5,6 +5,7 @@ import type { OpName } from '../api/operations.ts';
 import type {
   EngineAdapter,
   EngineId,
+  ImageConverter,
   OperationDefinition,
   OperationImplementation,
   PdfBastionPlugin,
@@ -22,6 +23,7 @@ const engineLoaders = new Map<EngineId, () => Promise<EngineAdapter>>();
 const engines = new Map<EngineId, Promise<EngineAdapter>>();
 const implementations = new Map<OperationDefinition, Promise<OperationImplementation>>();
 const plugins = new Map<string, PdfBastionPlugin>();
+const converters: ImageConverter[] = [];
 
 /** Package that implements each official operation, for `UNSUPPORTED_OPERATION` messages. */
 const PACKAGE_HINTS: Readonly<Record<string, string>> = {
@@ -57,7 +59,15 @@ function isPlugin(value: unknown): value is PdfBastionPlugin {
         typeof d.load === 'function' &&
         (d.finish === undefined ||
           (typeof d.finish.engine === 'string' && typeof d.finish.load === 'function')),
-    )
+    ) &&
+    (p.images === undefined ||
+      (Array.isArray(p.images) &&
+        p.images.every(
+          (c: Partial<ImageConverter>) =>
+            typeof c.format === 'string' &&
+            typeof c.accepts === 'function' &&
+            typeof c.load === 'function',
+        )))
   );
 }
 
@@ -100,6 +110,7 @@ function register(plugin: PdfBastionPlugin): void {
   }
   plugins.set(plugin.name, plugin);
   for (const definition of plugin.operations) operations.set(definition.op, { definition, plugin });
+  converters.push(...(plugin.images ?? []));
   for (const [id, loader] of Object.entries(plugin.engines ?? {}) as [
     EngineId,
     () => Promise<EngineAdapter>,
@@ -123,6 +134,11 @@ export function use(...list: readonly PdfBastionPlugin[]): void {
     }
   }
   for (const plugin of list) register(plugin);
+}
+
+/** What the registered plugins bring to read other picture formats. @internal */
+export function imageConverters(): readonly ImageConverter[] {
+  return converters;
 }
 
 /** @internal */

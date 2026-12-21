@@ -43,7 +43,7 @@ rules as a commit message. Releases and back-merges use merge commits.
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org), with a lowercase subject and one of
-these scopes: `core`, `forms`, `annotate`, `secure`, `optimize`, `compare`, `ocr`, `cli`, `web`,
+these scopes: `core`, `forms`, `annotate`, `secure`, `optimize`, `compare`, `ocr`, `heic`, `cli`, `web`,
 `docs`, `i18n`, `seo`, `ci`, `deps`, `corpus`, `release`, `repo`.
 
 ```text

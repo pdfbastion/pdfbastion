@@ -67,6 +67,8 @@ export type {
 } from './api/pipeline.ts';
 export type {
   EngineAdapter,
+  ImageConverter,
+  ImageConverterContext,
   EngineId,
   EngineOpenOptions,
   EngineSaveOptions,

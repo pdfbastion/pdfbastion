@@ -141,5 +141,11 @@
     "path": ["packages/ocr/dist/*.js"],
     "limit": "15 kB",
     "gzip": true
+  },
+  {
+    "name": "@pdfbastion/heic: plugin entry, conversion and worker, loaded on first use (dependencies excluded)",
+    "path": ["packages/heic/dist/*.js"],
+    "limit": "8 kB",
+    "gzip": true
   }
 ]

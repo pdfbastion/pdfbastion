@@ -8,6 +8,7 @@ import type { PDFDocument, PDFImage } from '@cantoo/pdf-lib';
 import type { OperationContext } from '../../api/plugin.ts';
 import type { InputRef, JsonValue } from '../../api/recipe.ts';
 import { PdfBastionError } from '../../errors.ts';
+import { heifFormat } from '../../runtime/heif.ts';
 import { MAX_PIXELS } from '../image/limits.ts';
 import type { PdfLibDocument } from './document.ts';
 
@@ -35,13 +36,13 @@ export function detectImageFormat(bytes: Uint8Array, source: ImageSource): Image
   if (ascii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') return 'png';
   if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') return 'webp';
   const position = { details: source.details };
-  if (
-    ascii(bytes, 4, 4) === 'ftyp' &&
-    /^(heic|heix|hevc|hevx|mif1|msf1|avif)$/.test(ascii(bytes, 8, 4))
-  ) {
+  const format = heifFormat(bytes);
+  if (format !== undefined) {
     throw new PdfBastionError(
       'UNSUPPORTED_FEATURE',
-      `${source.label} is HEIC or AVIF, which is not supported: convert it to JPEG, PNG or WebP first.`,
+      format === 'heic'
+        ? `${source.label} is HEIC, which needs the package @pdfbastion/heic: install it and call use(heicPlugin), or convert the image to JPEG, PNG or WebP first.`
+        : `${source.label} is AVIF, which is not supported: convert it to JPEG, PNG or WebP first.`,
       position,
     );
   }

@@ -30,6 +30,7 @@ import {
 } from '../recipe/schema.ts';
 import { explain, problemText } from '../recipe/explain.ts';
 import { exact } from './bytes.ts';
+import { convertImages } from './convert-images.ts';
 import { readInput } from './read-input.ts';
 import {
   CURRENT_ENGINE_OPS,
@@ -502,9 +503,13 @@ export async function execute(
     if (source === undefined)
       throw new PdfBastionError('INVALID_ARGUMENT', `Missing bytes for recipe input "${id}".`);
     const read = await guard(readInput(source, config.limits.maxInputBytes));
-    bytesCache.set(id, read.bytes);
+    let { bytes } = read;
+    if (recipe.inputs.some((input) => input.id === id && input.kind === 'image')) {
+      [bytes = bytes] = await guard(convertImages([bytes], { signal, warn }));
+    }
+    bytesCache.set(id, bytes);
     names.set(id, options.names?.[id] ?? read.name);
-    return read.bytes;
+    return bytes;
   };
   const open = async (
     engine: EngineAdapter,

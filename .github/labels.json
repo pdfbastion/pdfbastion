@@ -11,6 +11,7 @@
   { "name": "pkg:optimize", "color": "60A5FA", "description": "@pdfbastion/optimize" },
   { "name": "pkg:compare", "color": "1D76DB", "description": "@pdfbastion/compare" },
   { "name": "pkg:ocr", "color": "2E6FD0", "description": "@pdfbastion/ocr" },
+  { "name": "pkg:heic", "color": "2E6FD0", "description": "@pdfbastion/heic" },
   { "name": "pkg:cli", "color": "93C5FD", "description": "@pdfbastion/cli" },
   { "name": "app:web", "color": "A855F7", "description": "pdfbastion.com website" },
   { "name": "app:docs", "color": "C084FC", "description": "Docs site and playground" },
