@@ -55,4 +55,17 @@ describe('parseXml', () => {
     expect(textContent(parseXml(`<x>${escapeXml(text)}</x>`))).toBe(text);
     expect(escapeXml('a\u0000\u0007b\ud800')).toBe('ab�');
   });
+
+  it('reads the files of other formats, when asked', () => {
+    const text =
+      '<!DOCTYPE a [<!ENTITY b "]>">]><a x:keep="1" x:drop="2" xmlns:x="y">&b;&amp;c</a>';
+    const root = parseXml(text, { skipDoctype: true, keepAttribute: (_, name) => name === 'keep' });
+    expect([[...root.attributes], root.children]).toEqual([[['keep', '1']], ['&c']]);
+    expect(() => parseXml('<a>', { label: 'The file', code: 'INVALID_INPUT' })).toThrow(
+      expect.objectContaining({
+        code: 'INVALID_INPUT',
+        message: expect.stringMatching(/^The file/) as string,
+      }),
+    );
+  });
 });

@@ -6,7 +6,7 @@ import { PdfBastionError } from '@pdfbastion/core';
 import type { AnnotationData } from '@pdfbastion/core/internal';
 
 import { ALIGNMENTS, EXCHANGED, type ExchangedType, FLAGS, LINE_ENDINGS } from './format.ts';
-import { elements, parseXml, textContent, type XmlElement } from './xml.ts';
+import { elements, parseXml, textContent, type XmlElement } from '@pdfbastion/core/internal';
 
 /** An annotation of the file: `name` is empty when the file gives none. */
 export interface XfdfAnnotation extends AnnotationData {

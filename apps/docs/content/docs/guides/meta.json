@@ -7,6 +7,7 @@
     "content",
     "images",
     "text",
+    "svg",
     "annotations",
     "xfdf",
     "metadata",

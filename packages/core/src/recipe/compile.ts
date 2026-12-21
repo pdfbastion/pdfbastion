@@ -203,8 +203,11 @@ class Compiler {
     if (key === 'image') return true;
     if (key === 'file') return op === 'addAttachment' || parentKey === 'font';
     if (key === 'language') return op === 'ocr';
-    if (key === 'source') return op === 'fromText' || op === 'fromMarkdown';
-    return op === 'fromMarkdown' && (parentKey === 'images' || parentKey === 'fonts');
+    if (key === 'source') return op === 'fromText' || op === 'fromMarkdown' || op === 'fromSVG';
+    return (
+      (op === 'fromMarkdown' || op === 'fromSVG') &&
+      (parentKey === 'images' || parentKey === 'fonts')
+    );
   }
 
   #fileKind(op: OpName, key: string, parentKey: string | undefined): InputKind {
@@ -270,7 +273,7 @@ class Compiler {
 
 /**
  * @param main The PDF given to `pdf(input)`; `undefined` when the first step creates the document
- *   (`fromImages`, `fromText`, `fromMarkdown`).
+ *   (`fromImages`, `fromText`, `fromMarkdown`, `fromSVG`).
  * @internal
  */
 export function compile(

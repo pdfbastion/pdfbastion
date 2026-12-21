@@ -226,6 +226,20 @@ A character that the font lacks fails with `INVALID_ARGUMENT`; `missingCharacter
 instead. For other scripts than Latin ones, give font files: `fonts: { regular, bold, italic, code }`,
 or `font: { file }` for `fromText()`. Arabic, Hebrew and the scripts of India cannot be written yet.
 
+### Creating a PDF from an SVG drawing
+
+```ts
+import { fromSVG } from '@pdfbastion/core';
+
+const plan = await fromSVG(file).save(); // a page of the size of the drawing
+const poster = await fromSVG(file, { pageSize: 'A4', margin: 36 }).save();
+```
+
+Shapes stay shapes and texts stay texts: the page is sharp at any size, and can be searched. Filters,
+HTML (`foreignObject`) and texts along a path are left out (`SVG_PARTS_IGNORED` warning). Images outside
+the drawing are never downloaded: give them in `images`. Texts use the standard PDF fonts closest to
+those the drawing names, unless you give `fonts: { regular, bold, italic, boldItalic, code }`.
+
 ### Crop, resize and links
 
 ```ts

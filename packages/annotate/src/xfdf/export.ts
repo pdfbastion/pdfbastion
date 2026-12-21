@@ -6,7 +6,7 @@ import { type AnnotationData, openAnnotationData } from '@pdfbastion/core/intern
 
 import type { ExportXfdfOptions } from '../index.ts';
 import { ALIGNMENTS, countList, EXCHANGED, FLAGS } from './format.ts';
-import { escapeXml } from './xml.ts';
+import { escapeXml } from '@pdfbastion/core/internal';
 
 /** Enough for any page, without the noise of floating-point arithmetic. */
 const number = (value: number): string => String(Math.round(value * 10_000) / 10_000);

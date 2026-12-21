@@ -733,6 +733,24 @@ export interface FromMarkdownOptions extends TextPageOptions {
   readonly bookmarks?: boolean;
 }
 
+/** @public */
+export interface FromSVGOptions extends FromImagesOptions {
+  /**
+   * Font files for the texts, whatever fonts the drawing names. A style left out uses the closest
+   * one given, and `code` serves for monospace families. Default: Helvetica, Times or Courier,
+   * whichever is closest to the font named.
+   */
+  readonly fonts?: FromMarkdownOptions['fonts'];
+  /**
+   * The images that are not inside the drawing, by the address it gives them:
+   * `{ 'logo.png': file }`. Nothing is downloaded: an image left out is not drawn, with an
+   * `IMAGE_NOT_INCLUDED` warning.
+   */
+  readonly images?: Readonly<Record<string, ImageInput>>;
+  /** As in `fromText()`: fail (default), or write `?` in place of what the font lacks. */
+  readonly missingCharacters?: 'error' | 'replace';
+}
+
 /**
  * Every operation and its arguments, keyed by recipe op name. Third-party plugins add theirs
  * through declaration merging; core-provided names are reserved.
@@ -742,6 +760,7 @@ export interface FromMarkdownOptions extends TextPageOptions {
 export interface OperationArgs {
   fromText: { readonly source: BinaryInput } & FromTextOptions;
   fromMarkdown: { readonly source: BinaryInput } & FromMarkdownOptions;
+  fromSVG: { readonly source: BinaryInput } & FromSVGOptions;
   fromImages: { readonly images: readonly ImageInput[] } & FromImagesOptions;
   merge: { readonly inputs: readonly PdfSource[] } & MergeOptions;
   split: SplitOptions & SplitNaming;

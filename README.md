@@ -71,7 +71,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Pages              | `merge`, `split`, `extractPages`, `removePages`, `reorder`, `rotate`, `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`         | `@pdfbastion/core`                         |
 | Content            | `addText`, `addImage`, `addShape`, `addLink`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`                             | `@pdfbastion/core`                         |
 | Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, linearized files, incremental save that keeps signatures | `@pdfbastion/core`                         |
-| Convert            | `fromImages`, `fromText`, `fromMarkdown`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                            | `@pdfbastion/core`                         |
+| Convert            | `fromImages`, `fromText`, `fromMarkdown`, `fromSVG`, `toImages` (PNG, JPEG, WebP), `toText`, `extractImages`                                 | `@pdfbastion/core`                         |
 | Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels                           | `@pdfbastion/core`                         |
 | Forms & signatures | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                                     | `@pdfbastion/forms`                        |
 | Annotations        | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                      | `@pdfbastion/annotate`                     |

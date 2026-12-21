@@ -22,6 +22,7 @@ import type {
   FormValuesInput,
   FromImagesOptions,
   FromMarkdownOptions,
+  FromSVGOptions,
   FromTextOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -67,7 +68,12 @@ import { isBinaryInput } from './runtime/read-input.ts';
 import { run } from './runtime/run.ts';
 
 /** Functions that start a pipeline: `op()` cannot add them to one. */
-const SOURCE_NAMES: ReadonlySet<string> = new Set(['fromImages', 'fromText', 'fromMarkdown']);
+const SOURCE_NAMES: ReadonlySet<string> = new Set([
+  'fromImages',
+  'fromText',
+  'fromMarkdown',
+  'fromSVG',
+]);
 
 /** The PDF given to `pdf()`; `undefined` for those started by `fromImages()`… */
 type Main = { readonly input: PdfInput; readonly options: OpenOptions } | undefined;
@@ -420,6 +426,23 @@ export function fromText(source: TextSource, options: FromTextOptions = {}): Pdf
 export function fromMarkdown(source: TextSource, options: FromMarkdownOptions = {}): PdfPipeline {
   const args = { ...options, source: textInput('fromMarkdown', source) };
   return new Pipeline(undefined, [{ op: 'fromMarkdown', args }]);
+}
+
+/**
+ * Start a pipeline from an SVG drawing: a page of its size, where paths stay paths and texts stay
+ * texts. Nothing is downloaded: give the images in `images`. Filters and HTML are left out, with a
+ * warning. Nothing is read until a terminal method runs.
+ *
+ * @example
+ * ```ts
+ * const poster = await fromSVG(file, { pageSize: 'A4', margin: 36 }).save();
+ * ```
+ *
+ * @public
+ */
+export function fromSVG(source: TextSource, options: FromSVGOptions = {}): PdfPipeline {
+  const args = { ...options, source: textInput('fromSVG', source) };
+  return new Pipeline(undefined, [{ op: 'fromSVG', args }]);
 }
 
 /**

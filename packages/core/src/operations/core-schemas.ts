@@ -68,6 +68,8 @@ export interface CoreArgsMap {
     images?: Opt<Record<string, { $input: string }>>;
     bookmarks?: Opt<boolean>;
   };
+  fromSVG: Omit<CoreArgsMap['fromImages'], 'images'> &
+    Pick<CoreArgsMap['fromMarkdown'], 'source' | 'fonts' | 'images' | 'missingCharacters'>;
   merge: {
     inputs: { $input: string }[];
     at?: Opt<'start' | 'end' | { after: number }>;
@@ -244,6 +246,21 @@ function hasText(slots: Slots | undefined): boolean {
   );
 }
 
+const imagePagesShape = {
+  pageSize: z.optional(z.union([pageSizeSchema, z.literal('image')])),
+  orientation: z.optional(z.enum(['auto', 'portrait', 'landscape'])),
+  margin: z.optional(marginsSchema),
+  fit: z.optional(z.enum(['contain', 'cover', 'stretch'])),
+};
+
+const fontFilesSchema = z.strictObject({
+  regular: inputRefSchema,
+  bold: z.optional(inputRefSchema),
+  italic: z.optional(inputRefSchema),
+  boldItalic: z.optional(inputRefSchema),
+  code: z.optional(inputRefSchema),
+});
+
 const textPagesShape = {
   source: inputRefSchema,
   pageSize: z.optional(pageSizeSchema),
@@ -256,25 +273,21 @@ const textPagesShape = {
 export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<CoreArgsMap[K]> } = {
   fromImages: z.strictObject({
     images: z.array(inputRefSchema).check(z.minLength(1), z.maxLength(5000)),
-    pageSize: z.optional(z.union([pageSizeSchema, z.literal('image')])),
-    orientation: z.optional(z.enum(['auto', 'portrait', 'landscape'])),
-    margin: z.optional(marginsSchema),
-    fit: z.optional(z.enum(['contain', 'cover', 'stretch'])),
+    ...imagePagesShape,
   }),
   fromText: z.strictObject({ ...textPagesShape, font: z.optional(fontSchema) }),
   fromMarkdown: z.strictObject({
     ...textPagesShape,
-    fonts: z.optional(
-      z.strictObject({
-        regular: inputRefSchema,
-        bold: z.optional(inputRefSchema),
-        italic: z.optional(inputRefSchema),
-        boldItalic: z.optional(inputRefSchema),
-        code: z.optional(inputRefSchema),
-      }),
-    ),
+    fonts: z.optional(fontFilesSchema),
     images: z.optional(z.record(z.string(), inputRefSchema)),
     bookmarks: z.optional(z.boolean()),
+  }),
+  fromSVG: z.strictObject({
+    source: inputRefSchema,
+    ...imagePagesShape,
+    fonts: z.optional(fontFilesSchema),
+    images: z.optional(z.record(z.string(), inputRefSchema)),
+    missingCharacters: textPagesShape.missingCharacters,
   }),
   merge: z.strictObject({
     inputs: z.array(inputRefSchema).check(z.minLength(1)),

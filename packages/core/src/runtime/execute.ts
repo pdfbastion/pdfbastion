@@ -318,7 +318,7 @@ export function planRecipe(
   if (!source && main?.kind !== 'pdf') {
     throw new PdfBastionError(
       'INVALID_RECIPE',
-      'The first recipe input must be the main PDF, unless the recipe starts with "fromImages", "fromText" or "fromMarkdown".',
+      'The first recipe input must be the main PDF, unless the recipe starts with "fromImages", "fromText", "fromMarkdown" or "fromSVG".',
     );
   }
   if (source && recipe.inputs[0]?.kind === 'pdf') {

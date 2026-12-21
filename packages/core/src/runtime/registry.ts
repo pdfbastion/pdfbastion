@@ -220,6 +220,7 @@ export const SOURCE_OPS: ReadonlySet<OpName> = new Set<OpName>([
   'fromImages',
   'fromText',
   'fromMarkdown',
+  'fromSVG',
 ]);
 
 register(corePlugin);

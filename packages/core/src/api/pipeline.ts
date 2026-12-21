@@ -26,6 +26,7 @@ import type {
   FormValuesInput,
   FromImagesOptions,
   FromMarkdownOptions,
+  FromSVGOptions,
   FromTextOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -271,6 +272,9 @@ export type FromImagesFunction = (
 
 /** `fromText(source, options?)`: start a pipeline from a plain text. @public */
 export type FromTextFunction = (source: TextSource, options?: FromTextOptions) => PdfPipeline;
+
+/** `fromSVG(source, options?)`: start a pipeline from an SVG drawing. @public */
+export type FromSVGFunction = (source: TextSource, options?: FromSVGOptions) => PdfPipeline;
 
 /** `fromMarkdown(source, options?)`: start a pipeline from a Markdown text. @public */
 export type FromMarkdownFunction = (

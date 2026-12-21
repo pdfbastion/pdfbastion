@@ -337,6 +337,21 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(await result.toText()).toMatch(/Notes[\s\S]+\[b\][\s\S]+\[c\][\s\S]+\[d\]/);
   });
 
+  it('creates a PDF from an SVG drawing', async () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text y="50">Plan</text><image href="../outside.png" width="9" height="9"/></svg>';
+    await mkdir(join(dir, 'drawings'));
+    await writeFile(join(dir, 'drawings/plan.svg'), svg);
+    const made = await cli(['create', 'drawings/plan.svg', '-o', 'plan.pdf']);
+    expect([made.code, made.stdout.toString()]).toEqual([0, 'Wrote plan.pdf\n']);
+    expect(made.stderr).toContain('[IMAGE_NOT_INCLUDED]');
+    const result = pdf(join(dir, 'plan.pdf'));
+    expect(await result.toText()).toBe('Plan');
+    expect((await result.info()).pages[0]).toMatchObject({ width: 150, height: 75 });
+    const wrong = await cli(['create', 'drawings/plan.svg', '--font-size', '9', '-o', 'x.pdf']);
+    expect([wrong.code, wrong.stderr]).toEqual([2, expect.stringContaining('not for SVG')]);
+  });
+
   it('creates a PDF from text, through a pipe', async () => {
     const options = ['--format', 'text', '--page-size', '400x300', '--font', 'courier'];
     const made = await cli(
