@@ -32,27 +32,28 @@ A later version may add codes: keep a general message for those you do not know.
 
 ## Errors
 
-| Code                         | Meaning                                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `INVALID_INPUT`              | What you gave as a file is not one, cannot be read, or is not of the expected type.                                                  |
-| `INVALID_ARGUMENT`           | An option is wrong or unknown. The message names it, and `details.issues` lists each problem.                                        |
-| `INVALID_RECIPE`             | The [recipe](./recipes.mdx) cannot be read: a part is missing or out of place.                                                       |
-| `CORRUPT_FILE`               | The PDF is too damaged to be opened.                                                                                                 |
-| `PASSWORD_REQUIRED`          | The PDF needs a password: pass it with `pdf(file, { password })`.                                                                    |
-| `WRONG_PASSWORD`             | The password is not the right one.                                                                                                   |
-| `ENCRYPTION_UNSUPPORTED`     | The PDF is encrypted in a way the library does not read.                                                                             |
-| `ENCRYPTION_CHOICE_REQUIRED` | The PDF is encrypted: say whether to remove the protection with `unlock()`, or set a new one with `protect()`.                       |
-| `UNSUPPORTED_OPERATION`      | No registered package has this operation. The message says which one to install.                                                     |
-| `UNSUPPORTED_FEATURE`        | The file, or what you asked, needs something the library does not support.                                                           |
-| `PAGE_OUT_OF_RANGE`          | The document does not have this page.                                                                                                |
-| `FORM_FIELD_NOT_FOUND`       | The form does not have this field.                                                                                                   |
-| `FORM_FIELD_EXISTS`          | The form already has a field with this name.                                                                                         |
-| `SIGNER_FAILED`              | The function you gave to `addSignature()` failed, or its result does not match the certificate. `cause` holds its error.             |
-| `LIMIT_EXCEEDED`             | A limit was reached: file size, number of pages, time or pixels. `details.limit` says which, and `configure()` sets the first three. |
-| `ABORTED`                    | Your `signal` stopped the run.                                                                                                       |
-| `WORKER_FAILED`              | The [worker](./workers.mdx) stopped unexpectedly, for instance for lack of memory.                                                   |
-| `ENGINE_LOAD_FAILED`         | A WebAssembly file could not be loaded: check that it is served, and your security policy.                                           |
-| `INTERNAL`                   | A bug in the library. Please [report it](https://github.com/pdfbastion/pdfbastion/issues).                                           |
+| Code                         | Meaning                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INVALID_INPUT`              | What you gave as a file is not one, cannot be read, or is not of the expected type.                                                        |
+| `INVALID_ARGUMENT`           | An option is wrong or unknown. The message names it, and `details.issues` lists each problem.                                              |
+| `INVALID_RECIPE`             | The [recipe](./recipes.mdx) cannot be read: a part is missing or out of place.                                                             |
+| `CORRUPT_FILE`               | The PDF is too damaged to be opened.                                                                                                       |
+| `PASSWORD_REQUIRED`          | The PDF needs a password: pass it with `pdf(file, { password })`.                                                                          |
+| `WRONG_PASSWORD`             | The password is not the right one.                                                                                                         |
+| `ENCRYPTION_UNSUPPORTED`     | The PDF is encrypted in a way the library does not read.                                                                                   |
+| `ENCRYPTION_CHOICE_REQUIRED` | The PDF is encrypted: say whether to remove the protection with `unlock()`, or set a new one with `protect()`.                             |
+| `UNSUPPORTED_OPERATION`      | No registered package has this operation. The message says which one to install.                                                           |
+| `UNSUPPORTED_FEATURE`        | The file, or what you asked, needs something the library does not support.                                                                 |
+| `PAGE_OUT_OF_RANGE`          | The document does not have this page.                                                                                                      |
+| `FORM_FIELD_NOT_FOUND`       | The form does not have this field.                                                                                                         |
+| `FORM_FIELD_EXISTS`          | The form already has a field with this name.                                                                                               |
+| `SIGNER_FAILED`              | The function you gave to `addSignature()` failed, or its result does not match the certificate. `cause` holds its error.                   |
+| `TIMESTAMP_FAILED`           | The `timestamp` function you gave to `addSignature()` failed, or its answer is not a timestamp of this signature. `cause` holds its error. |
+| `LIMIT_EXCEEDED`             | A limit was reached: file size, number of pages, time or pixels. `details.limit` says which, and `configure()` sets the first three.       |
+| `ABORTED`                    | Your `signal` stopped the run.                                                                                                             |
+| `WORKER_FAILED`              | The [worker](./workers.mdx) stopped unexpectedly, for instance for lack of memory.                                                         |
+| `ENGINE_LOAD_FAILED`         | A WebAssembly file could not be loaded: check that it is served, and your security policy.                                                 |
+| `INTERNAL`                   | A bug in the library. Please [report it](https://github.com/pdfbastion/pdfbastion/issues).                                                 |
 
 ## Warnings
 

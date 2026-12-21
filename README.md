@@ -66,20 +66,20 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 
 ### Features
 
-| Area               | Operations                                                                                                                                   | Package                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Pages              | `merge`, `split`, `extractPages`, `removePages`, `reorder`, `rotate`, `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`         | `@pdfbastion/core`                         |
-| Content            | `addText`, `addImage`, `addShape`, `addLink`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`                             | `@pdfbastion/core`                         |
-| Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, linearized files, incremental save that keeps signatures | `@pdfbastion/core`                         |
-| Convert            | `fromImages`, `fromText`, `fromMarkdown`, `fromSVG`, `toImages` (PNG, JPEG, WebP), `toText`, `toMarkdown`, `extractImages`                   | `@pdfbastion/core`                         |
-| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels                           | `@pdfbastion/core`                         |
-| Forms & signatures | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                                     | `@pdfbastion/forms`                        |
-| Annotations        | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                      | `@pdfbastion/annotate`                     |
-| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `addSignature` (PAdES), `verifySignatures`      | `@pdfbastion/secure`                       |
-| Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                    | `@pdfbastion/compare`                      |
-| Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                            | `@pdfbastion/ocr`                          |
-| HEIC photos        | Photos of iPhones wherever an image is accepted, in a package of its own that `pdfbastion` does not include                                  | `@pdfbastion/heic`                         |
-| Size & repair      | `compress`, `grayscale`, `repair`                                                                                                            | `@pdfbastion/optimize`, `@pdfbastion/core` |
+| Area               | Operations                                                                                                                                               | Package                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Pages              | `merge`, `split`, `extractPages`, `removePages`, `reorder`, `rotate`, `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`                     | `@pdfbastion/core`                         |
+| Content            | `addText`, `addImage`, `addShape`, `addLink`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`                                         | `@pdfbastion/core`                         |
+| Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, linearized files, incremental save that keeps signatures             | `@pdfbastion/core`                         |
+| Convert            | `fromImages`, `fromText`, `fromMarkdown`, `fromSVG`, `toImages` (PNG, JPEG, WebP), `toText`, `toMarkdown`, `extractImages`                               | `@pdfbastion/core`                         |
+| Read               | `openDocument`: pages, render, text, search, form fields, annotations, attachments, bookmarks, layers, page labels                                       | `@pdfbastion/core`                         |
+| Forms & signatures | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                                                 | `@pdfbastion/forms`                        |
+| Annotations        | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                                                  | `@pdfbastion/annotate`                     |
+| Security & privacy | `protect` (AES-256), `unlock`, `redact` (true removal, personal data detection), `sanitize`, `addSignature` (PAdES, with timestamps), `verifySignatures` | `@pdfbastion/secure`                       |
+| Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                                | `@pdfbastion/compare`                      |
+| Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                                        | `@pdfbastion/ocr`                          |
+| HEIC photos        | Photos of iPhones wherever an image is accepted, in a package of its own that `pdfbastion` does not include                                              | `@pdfbastion/heic`                         |
+| Size & repair      | `compress`, `grayscale`, `repair`                                                                                                                        | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
 error code.

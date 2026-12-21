@@ -164,8 +164,10 @@ Adds a digital signature (PAdES, level B-B) after the bytes of the file. Sign la
 - `field`: an empty signature field of the document, or the name of a new one.
 - `appearance`: what the page shows; nothing by default.
 - `reason` and `location`.
+- `timestamp`: a function that sends a request to a timestamp authority (RFC 3161) and gives its
+  answer, for a date that others can check (level B-T). The library never goes online itself.
 
-An encrypted file cannot be signed. There is no timestamp from an authority. See
+An encrypted file cannot be signed. See
 [Sign with a certificate](https://docs.pdfbastion.com/docs/guides/digital-signature).
 
 ## verifySignatures
@@ -182,6 +184,7 @@ For an encrypted file, pass `{ input: file, password }`. One report per digital 
 - `intact`: the signed bytes are unchanged; `coversWholeFile`: nothing was added after signing;
 - `trusted`: the signer's certificate leads to one of yours. Without `trusted` certificates, a
   `'valid'` status says nothing about who signed;
+- `timestamp`: the date of an authority, to believe only when it is `trusted`;
 - `signer`, `signedAt` (claimed by the signer), `reason`, `field`, `page`.
 
 Accepted: `adbe.pkcs7.detached` and `ETSI.CAdES.detached`, RSA (PKCS#1 v1.5, PSS, 2048 bits or

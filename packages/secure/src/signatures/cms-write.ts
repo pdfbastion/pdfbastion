@@ -5,6 +5,7 @@
 import { HASHES } from './certificate.ts';
 import { concat, encodeDer, encodeInteger, encodeOid, TAG } from './der.ts';
 import type { Signer } from './signer.ts';
+import { TIMESTAMP_TOKEN } from './timestamp.ts';
 
 const SIGNED_DATA = encodeOid('1.2.840.113549.1.7.2');
 const DATA = encodeOid('1.2.840.113549.1.7.1');
@@ -26,10 +27,14 @@ function compare(a: Uint8Array, b: Uint8Array): number {
 const attribute = (type: Uint8Array, value: Uint8Array): Uint8Array =>
   sequence(type, encodeDer(TAG.set, value));
 
-/** The signature of `covered`, the bytes of the file outside the room for the signature. */
+/**
+ * The signature of `covered`, the bytes of the file outside the room for the signature.
+ * `timestamp` gives the token of an authority for the value of the signature.
+ */
 export async function writeSignedData(
   covered: Uint8Array<ArrayBuffer>,
   signer: Signer,
+  timestamp?: (value: Uint8Array) => Promise<Uint8Array>,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const { certificate, certificates, hash } = signer;
   const digest = async (data: Uint8Array): Promise<Uint8Array> =>
@@ -51,6 +56,7 @@ export async function writeSignedData(
   // Signed as a SET, stored under the tag `[0]` (RFC 5652 §5.4).
   const signed = encodeDer(TAG.set, ...attributes);
   const value = await signer.sign(signed);
+  const token = await timestamp?.(value);
   const stored = concat([Uint8Array.of(0xa0), signed.subarray(1)]);
 
   const information = sequence(
@@ -60,6 +66,8 @@ export async function writeSignedData(
     stored,
     signer.identifier,
     encodeDer(TAG.octetString, value),
+    // Under the tag `[1]`: added after the signature, which does not cover it.
+    ...(token ? [encodeDer(0xa1, attribute(encodeOid(TIMESTAMP_TOKEN), token))] : []),
   );
   return sequence(
     SIGNED_DATA,

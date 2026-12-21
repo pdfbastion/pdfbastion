@@ -51,10 +51,13 @@ import { writeSignedData } from './cms-write.ts';
 import { concat } from './der.ts';
 import type { AddSignatureOptions } from './options.ts';
 import { readSigner } from './signer.ts';
+import { requestTimestamp } from './timestamp.ts';
 import { check, requireWebCrypto } from './verify.ts';
 
 /** Bytes kept for the signature, besides the certificates: the largest RSA value takes 2 048. */
 const ROOM = 4096;
+/** Bytes kept for a timestamp, which holds the certificates of its authority. */
+const TIMESTAMP_ROOM = 16_384;
 /** Space left and right of a typed signature, as a part of the height of the field. */
 const TEXT_MARGIN = 0.08;
 /** A number as long as any position in the file, replaced once the positions are known. */
@@ -268,9 +271,13 @@ export async function sign(
     'appearance',
     'reason',
     'location',
+    'timestamp',
     ...RUN_OPTIONS,
   ]);
-  const { signal, onProgress } = options;
+  const { signal, onProgress, timestamp } = options;
+  if (timestamp !== undefined && typeof (timestamp as unknown) !== 'function') {
+    throw new PdfBastionError('INVALID_ARGUMENT', 'addSignature(): timestamp must be a function.');
+  }
   const step = (percent: number, stage: 'load' | 'run' | 'save'): void => {
     if (signal?.aborted) throw new PdfBastionError('ABORTED', 'The operation was aborted.');
     onProgress?.({ percent, step: stage === 'load' ? -1 : 0, stepCount: 1, stage });
@@ -310,11 +317,18 @@ export async function sign(
   };
   if (look) await draw(ctx, place, look);
 
-  const room = signer.certificates.reduce((size, { bytes }) => size + bytes.length, ROOM);
+  const room = signer.certificates.reduce(
+    (size, { bytes }) => size + bytes.length,
+    timestamp ? ROOM + TIMESTAMP_ROOM : ROOM,
+  );
   const { bytes, start, end } = await prepare(original, doc, place, written, room);
   step(60, 'run');
   const covered = concat([bytes.subarray(0, start), bytes.subarray(end)]);
-  const value = await writeSignedData(covered, signer);
+  const value = await writeSignedData(
+    covered,
+    signer,
+    timestamp && ((signature) => requestTimestamp(timestamp, signature)),
+  );
   if (value.length > room) {
     throw new PdfBastionError('SIGNER_FAILED', 'addSignature(): the signature is too large.');
   }
