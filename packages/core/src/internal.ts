@@ -37,6 +37,10 @@ export type { StoredSignature } from './engines/pdf-lib/reads.ts';
 export type { AnnotationData } from './engines/pdf-lib/annotation-data.ts';
 export { openAnnotationData, openInput } from './runtime/open-input.ts';
 export type { OpenedInput, PageBitmap } from './runtime/open-input.ts';
+export { heifFormat } from './runtime/heif.ts';
+export { convertImages } from './runtime/convert-images.ts';
+export { elements, escapeXml, parseXml, textContent } from './runtime/xml.ts';
+export type { XmlElement } from './runtime/xml.ts';
 export { resolvePages } from './runtime/pages.ts';
 
 /** The addresses of the images of a Markdown text, for the command line. @internal */
@@ -46,4 +50,10 @@ export async function markdownImages(text: string): Promise<string[]> {
     import('./engines/pdf-lib/text/blocks.ts'),
   ]);
   return [...imagesOf(parseMarkdown(text).blocks)];
+}
+
+/** The addresses of the images of an SVG drawing, for the command line. @internal */
+export async function svgImages(text: string): Promise<string[]> {
+  const { imagesOfSvg, parseSvg } = await import('./engines/pdf-lib/svg/from-svg.ts');
+  return [...imagesOfSvg(parseSvg(new TextEncoder().encode(text)))];
 }

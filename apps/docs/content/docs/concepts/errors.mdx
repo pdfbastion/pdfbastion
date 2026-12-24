@@ -32,27 +32,28 @@ A later version may add codes: keep a general message for those you do not know.
 
 ## Errors
 
-| Code                         | Meaning                                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `INVALID_INPUT`              | What you gave as a file is not one, cannot be read, or is not of the expected type.                                                  |
-| `INVALID_ARGUMENT`           | An option is wrong or unknown. The message names it, and `details.issues` lists each problem.                                        |
-| `INVALID_RECIPE`             | The [recipe](./recipes.mdx) cannot be read: a part is missing or out of place.                                                       |
-| `CORRUPT_FILE`               | The PDF is too damaged to be opened.                                                                                                 |
-| `PASSWORD_REQUIRED`          | The PDF needs a password: pass it with `pdf(file, { password })`.                                                                    |
-| `WRONG_PASSWORD`             | The password is not the right one.                                                                                                   |
-| `ENCRYPTION_UNSUPPORTED`     | The PDF is encrypted in a way the library does not read.                                                                             |
-| `ENCRYPTION_CHOICE_REQUIRED` | The PDF is encrypted: say whether to remove the protection with `unlock()`, or set a new one with `protect()`.                       |
-| `UNSUPPORTED_OPERATION`      | No registered package has this operation. The message says which one to install.                                                     |
-| `UNSUPPORTED_FEATURE`        | The file, or what you asked, needs something the library does not support.                                                           |
-| `PAGE_OUT_OF_RANGE`          | The document does not have this page.                                                                                                |
-| `FORM_FIELD_NOT_FOUND`       | The form does not have this field.                                                                                                   |
-| `FORM_FIELD_EXISTS`          | The form already has a field with this name.                                                                                         |
-| `SIGNER_FAILED`              | The function you gave to `addSignature()` failed, or its result does not match the certificate. `cause` holds its error.             |
-| `LIMIT_EXCEEDED`             | A limit was reached: file size, number of pages, time or pixels. `details.limit` says which, and `configure()` sets the first three. |
-| `ABORTED`                    | Your `signal` stopped the run.                                                                                                       |
-| `WORKER_FAILED`              | The [worker](./workers.mdx) stopped unexpectedly, for instance for lack of memory.                                                   |
-| `ENGINE_LOAD_FAILED`         | A WebAssembly file could not be loaded: check that it is served, and your security policy.                                           |
-| `INTERNAL`                   | A bug in the library. Please [report it](https://github.com/pdfbastion/pdfbastion/issues).                                           |
+| Code                         | Meaning                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INVALID_INPUT`              | What you gave as a file is not one, cannot be read, or is not of the expected type.                                                        |
+| `INVALID_ARGUMENT`           | An option is wrong or unknown. The message names it, and `details.issues` lists each problem.                                              |
+| `INVALID_RECIPE`             | The [recipe](./recipes.mdx) cannot be read: a part is missing or out of place.                                                             |
+| `CORRUPT_FILE`               | The PDF is too damaged to be opened.                                                                                                       |
+| `PASSWORD_REQUIRED`          | The PDF needs a password: pass it with `pdf(file, { password })`.                                                                          |
+| `WRONG_PASSWORD`             | The password is not the right one.                                                                                                         |
+| `ENCRYPTION_UNSUPPORTED`     | The PDF is encrypted in a way the library does not read.                                                                                   |
+| `ENCRYPTION_CHOICE_REQUIRED` | The PDF is encrypted: say whether to remove the protection with `unlock()`, or set a new one with `protect()`.                             |
+| `UNSUPPORTED_OPERATION`      | No registered package has this operation. The message says which one to install.                                                           |
+| `UNSUPPORTED_FEATURE`        | The file, or what you asked, needs something the library does not support.                                                                 |
+| `PAGE_OUT_OF_RANGE`          | The document does not have this page.                                                                                                      |
+| `FORM_FIELD_NOT_FOUND`       | The form does not have this field.                                                                                                         |
+| `FORM_FIELD_EXISTS`          | The form already has a field with this name.                                                                                               |
+| `SIGNER_FAILED`              | The function you gave to `addSignature()` failed, or its result does not match the certificate. `cause` holds its error.                   |
+| `TIMESTAMP_FAILED`           | The `timestamp` function you gave to `addSignature()` failed, or its answer is not a timestamp of this signature. `cause` holds its error. |
+| `LIMIT_EXCEEDED`             | A limit was reached: file size, number of pages, time or pixels. `details.limit` says which, and `configure()` sets the first three.       |
+| `ABORTED`                    | Your `signal` stopped the run.                                                                                                             |
+| `WORKER_FAILED`              | The [worker](./workers.mdx) stopped unexpectedly, for instance for lack of memory.                                                         |
+| `ENGINE_LOAD_FAILED`         | A WebAssembly file could not be loaded: check that it is served, and your security policy.                                                 |
+| `INTERNAL`                   | A bug in the library. Please [report it](https://github.com/pdfbastion/pdfbastion/issues).                                                 |
 
 ## Warnings
 
@@ -67,38 +68,40 @@ These matter for the safety or the content of the document.
 | `REPAIR_INCOMPLETE`        | `repair()` read what is left of a damaged file. Pages or content may be missing: the message says how many pages were read, and when to check their order. |
 | `REDACTED_OUTSIDE_PAGES`   | `redact()` also removed or cut something outside the page content. The message lists it: fields, annotations, metadata.                                    |
 | `IMAGES_REMOVED`           | An image in a redacted area was too large to be cleaned, and was removed whole.                                                                            |
+| `COLORS_NOT_CONVERTED`     | `grayscale()` could not read some colors or images, and left them as they were.                                                                            |
 | `ENCRYPTION_REMOVED`       | A merged file was encrypted. Its pages are not, in the result.                                                                                             |
 | `SIGNATURES_REMOVED`       | `flattenForm()` removed the signature fields: the document is no longer digitally signed.                                                                  |
 | `JAVASCRIPT_REMOVED`       | The document had JavaScript, which is removed on save. A form with calculated fields no longer calculates. Keep it with `save({ keepJavaScript: true })`.  |
 
 ### Something was left out
 
-| Code                         | Meaning                                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `ANNOTATIONS_NOT_KEPT`       | `nUp()` and `booklet()` do not keep links, annotations and form fields.                                          |
-| `ANNOTATION_NOT_DRAWN`       | An imported comment uses characters that standard fonts lack: some readers may not show it.                      |
-| `ANNOTATION_NOT_EXCHANGED`   | Some annotations are of a type that [XFDF](../guides/xfdf.mdx) does not carry, or are not valid.                 |
-| `ANNOTATION_NOT_FLATTENED`   | An annotation has no drawing to put in the page, and was kept as it is.                                          |
-| `ANNOTATION_NOT_FOUND`       | `removeAnnotations()` found nothing for one of the ids.                                                          |
-| `FORM_FIELDS_NOT_DUPLICATED` | A duplicated page does not have the form fields of the original.                                                 |
-| `FORM_VALUES_IGNORED`        | The XFDF file also holds form values, which were not used: set them with `fillForm()`.                           |
-| `IMAGES_NOT_COMPRESSED`      | `compress()` could not decode some images, and left them as they were.                                           |
-| `HTML_IGNORED`               | The text given to `fromMarkdown()` holds HTML, which is not in the PDF.                                          |
-| `IMAGE_NOT_EXTRACTED`        | `extractImages()` could not decode an image, or it is too large.                                                 |
-| `IMAGE_NOT_INCLUDED`         | `fromMarkdown()` was not given an image that the text names: its text is written instead. Nothing is downloaded. |
-| `LAYER_NOT_FOUND`            | `setLayers()` found no layer with this name.                                                                     |
-| `NO_BOOKMARKS`               | `split()` by bookmarks found none: the result is one file.                                                       |
-| `OCR_NO_TEXT`                | `ocr()` read nothing on this page.                                                                               |
-| `OCR_PAGE_SKIPPED`           | This page already has text, so `ocr()` did not read it. `force: true` reads it too.                              |
+| Code                         | Meaning                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ANNOTATIONS_NOT_KEPT`       | `nUp()` and `booklet()` do not keep links, annotations and form fields.                                                                                                   |
+| `ANNOTATION_NOT_DRAWN`       | An imported comment uses characters that standard fonts lack: some readers may not show it.                                                                               |
+| `ANNOTATION_NOT_EXCHANGED`   | Some annotations are of a type that [XFDF](../guides/xfdf.mdx) does not carry, or are not valid.                                                                          |
+| `ANNOTATION_NOT_FLATTENED`   | An annotation has no drawing to put in the page, and was kept as it is.                                                                                                   |
+| `ANNOTATION_NOT_FOUND`       | `removeAnnotations()` found nothing for one of the ids.                                                                                                                   |
+| `FORM_FIELDS_NOT_DUPLICATED` | A duplicated page does not have the form fields of the original.                                                                                                          |
+| `FORM_VALUES_IGNORED`        | The XFDF file also holds form values, which were not used: set them with `fillForm()`.                                                                                    |
+| `IMAGES_NOT_COMPRESSED`      | `compress()` could not decode some images, and left them as they were.                                                                                                    |
+| `HTML_IGNORED`               | The text given to `fromMarkdown()` holds HTML, which is not in the PDF.                                                                                                   |
+| `IMAGE_NOT_EXTRACTED`        | `extractImages()` could not decode an image, or it is too large.                                                                                                          |
+| `IMAGE_NOT_INCLUDED`         | `fromMarkdown()` was not given an image that the text names: its text is written instead. Nothing is downloaded. Also an image that a drawing given to `fromSVG()` names. |
+| `SVG_PARTS_IGNORED`          | `fromSVG()` left out what a PDF cannot hold: filters, HTML, texts along a path. The message says which.                                                                   |
+| `LAYER_NOT_FOUND`            | `setLayers()` found no layer with this name.                                                                                                                              |
+| `NO_BOOKMARKS`               | `split()` by bookmarks found none: the result is one file.                                                                                                                |
+| `OCR_NO_TEXT`                | `ocr()` read nothing on this page.                                                                                                                                        |
+| `OCR_PAGE_SKIPPED`           | This page already has text, so `ocr()` did not read it. `force: true` reads it too.                                                                                       |
 
 ### Done another way
 
-| Code                       | Meaning                                                                                                               |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `BATES_DIGITS_EXCEEDED`    | Numbers are longer than `digits`: they are written in full, and no longer sort as text.                               |
-| `CHARACTERS_REPLACED`      | `fromText()` or `fromMarkdown()` wrote `?` for characters that the font lacks, as you asked with `missingCharacters`. |
-| `FORM_FIELD_RENAMED`       | Two merged files have a field with the same name: the second was renamed.                                             |
-| `PART_TOO_LARGE`           | One page alone is above the `maxBytes` of `split()`.                                                                  |
-| `WORKERS_UNAVAILABLE`      | [Workers](./workers.mdx) could not start: the run went on in the page's thread, which may freeze it.                  |
-| `XFA_REMOVED`              | The form also had XFA data, a format readers no longer show: it was removed so that they show the filled fields.      |
-| `XMP_METADATA_NOT_UPDATED` | `setMetadata()` did not change the document's XMP metadata, which some readers show instead.                          |
+| Code                       | Meaning                                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `BATES_DIGITS_EXCEEDED`    | Numbers are longer than `digits`: they are written in full, and no longer sort as text.                                            |
+| `CHARACTERS_REPLACED`      | `fromText()`, `fromMarkdown()` or `fromSVG()` wrote `?` for characters that the font lacks, as you asked with `missingCharacters`. |
+| `FORM_FIELD_RENAMED`       | Two merged files have a field with the same name: the second was renamed.                                                          |
+| `PART_TOO_LARGE`           | One page alone is above the `maxBytes` of `split()`.                                                                               |
+| `WORKERS_UNAVAILABLE`      | [Workers](./workers.mdx) could not start: the run went on in the page's thread, which may freeze it.                               |
+| `XFA_REMOVED`              | The form also had XFA data, a format readers no longer show: it was removed so that they show the filled fields.                   |
+| `XMP_METADATA_NOT_UPDATED` | `setMetadata()` did not change the document's XMP metadata, which some readers show instead.                                       |

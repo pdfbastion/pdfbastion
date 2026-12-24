@@ -17,7 +17,7 @@ import {
 } from './der.ts';
 
 const SIGNED_DATA = '1.2.840.113549.1.7.2';
-const DATA = '1.2.840.113549.1.7.1';
+export const DATA = '1.2.840.113549.1.7.1';
 const CONTENT_TYPE = '1.2.840.113549.1.9.3';
 const MESSAGE_DIGEST = '1.2.840.113549.1.9.4';
 const SIGNING_TIME = '1.2.840.113549.1.9.5';
@@ -37,6 +37,10 @@ export interface SignedData {
   readonly signature: Uint8Array;
   /** `undefined`: the document itself is signed. */
   readonly attributes: SignedAttributes | undefined;
+  /** What is signed, when the structure holds it. */
+  readonly content: Uint8Array | undefined;
+  /** Added after the signature, which does not cover them. Not read yet: they may be damaged. */
+  readonly unsigned: DerNode | undefined;
 }
 
 export interface SignedAttributes {
@@ -49,7 +53,7 @@ export interface SignedAttributes {
     { readonly hash: Hash | undefined; readonly value: Uint8Array } | undefined;
 }
 
-function readAttributes(node: DerNode): SignedAttributes {
+function readAttributes(node: DerNode, contentType: string): SignedAttributes {
   const values = new Map<string, DerNode>();
   for (const attribute of children(node)) {
     const [type, set] = children(expectTag(attribute, TAG.sequence));
@@ -62,7 +66,8 @@ function readAttributes(node: DerNode): SignedAttributes {
     if (!value || others.length > 0 || values.has(oid)) throw new DerError('Ambiguous attribute.');
     values.set(oid, value);
   }
-  if (oidOf(values.get(CONTENT_TYPE)) !== DATA) throw new DerError('Unexpected content type.');
+  if (oidOf(values.get(CONTENT_TYPE)) !== contentType)
+    throw new DerError('Unexpected content type.');
   const time = values.get(SIGNING_TIME);
 
   let certificateHash: SignedAttributes['certificateHash'];
@@ -86,14 +91,14 @@ function readAttributes(node: DerNode): SignedAttributes {
   };
 }
 
-/** Read the signature of a PDF. Throws `DerError` or `UnsupportedCms`. */
-export function parseSignedData(bytes: Uint8Array): SignedData {
+/** Read a signature of this kind of content. Throws `DerError` or `UnsupportedCms`. */
+export function parseSignedData(bytes: Uint8Array, contentType: string): SignedData {
   const [type, wrapped] = children(expectTag(readDer(bytes), TAG.sequence));
   if (oidOf(type) !== SIGNED_DATA) throw new UnsupportedCms('Not signed data.');
   const parts = children(expectTag(children(expectTag(wrapped, 0xa0))[0], TAG.sequence));
   // version, digestAlgorithms, encapContentInfo, [0] certificates?, [1] crls?, signerInfos
   const content = children(expectTag(parts[2], TAG.sequence));
-  if (oidOf(content[0]) !== DATA) throw new UnsupportedCms('Not a signature of the document.');
+  if (oidOf(content[0]) !== contentType) throw new UnsupportedCms('Signs something else.');
 
   const certificates: Certificate[] = [];
   for (const node of children(parts.find(({ tag }) => tag === 0xa0) ?? emptySet())) {
@@ -111,7 +116,7 @@ export function parseSignedData(bytes: Uint8Array): SignedData {
   const fields = children(expectTag(signers[0], TAG.sequence));
   const [, identifier, digestAlgorithm, ...rest] = fields;
   const attributesNode = rest[0]?.tag === 0xa0 ? rest.shift() : undefined;
-  const [algorithm, signature] = rest;
+  const [algorithm, signature, unsigned] = rest;
   if (!identifier) throw new DerError('Unexpected end.');
 
   let signer: Certificate | undefined;
@@ -133,7 +138,9 @@ export function parseSignedData(bytes: Uint8Array): SignedData {
     digest: HASHES[oidOf(children(expectTag(digestAlgorithm, TAG.sequence))[0])],
     algorithm: expectTag(algorithm, TAG.sequence),
     signature: octets(signature),
-    attributes: attributesNode && readAttributes(attributesNode),
+    attributes: attributesNode && readAttributes(attributesNode, contentType),
+    content: content[1] && octets(children(expectTag(content[1], 0xa0))[0]),
+    unsigned: unsigned?.tag === 0xa1 ? unsigned : undefined,
   };
 }
 

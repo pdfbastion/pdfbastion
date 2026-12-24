@@ -15,6 +15,13 @@ export const PERSONAL_DATA_TYPES: readonly PersonalDataType[] = [
   'fr-nir',
   'fr-siret',
   'fr-siren',
+  'es-dni',
+  'es-nie',
+  'pt-nif',
+  'br-cpf',
+  'de-steuer-id',
+  'gb-nino',
+  'us-ssn',
   'date-of-birth',
 ];
 
@@ -241,6 +248,112 @@ const siren = regexMatcher(/(?:^|[^\d.])(?<v>\d{3}[ .]?\d{3}[ .]?\d{3})(?!\d|\.\
   accept: (text) => validSiren(digitsOf(text)),
 });
 
+const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+
+/** Spanish identity number: 8 digits and their control letter. @internal */
+export function validDni(compact: string): boolean {
+  const dni = compact.toUpperCase();
+  return /^\d{8}[A-Z]$/.test(dni) && DNI_LETTERS[Number(dni.slice(0, 8)) % 23] === dni[8];
+}
+
+/** Spanish number of foreigners: X, Y or Z, 7 digits and a control letter. @internal */
+export function validNie(compact: string): boolean {
+  const nie = compact.toUpperCase();
+  return /^[XYZ]\d{7}[A-Z]$/.test(nie) && validDni(`${'XYZ'.indexOf(nie[0] ?? '')}${nie.slice(1)}`);
+}
+
+const compactOf = (text: string): string => text.replace(/[ .-]/g, '');
+
+const dni = regexMatcher(
+  /(?:^|[^\dA-Za-z.])(?<v>\d{2}[ .]?\d{3}[ .]?\d{3}[ -]?[A-Za-z])(?![\dA-Za-z])/g,
+  { group: 'v', accept: (text) => validDni(compactOf(text)) },
+);
+const nie = regexMatcher(
+  /(?:^|[^\dA-Za-z])(?<v>[XYZxyz][ -]?\d{1}[ .]?\d{3}[ .]?\d{3}[ -]?[A-Za-z])(?![\dA-Za-z])/g,
+  { group: 'v', accept: (text) => validNie(compactOf(text)) },
+);
+
+/** Portuguese tax number of a person: 9 digits, the last one a mod-11 key. @internal */
+export function validNif(digits: string): boolean {
+  // 1, 2 and 3 for residents, 45 for non-residents; the others are companies and public bodies.
+  if (!/^(?:[123]\d|45)\d{7}$/.test(digits)) return false;
+  let sum = 0;
+  for (let i = 0; i < 8; i++) sum += Number(digits[i]) * (9 - i);
+  const rest = sum % 11;
+  return Number(digits[8]) === (rest < 2 ? 0 : 11 - rest);
+}
+
+const nif = regexMatcher(/(?:^|[^\d.A-Za-z]|\bPT ?)(?<v>\d{3}[ .]?\d{3}[ .]?\d{3})(?!\d|[.,]\d)/g, {
+  group: 'v',
+  accept: (text) => validNif(digitsOf(text)),
+});
+
+/** Brazilian tax number of a person: 9 digits and two mod-11 keys. @internal */
+export function validCpf(digits: string): boolean {
+  // The same digit eleven times passes the keys, and is given to nobody.
+  if (!/^\d{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false;
+  const key = (length: number): number => {
+    let sum = 0;
+    for (let i = 0; i < length; i++) sum += Number(digits[i]) * (length + 1 - i);
+    return ((sum * 10) % 11) % 10;
+  };
+  return key(9) === Number(digits[9]) && key(10) === Number(digits[10]);
+}
+
+const cpf = regexMatcher(/(?:^|[^\d.,+])(?<v>\d{3}[ .]?\d{3}[ .]?\d{3}[ -]?\d{2})(?!\d|[.,]\d)/g, {
+  group: 'v',
+  accept: (text) => validCpf(digitsOf(text)),
+});
+
+/**
+ * German tax number of a person: 11 digits, the last one a key (ISO 7064, mod 11,10). Among the
+ * first ten, one digit comes two or three times, and the others at most once.
+ *
+ * @internal
+ */
+export function validSteuerId(digits: string): boolean {
+  if (!/^[1-9]\d{10}$/.test(digits)) return false;
+  const counts = new Map<string, number>();
+  for (const digit of digits.slice(0, 10)) counts.set(digit, (counts.get(digit) ?? 0) + 1);
+  const repeated = [...counts.values()].filter((count) => count > 1);
+  if (repeated.length !== 1 || (repeated[0] ?? 0) > 3) return false;
+  let product = 10;
+  for (const digit of digits.slice(0, 10)) {
+    const sum = (Number(digit) + product) % 10 || 10;
+    product = (sum * 2) % 11;
+  }
+  return Number(digits[10]) === (11 - product) % 10;
+}
+
+const steuerId = regexMatcher(
+  /(?:^|[^\d.,+])(?<v>\d{2}[ .]?\d{3}[ .]?\d{3}[ .]?\d{3})(?!\d|[.,]\d)/g,
+  { group: 'v', accept: (text) => validSteuerId(digitsOf(text)) },
+);
+
+/** British National Insurance number. It has no key, but rules on its letters. @internal */
+export function validNino(compact: string): boolean {
+  const value = compact.toUpperCase();
+  return (
+    /^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\d{6}[A-D]$/.test(value) &&
+    !/^(?:BG|GB|KN|NK|NT|TN|ZZ)/.test(value)
+  );
+}
+
+const nino = regexMatcher(
+  /(?:^|[^\dA-Za-z])(?<v>[A-Za-z]{2}[ -]?\d{2}[ -]?\d{2}[ -]?\d{2}[ -]?[A-Da-d])(?![\dA-Za-z])/g,
+  { group: 'v', accept: (text) => validNino(compactOf(text)) },
+);
+
+/** American social security number. It has no key, but some parts are never given. @internal */
+export const validSsn = (digits: string): boolean =>
+  /^(?!000|666|9)\d{3}(?!00)\d{2}(?!0000)\d{4}$/.test(digits);
+
+/** With its dashes or spaces only: nothing else tells nine digits from any other number. */
+const ssn = regexMatcher(/(?:^|[^\d.,+-])(?<v>\d{3}(?<s>[ -])\d{2}\k<s>\d{4})(?![\d-]|[.,]\d)/g, {
+  group: 'v',
+  accept: (text) => validSsn(digitsOf(text)),
+});
+
 const email = regexMatcher(
   /(?:^|[^\w.%+-])(?<v>[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,24})(?![A-Za-z0-9-])/g,
   { group: 'v' },
@@ -425,6 +538,13 @@ const MATCHERS: Readonly<Record<PersonalDataType, TextMatcher>> = {
   'fr-nir': nir,
   'fr-siret': siret,
   'fr-siren': siren,
+  'es-dni': dni,
+  'es-nie': nie,
+  'pt-nif': nif,
+  'br-cpf': cpf,
+  'de-steuer-id': steuerId,
+  'gb-nino': nino,
+  'us-ssn': ssn,
   'date-of-birth': dateOfBirth,
 };
 

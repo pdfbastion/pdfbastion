@@ -8,6 +8,7 @@
     "../../packages/optimize/src/index.ts",
     "../../packages/compare/src/index.ts",
     "../../packages/ocr/src/index.ts",
+    "../../packages/heic/src/index.ts",
     "../../packages/cli/src/index.ts"
   ],
   "tsconfig": "./tsconfig.typedoc.json",

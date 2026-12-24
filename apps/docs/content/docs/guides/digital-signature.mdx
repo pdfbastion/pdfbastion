@@ -110,11 +110,50 @@ certificate: `'RSA-SHA256'`, `'ECDSA-SHA256'`, `'ECDSA-SHA384'` or `'ECDSA-SHA51
 checked with your certificate: if it does not match, `addSignature` fails with `SIGNER_FAILED` and
 gives no file.
 
+## Add a timestamp
+
+The date of a signature is the one of the computer that signs, which anyone can change. A timestamp
+authority gives a date that others can check (PAdES, level B-T):
+
+```ts
+import { addSignature } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const p12: Blob;
+declare const password: string;
+
+const signed = await addSignature(contract, {
+  signer: { p12, password },
+  timestamp: async (request) => {
+    const answer = await fetch('https://timestamp.example.com', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/timestamp-query' },
+      body: request,
+    });
+    return answer.arrayBuffer();
+  },
+});
+```
+
+The library never goes online: your function carries the request. It holds a hash of the signature, and
+nothing of the document. The authority sees your address and when you sign.
+
+- Choose any authority that follows RFC 3161. For a date with legal value in the European Union, take a
+  qualified one.
+- In a browser, most authorities refuse requests from a page (CORS): send them through your own server.
+- The answer is checked before it goes in the file. If your function fails, or if the timestamp is not one
+  of this signature, `addSignature` fails with `TIMESTAMP_FAILED` and gives no file.
+- The file grows by about 35 kB, the room kept for the certificates of the authority.
+
+[`verifySignatures`](./verify.mdx#timestamps) reads the timestamp.
+
 ## On the command line
 
 ```bash
 pdfbastion sign contract.pdf --p12 ada.p12 --p12-password-file password.txt -o signed.pdf
 ```
+
+The command never goes online, so it does not add a timestamp.
 
 See [the other options](./cli.mdx#commands).
 
@@ -124,8 +163,8 @@ See [the other options](./cli.mdx#commands).
   certificate. A certificate you made yourself proves nothing about who you are.
 - **The legal value** depends on the certificate, on how its key is kept, and on the country. Some acts
   need a qualified signature, made with a device that a certified provider gives.
-- **The date is the one of your computer.** There is no timestamp from an authority, so software may
-  no longer confirm the signature once the certificate has expired.
+- **The date is the one of your computer**, unless you [add a timestamp](#add-a-timestamp). Without one,
+  software may no longer confirm the signature once the certificate has expired.
 
 ## Limits
 

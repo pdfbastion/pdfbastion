@@ -18,11 +18,13 @@ export type {
   SignatureAlgorithm,
   SignatureAppearance,
   SignerFile,
+  TimestampFunction,
 } from './signatures/options.ts';
 export type {
   CertificateInfo,
   SignatureProblem,
   SignatureReport,
+  TimestampReport,
   VerifyOptions,
 } from './signatures/report.ts';
 
@@ -83,7 +85,7 @@ export const securePlugin: PdfBastionPlugin = {
  * It checks that the signed bytes are unchanged (RSA and ECDSA, SHA-256 to SHA-512), whether
  * something was added after signing, and, when you pass `trusted`, that the signer's certificate
  * leads to one you trust. It works offline: it does **not** check whether a certificate was
- * revoked, and takes the signing date from the signer.
+ * revoked. The signing date is the one of the signer, unless the signature has a timestamp.
  *
  * @example
  * ```ts
@@ -107,7 +109,7 @@ export async function verifySignatures(
  * file, so those it already has stay valid. Needs no `use()`.
  *
  * Sign last: any later change of the file shows as made after signing. An encrypted file cannot be
- * signed. The date is the one of this computer, and who signed is only as sure as the certificate:
+ * signed. The date is the one of this computer, unless you give `timestamp`, and who signed is only as sure as the certificate:
  * see the guide.
  *
  * @example

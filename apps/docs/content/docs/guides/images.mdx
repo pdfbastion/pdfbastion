@@ -8,7 +8,7 @@ description: Make a PDF from images, turn pages into images, and take out the im
 ```ts
 import { fromImages } from 'pdfbastion';
 
-declare const photos: readonly Blob[]; // JPEG, PNG or WebP
+declare const photos: readonly Blob[]; // JPEG, PNG or WebP; HEIC with a plugin
 
 const album = await fromImages(photos, { pageSize: 'A4', margin: 36 }).save();
 ```
@@ -16,6 +16,34 @@ const album = await fromImages(photos, { pageSize: 'A4', margin: 36 }).save();
 Each image gets its own page. Without `pageSize`, the page has the size of the image. `fit` says how the
 image fills the page: `'contain'` shows all of it (the default), `'cover'` fills the page and cuts what
 goes past, and `'stretch'` ignores its proportions.
+
+### HEIC photos
+
+iPhones and iPads save their photos as HEIC. Add the package that reads them, in the same version as
+the others:
+
+```bash
+npm install @pdfbastion/heic
+```
+
+```ts
+import { heicPlugin } from '@pdfbastion/heic';
+import { fromImages, use } from 'pdfbastion';
+
+declare const photos: readonly Blob[];
+
+use(heicPlugin);
+
+const album = await fromImages(photos, { pageSize: 'A4' }).save();
+```
+
+Every operation that takes an image then accepts HEIC too. Photos become JPEG in the document, upright
+and in the colors that screens show, or PNG when they have transparent areas. Their place and date are
+not kept.
+
+The package is separate for two reasons. Its decoder weighs about 720 kB compressed, and it is under
+the LGPL-3.0 license, not MIT: you may use it in any application, but if you distribute it, say so, and
+let people replace it. HEIC is also covered by patents in some countries. AVIF is not read.
 
 To start from a text, see [Create from text](./text.mdx).
 

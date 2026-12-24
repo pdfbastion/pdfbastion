@@ -3,8 +3,9 @@ title: Pipeline
 description: Lazy, immutable chains of steps, run by a terminal method.
 ---
 
-Every job starts with `pdf(input)`, with `fromImages(images)` to build a PDF from pictures, or with
-`fromText(text)` and `fromMarkdown(text)` to build one [from a text](../guides/text.mdx). Each
+Every job starts with `pdf(input)`, with `fromImages(images)` to build a PDF from pictures, with
+`fromText(text)` and `fromMarkdown(text)` to build one [from a text](../guides/text.mdx), or with
+`fromSVG(drawing)` to build one [from a drawing](../guides/svg.mdx). Each
 method you chain adds a step and returns a **new** pipeline; nothing is read or computed until a
 terminal method runs.
 
@@ -30,6 +31,7 @@ A pipeline is not a promise: `await pdf(file)` is a type error. Call a terminal 
 | `split(…).saveAll()` | several PDFs, as `{ name, bytes, mimeType }` files        |
 | `toImages()`         | one PNG, JPEG or WebP image per page                      |
 | `toText()`           | the text, pages separated by `\f`; or runs with positions |
+| `toMarkdown()`       | the text as Markdown, with titles, lists and tables       |
 | `extractImages()`    | the images drawn on the pages                             |
 | `info()`             | page sizes, metadata, encryption, forms, fonts…           |
 

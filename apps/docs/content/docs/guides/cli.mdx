@@ -26,6 +26,7 @@ pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 
 # Make a file smaller: --level light, balanced or strong.
 pdfbastion compress big.pdf --level strong -o small.pdf
+pdfbastion grayscale flyer.pdf -o gray.pdf
 
 # Encrypt with a password, or ask readers to refuse copying and printing.
 pdfbastion protect payslip.pdf --user-password secret -o locked.pdf
@@ -48,6 +49,9 @@ pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
 pdfbastion text report.pdf --pages 1-3 -o report.txt
 pdfbastion text report.pdf --json
 
+# Get the text as Markdown, with its titles, lists and tables.
+pdfbastion text report.pdf --markdown -o report.md
+
 # Draw the pages as images, or take out the images inside the PDF.
 pdfbastion images slides.pdf --format jpeg --dpi 200 -o slides/
 pdfbastion images slides.pdf --extract -o pictures/
@@ -55,6 +59,7 @@ pdfbastion images slides.pdf --extract -o pictures/
 # Make a PDF from Markdown or plain text, with the images of the same folder.
 pdfbastion create notes.md -o notes.pdf
 pdfbastion create notes.txt --font Courier -o notes.pdf
+pdfbastion create plan.svg --page-size A4 -o plan.pdf
 
 # Inspect: pages, metadata, encryption, forms.
 pdfbastion info report.pdf --json

@@ -12,6 +12,7 @@
       "@pdfbastion/optimize",
       "@pdfbastion/compare",
       "@pdfbastion/ocr",
+      "@pdfbastion/heic",
       "@pdfbastion/cli"
     ]
   ],

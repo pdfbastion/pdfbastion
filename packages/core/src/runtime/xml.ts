@@ -1,17 +1,24 @@
 /**
- * The part of XML that XFDF needs, read without `DOMParser`, which workers and Node do not have.
- * Document type declarations are refused: no entity is ever defined, expanded or fetched.
+ * The part of XML that XFDF and SVG need, read without `DOMParser`, which workers and Node do not
+ * have. No entity is ever defined, expanded or fetched: document type declarations are refused, or
+ * skipped for SVG, where many programs write one.
  */
-import { PdfBastionError } from '@pdfbastion/core';
+import { PdfBastionError } from '../errors.ts';
 
+/** @internal */
 export interface XmlElement {
   /** Without its namespace prefix, in lower case. */
   readonly name: string;
+  /** The namespace prefix, or an empty string. */
+  readonly prefix: string;
   readonly attributes: ReadonlyMap<string, string>;
   readonly children: readonly (XmlElement | string)[];
 }
 
 const MAX_DEPTH = 100;
+/** A document type declaration, with the entities it may define between brackets. */
+const DOCTYPE =
+  /<!DOCTYPE(?:[^[\]>"']|"[^"]*"|'[^']*')*(?:\[(?:[^\]"']|"[^"]*"|'[^']*')*\]\s*)?>/iy;
 const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
   lt: '<',
@@ -20,15 +27,23 @@ const ENTITIES: Readonly<Record<string, string>> = {
   apos: "'",
 };
 
-function invalid(reason: string, at: number): PdfBastionError {
-  return new PdfBastionError('INVALID_ARGUMENT', `The XFDF is not valid XML: ${reason}.`, {
-    details: { position: at },
-  });
+export interface XmlOptions {
+  /** How errors name the file. Default `'The XFDF'`. */
+  readonly label?: string;
+  readonly code?: 'INVALID_ARGUMENT' | 'INVALID_INPUT';
+  /** Skip a document type declaration. The entities it defines are read as nothing. */
+  readonly skipDoctype?: boolean;
+  /** Whether to keep an attribute that has a prefix. Default: all. */
+  readonly keepAttribute?: (prefix: string, name: string) => boolean;
 }
 
 const localName = (name: string): string => name.slice(name.indexOf(':') + 1).toLowerCase();
+const prefixOf = (name: string): string =>
+  name.includes(':') ? name.slice(0, name.indexOf(':')).toLowerCase() : '';
 
-function unescapeXml(text: string, at: number): string {
+type Fail = (reason: string, at: number) => PdfBastionError;
+
+function unescapeXml(text: string, at: number, invalid: Fail, lenient: boolean): string {
   if (!text.includes('&')) return text;
   return text.replace(/&([^;&]{0,12}(;?))/g, (_, body: string, end: string) => {
     const entity = end === '' ? undefined : body.slice(0, -1);
@@ -37,13 +52,21 @@ function unescapeXml(text: string, at: number): string {
     const code = /^#(?:x([0-9a-f]+)|([0-9]+))$/i.exec(entity ?? '');
     const value = code ? parseInt(code[1] ?? code[2] ?? '', code[1] === undefined ? 10 : 16) : -1;
     const valid = value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff);
+    if (!valid && lenient) return '';
     if (!valid) throw invalid(`unknown entity "&${body}"`, at);
     return String.fromCodePoint(value);
   });
 }
 
-/** Parses a document and returns its root element. Throws `INVALID_ARGUMENT`. */
-export function parseXml(source: string): XmlElement {
+/** Parses a document and returns its root element. Throws `INVALID_ARGUMENT`, or `options.code`. */
+export function parseXml(source: string, options: XmlOptions = {}): XmlElement {
+  const invalid: Fail = (reason, position) =>
+    new PdfBastionError(
+      options.code ?? 'INVALID_ARGUMENT',
+      `${options.label ?? 'The XFDF'} is not valid XML: ${reason}.`,
+      { details: { position } },
+    );
+  let lenient = false;
   const xml = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   interface Open {
     readonly tag: string;
@@ -74,7 +97,12 @@ export function parseXml(source: string): XmlElement {
   };
   const close = (open: Open): void => {
     const { attributes, children } = open;
-    const element = { name: localName(open.tag), attributes, children };
+    const element = {
+      name: localName(open.tag),
+      prefix: prefixOf(open.tag),
+      attributes,
+      children,
+    };
     const parent = stack.at(-1);
     if (parent) parent.children.push(element);
     else root = element;
@@ -85,7 +113,7 @@ export function parseXml(source: string): XmlElement {
     if (xml[at] !== '<') {
       const next = xml.indexOf('<', at);
       at = next < 0 ? xml.length : next;
-      addText(unescapeXml(xml.slice(start, at), start));
+      addText(unescapeXml(xml.slice(start, at), start, invalid, lenient));
     } else if (xml.startsWith('<!--', at)) {
       at += 4;
       skipTo('-->', 'a comment');
@@ -95,7 +123,10 @@ export function parseXml(source: string): XmlElement {
     } else if (xml.startsWith('<?', at)) {
       skipTo('?>', 'a processing instruction');
     } else if (xml.startsWith('<!', at)) {
-      throw invalid('document type declarations are not accepted', at);
+      if (options.skipDoctype !== true || !match(DOCTYPE)) {
+        throw invalid('document type declarations are not accepted', at);
+      }
+      lenient = true;
     } else if (xml.startsWith('</', at)) {
       at += 2;
       const tag = match(/[^\s<>/="']+/y)?.[0];
@@ -112,8 +143,15 @@ export function parseXml(source: string): XmlElement {
       for (;;) {
         const attribute = match(/\s+([^\s<>/="']+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y);
         if (!attribute) break;
-        const key = localName(attribute[1] ?? '');
-        attributes.set(key, unescapeXml(attribute[2] ?? attribute[3] ?? '', start));
+        const prefix = prefixOf(attribute[1] ?? '');
+        // `xmlns:x` names a namespace: it is not the attribute `x`.
+        if (prefix === 'xmlns') continue;
+        const local = localName(attribute[1] ?? '');
+        if (prefix !== '' && options.keepAttribute?.(prefix, local) === false) continue;
+        attributes.set(
+          local,
+          unescapeXml(attribute[2] ?? attribute[3] ?? '', start, invalid, lenient),
+        );
       }
       const end = match(/\s*(\/?)>/y);
       if (!end) throw invalid(`the tag "${tag}" is malformed`, start);

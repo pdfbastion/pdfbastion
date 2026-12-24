@@ -26,6 +26,7 @@ import type {
   FormValuesInput,
   FromImagesOptions,
   FromMarkdownOptions,
+  FromSVGOptions,
   FromTextOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -117,6 +118,11 @@ export interface ToImagesOptions extends RunOptions {
 
 /** @public */
 export interface ToTextOptions extends RunOptions {
+  readonly pages?: PageSelection;
+}
+
+/** @public */
+export interface ToMarkdownOptions extends RunOptions {
   readonly pages?: PageSelection;
 }
 
@@ -228,6 +234,11 @@ export interface PdfPipeline {
   sanitize(options?: SanitizeOptions): PdfPipeline;
   // optimize
   compress(options?: CompressOptions): PdfPipeline;
+  /**
+   * Turn every color into a gray level, to print without color ink or to make a file lighter.
+   * Text stays text. A color that cannot be read stays, with a `COLORS_NOT_CONVERTED` warning.
+   */
+  grayscale(): PdfPipeline;
 
   // ocr
   /**
@@ -248,6 +259,13 @@ export interface PdfPipeline {
   toImages(options?: ToImagesOptions): Promise<RenderedPage[]>;
   toText(options?: ToTextOptions & { readonly withPositions?: false }): Promise<string>;
   toText(options: ToTextOptions & { readonly withPositions: true }): Promise<TextRun[]>;
+  /**
+   * The text as Markdown, with its titles, paragraphs, lists, tables, links, bold and italic. They
+   * come from the tags of the document when it has some. Otherwise they are worked out from where
+   * the text is on the page: check the result. Headers and page numbers repeated from page to page
+   * are left out, and so are images. A scan has no text: read it first with `ocr()`.
+   */
+  toMarkdown(options?: ToMarkdownOptions): Promise<string>;
   extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]>;
   info(options?: RunOptions): Promise<DocumentInfo>;
 
@@ -266,6 +284,9 @@ export type FromImagesFunction = (
 
 /** `fromText(source, options?)`: start a pipeline from a plain text. @public */
 export type FromTextFunction = (source: TextSource, options?: FromTextOptions) => PdfPipeline;
+
+/** `fromSVG(source, options?)`: start a pipeline from an SVG drawing. @public */
+export type FromSVGFunction = (source: TextSource, options?: FromSVGOptions) => PdfPipeline;
 
 /** `fromMarkdown(source, options?)`: start a pipeline from a Markdown text. @public */
 export type FromMarkdownFunction = (

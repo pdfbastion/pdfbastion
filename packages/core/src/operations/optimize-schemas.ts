@@ -14,6 +14,7 @@ export interface OptimizeArgsMap {
     imageDpi?: Opt<number>;
     imageQuality?: Opt<number>;
   };
+  grayscale: Record<string, never>;
 }
 /** @internal */
 export type OptimizeOp = keyof OptimizeArgsMap;
@@ -28,4 +29,5 @@ export const optimizeSchemas: { readonly [K in OptimizeOp]: z.core.$ZodType<Opti
       imageDpi: z.optional(z.number().check(z.gte(36), z.lte(1200))),
       imageQuality: z.optional(z.int().check(z.minimum(1), z.maximum(100))),
     }),
+    grayscale: z.strictObject({}),
   };

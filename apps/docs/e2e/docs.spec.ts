@@ -25,6 +25,8 @@ const PAGES = [
   '/docs/guides/redact',
   '/docs/guides/digital-signature',
   '/docs/guides/text',
+  '/docs/guides/grayscale',
+  '/docs/guides/svg',
   '/docs/api/core',
   '/docs/concepts/versions',
   '/docs/upgrade',

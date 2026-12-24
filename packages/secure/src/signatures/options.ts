@@ -58,6 +58,19 @@ export interface SignatureAppearance {
   readonly area?: Rect;
 }
 
+/**
+ * Asks a timestamp authority (RFC 3161) for a proof that the signature exists now. Send `request`
+ * to it with POST and the type `application/timestamp-query`, and give back the body of its answer.
+ *
+ * `request` holds a hash of the signature, and nothing of the document. Your function may use the
+ * network; the library never does.
+ *
+ * @public
+ */
+export type TimestampFunction = (
+  request: Uint8Array<ArrayBuffer>,
+) => Promise<Uint8Array | ArrayBuffer>;
+
 /** @public */
 export interface AddSignatureOptions extends RunOptions {
   readonly signer: SignerFile | ExternalSigner;
@@ -72,4 +85,9 @@ export interface AddSignatureOptions extends RunOptions {
   readonly reason?: string;
   /** Where the signer is, for example `Paris`. */
   readonly location?: string;
+  /**
+   * Adds the date of a timestamp authority (PAdES, level B-T). Default: the only date is the one of
+   * this computer.
+   */
+  readonly timestamp?: TimestampFunction;
 }

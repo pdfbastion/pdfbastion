@@ -1,6 +1,6 @@
 # @pdfbastion/optimize
 
-PDF Bastion plugin: compress PDFs. Everything runs locally: no file leaves the device.
+PDF Bastion plugin: compress PDFs, and turn them to grayscale. Everything runs locally: no file leaves the device.
 
 Part of [PDF Bastion](https://github.com/pdfbastion/pdfbastion). The API is stable:
 [what a new version may change](https://docs.pdfbastion.com/docs/concepts/versions).
@@ -22,6 +22,7 @@ use(optimizePlugin); // the all-in-one `pdfbastion` package does it for you
 const smaller = await pdf(file).compress().save(); // balanced: 150 dpi, JPEG quality 75
 const smallest = await pdf(file).compress({ level: 'strong' }).save();
 const custom = await pdf(file).compress({ imageDpi: 200, imageQuality: 80 }).save();
+const gray = await pdf(file).grayscale().save();
 ```
 
 `compress` re-encodes images with MozJPEG and downsamples those drawn above the target
@@ -35,12 +36,17 @@ Images that cannot be decoded exactly (CMYK, JPEG 2000, masks…) are left as th
 [compression guide](https://github.com/pdfbastion/pdfbastion/blob/develop/docs/compression.md)
 covers the rules and gives benchmarks.
 
-The plugin's operation runs on the calling thread, not in a worker, and loads on first use with
+`grayscale` turns every color into a gray level: text, drawings, gradients, pictures, annotations
+and form fields. Text stays text. A color it cannot read stays, with a `COLORS_NOT_CONVERTED`
+warning.
+
+The plugin's operations run on the calling thread, not in a worker, and load on first use with
 the JPEG codec (`mozjpeg_dec.wasm`, `mozjpeg_enc.wasm`, shipped by `@pdfbastion/core`).
 
 ## Documentation
 
 - [Compress PDFs](https://docs.pdfbastion.com/docs/guides/compress)
+- [Turn PDFs to grayscale](https://docs.pdfbastion.com/docs/guides/grayscale)
 - [API reference](https://docs.pdfbastion.com/docs/api/optimize)
 
 ## License

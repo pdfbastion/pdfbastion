@@ -13,6 +13,7 @@ export default {
         'optimize',
         'compare',
         'ocr',
+        'heic',
         'cli',
         'web',
         'docs',

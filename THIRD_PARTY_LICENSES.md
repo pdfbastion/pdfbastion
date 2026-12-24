@@ -1,12 +1,14 @@
 # Third-party licenses
 
 The published packages (`pdfbastion`, `@pdfbastion/*`) are MIT licensed. They depend on the
-libraries below, all under permissive licenses. No GPL or AGPL code is used.
+libraries below, all under permissive licenses, except the decoder of `@pdfbastion/heic`, a separate
+package that nothing else depends on (see [HEIC decoder](#heic-decoder)). No GPL or AGPL code is used.
 
 ## Engines and codecs
 
 These are the runtime dependencies of `@pdfbastion/core`. The plugin packages depend only on
-`@cantoo/pdf-lib` and `@pdfbastion/core`, except `@pdfbastion/ocr`, which adds `tesseract-wasm`.
+`@cantoo/pdf-lib` and `@pdfbastion/core`, except `@pdfbastion/ocr`, which adds `tesseract-wasm`,
+and `@pdfbastion/heic`, which adds `libheif-js`.
 
 | Library            | Version | License                                                      | Used for                                 | Source                                         |
 | ------------------ | ------- | ------------------------------------------------------------ | ---------------------------------------- | ---------------------------------------------- |
@@ -60,6 +62,18 @@ packaged by jSquash.
 | `mozjpeg_enc.wasm`, `mozjpeg_dec.wasm`                 | IJG, BSD-3-Clause and zlib          |
 | `webp_enc.wasm`, `webp_enc_simd.wasm`, `webp_dec.wasm` | BSD-3-Clause                        |
 | `tesseract-core.wasm`, `tesseract-core-fallback.wasm`  | Apache-2.0 and BSD-2-Clause         |
+
+## HEIC decoder
+
+`@pdfbastion/heic` depends on [`libheif-js`](https://github.com/catdad-experiments/libheif-js)
+1.23.7, a build of [libheif](https://github.com/strukturag/libheif) and
+[libde265](https://github.com/strukturag/libde265), all under **LGPL-3.0**. It is a normal npm
+dependency: our package contains no part of it, loads its file as it is, and works with another
+version put in its place. No other PDF Bastion package depends on it.
+
+HEIC pictures are compressed with HEVC, on which companies hold patents, in some countries. The
+license of the decoder grants no right on them: whoever distributes an application that decodes HEIC
+should check whether it needs one.
 
 ## Language files
 

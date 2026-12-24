@@ -13,6 +13,7 @@ pipeline needs it.
 | PDFium (`@embedpdf/pdfium`, WebAssembly)  | MIT, PDFium Apache-2.0             | rendering, text, search, true redaction, repair          |
 | jSquash codecs (WebAssembly)              | Apache-2.0                         | image decoding and encoding, compression                 |
 | Tesseract (`tesseract-wasm`, WebAssembly) | BSD-2-Clause, Tesseract Apache-2.0 | text recognition (OCR)                                   |
+| libheif (`libheif-js`, WebAssembly)       | LGPL-3.0                           | reading HEIC photos                                      |
 | fontkit (the `@cantoo/fontkit` fork)      | MIT                                | embedding TrueType and OpenType fonts                    |
 
 Engines load on first use. PDFium is the largest (about 1.6 MB compressed), loaded only by the
@@ -20,17 +21,18 @@ operations that need it.
 
 ## Packages
 
-| Package                | Brings                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pdfbastion`           | everything below except `ocr` and the command, with the plugins registered and running in workers       |
-| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, PDFs from text and Markdown, text, rendering, `openDocument` |
-| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                |
-| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                 |
-| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `addSignature`, `verifySignatures`                           |
-| `@pdfbastion/optimize` | `compress`                                                                                              |
-| `@pdfbastion/compare`  | `compare`                                                                                               |
-| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                                     |
-| `@pdfbastion/cli`      | the `pdfbastion` command                                                                                |
+| Package                | Brings                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pdfbastion`           | everything below except `ocr`, HEIC photos and the command, with the plugins registered and running in workers |
+| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, PDFs from text and Markdown, text, rendering, `openDocument`        |
+| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                       |
+| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                        |
+| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `addSignature`, `verifySignatures`                                  |
+| `@pdfbastion/optimize` | `compress`, `grayscale`                                                                                        |
+| `@pdfbastion/compare`  | `compare`                                                                                                      |
+| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                                            |
+| `@pdfbastion/heic`     | HEIC photos, not included in `pdfbastion`                                                                      |
+| `@pdfbastion/cli`      | the `pdfbastion` command                                                                                       |
 
 With separate packages, register the plugins you use:
 

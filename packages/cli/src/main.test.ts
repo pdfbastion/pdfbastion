@@ -45,6 +45,7 @@ describe('usage errors (exit code 2)', () => {
     [['unlock', '--password', 'pw', '-o', 'x.pdf'], 'one input file'],
     [['compress', 'a.pdf', '--level', 'extreme', '-o', 'x.pdf'], '--level must be'],
     [['compress', 'a.pdf', '--quality', '101', '-o', 'x.pdf'], '--quality must be at most 100'],
+    [['grayscale', 'a.pdf', 'b.pdf', '-o', 'x.pdf'], 'one input file'],
     [['repair', 'a.pdf', 'b.pdf', '-o', 'x.pdf'], 'one input file'],
     [['text'], 'one input file'],
     [['images', 'a.pdf'], 'Missing -o/--output: the output directory'],

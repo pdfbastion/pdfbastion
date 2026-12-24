@@ -32,6 +32,18 @@ export function formatReports(reports: readonly SignatureReport[]): string {
       lines.push(['Issuer', plain(report.signer.issuer)]);
     }
     if (report.signedAt) lines.push(['Date', `${report.signedAt.toISOString()} (not confirmed)`]);
+    if (report.timestamp) {
+      const { time, authority, intact, trusted } = report.timestamp;
+      const state = !intact
+        ? 'wrong or not supported'
+        : trusted === undefined
+          ? 'authority not checked (see --trust)'
+          : trusted
+            ? 'trusted'
+            : 'authority not trusted';
+      const by = authority ? ` by ${plain(authority.subject)}` : '';
+      lines.push(['Timestamp', `${time.toISOString()}${by}, ${state}`]);
+    }
     if (report.reason !== undefined) lines.push(['Reason', plain(report.reason)]);
     lines.push(['Intact', report.intact ? 'yes' : 'no']);
     lines.push(['Whole file', report.coversWholeFile ? 'yes' : 'no']);

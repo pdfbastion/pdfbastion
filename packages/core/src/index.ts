@@ -7,7 +7,7 @@
 export { configure } from './config.ts';
 export { openDocument } from './document.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
-export { fromImages, fromMarkdown, fromText, pdf, runRecipe } from './pipeline.ts';
+export { fromImages, fromMarkdown, fromSVG, fromText, pdf, runRecipe } from './pipeline.ts';
 export { use } from './runtime/registry.ts';
 export { WARNING_CODES } from './warnings.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
@@ -63,10 +63,13 @@ export type {
   SaveAllOptions,
   SplitPipeline,
   ToImagesOptions,
+  ToMarkdownOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 export type {
   EngineAdapter,
+  ImageConverter,
+  ImageConverterContext,
   EngineId,
   EngineOpenOptions,
   EngineSaveOptions,
