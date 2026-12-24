@@ -9,12 +9,14 @@ import type {
   CertificateInfo,
   SignatureProblem,
   SignatureReport,
+  TimestampReport,
   VerifyOptions,
 } from './report.ts';
 import { type Certificate, isTrusted, validAt, verifySignature } from './certificate.ts';
-import { parseSignedData, type SignedData, UnsupportedCms } from './cms.ts';
+import { DATA, parseSignedData, type SignedData, UnsupportedCms } from './cms.ts';
 import { concat, DerError, sameBytes } from './der.ts';
 import { readCertificateFiles } from './certificate-files.ts';
+import { findToken, mayTimestamp, readTimestamp } from './timestamp.ts';
 
 /** Formats holding a CMS signature of the document's bytes. */
 const FORMATS = ['adbe.pkcs7.detached', 'ETSI.CAdES.detached'];
@@ -113,6 +115,34 @@ async function integrityProblem(
   return ok ? undefined : 'SIGNATURE_MISMATCH';
 }
 
+/** The timestamp added to a signature. One that cannot be read is as if it were not there. */
+async function timestampOf(
+  { unsigned, signature }: SignedData,
+  anchors: readonly Certificate[] | undefined,
+): Promise<TimestampReport | undefined> {
+  try {
+    const token = unsigned && findToken(unsigned);
+    if (!token) return undefined;
+    const { time, authority, certificates, intact } = await readTimestamp(token, signature);
+    const trusted =
+      anchors &&
+      intact === true &&
+      authority !== undefined &&
+      mayTimestamp(authority) &&
+      time <= new Date() &&
+      (await isTrusted(authority, certificates, anchors, time));
+    return {
+      time,
+      ...(authority === undefined ? {} : { authority: certificateInfo(authority) }),
+      intact: intact === true,
+      ...(trusted === undefined ? {} : { trusted }),
+    };
+  } catch (error) {
+    if (error instanceof DerError || error instanceof UnsupportedCms) return undefined;
+    throw error;
+  }
+}
+
 /** Check one signature of a file. Without `anchors`, nothing is said about trust. */
 export async function check(
   file: Uint8Array,
@@ -122,6 +152,7 @@ export async function check(
   const problems: SignatureProblem[] = [];
   let signer: Certificate | undefined;
   let signedAt = stored.date;
+  let timestamp: TimestampReport | undefined;
   let intact = false;
   let trusted = anchors ? false : undefined;
 
@@ -134,9 +165,10 @@ export async function check(
       problems.push('UNSUPPORTED_FORMAT');
     } else {
       try {
-        const data = parseSignedData(coverage.signature);
+        const data = parseSignedData(coverage.signature, DATA);
         signer = data.signer;
         signedAt = data.attributes?.signingTime ?? signedAt;
+        timestamp = await timestampOf(data, anchors);
         if (!signer) {
           problems.push('NO_SIGNER_CERTIFICATE');
         } else {
@@ -155,7 +187,8 @@ export async function check(
           }
           // A date in the future is wrong: do not let it stretch the certificate's life.
           const now = new Date();
-          const date = signedAt && signedAt < now ? signedAt : now;
+          const claimed = signedAt && signedAt < now ? signedAt : now;
+          const date = timestamp?.trusted === true ? timestamp.time : claimed;
           if (!validAt(signer, date)) problems.push('CERTIFICATE_EXPIRED');
           if (anchors) {
             trusted = intact && (await isTrusted(signer, data.certificates, anchors, date));
@@ -175,6 +208,7 @@ export async function check(
     ...(stored.page === undefined ? {} : { page: stored.page }),
     subFilter: stored.subFilter,
     ...(signedAt === undefined ? {} : { signedAt }),
+    ...(timestamp === undefined ? {} : { timestamp }),
     ...(stored.reason === undefined ? {} : { reason: stored.reason }),
     ...(signer === undefined ? {} : { signer: certificateInfo(signer) }),
     intact,

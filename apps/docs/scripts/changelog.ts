@@ -56,7 +56,7 @@ await writeFile(
     '---',
     '',
     'Every package is released with the same version number. Each change names the packages it is in;',
-    'those in `@pdfbastion/core` and the plugins are in `pdfbastion` too, except `@pdfbastion/ocr`.',
+    'those in `@pdfbastion/core` and the plugins are in `pdfbastion` too, except `@pdfbastion/ocr` and `@pdfbastion/heic`.',
     '',
     ...(changes.length > 0 ? ['## Unreleased', '', ...changesToMdx(changes)] : []),
     ...versions.flatMap(({ version, changes: list }) => [

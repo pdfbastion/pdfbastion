@@ -22,6 +22,7 @@ import type {
   FormValuesInput,
   FromImagesOptions,
   FromMarkdownOptions,
+  FromSVGOptions,
   FromTextOptions,
   HeaderFooterOptions,
   ImportXfdfOptions,
@@ -55,6 +56,7 @@ import type {
   SaveOptions,
   SplitPipeline,
   ToImagesOptions,
+  ToMarkdownOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 import type { JsonValue, Recipe, RecipeOutput, RecipeV1, ToRecipeOptions } from './api/recipe.ts';
@@ -67,7 +69,12 @@ import { isBinaryInput } from './runtime/read-input.ts';
 import { run } from './runtime/run.ts';
 
 /** Functions that start a pipeline: `op()` cannot add them to one. */
-const SOURCE_NAMES: ReadonlySet<string> = new Set(['fromImages', 'fromText', 'fromMarkdown']);
+const SOURCE_NAMES: ReadonlySet<string> = new Set([
+  'fromImages',
+  'fromText',
+  'fromMarkdown',
+  'fromSVG',
+]);
 
 /** The PDF given to `pdf()`; `undefined` for those started by `fromImages()`… */
 type Main = { readonly input: PdfInput; readonly options: OpenOptions } | undefined;
@@ -250,6 +257,9 @@ class Pipeline implements PdfPipeline {
   compress(options?: CompressOptions): PdfPipeline {
     return this.#with('compress', options ?? {});
   }
+  grayscale(): PdfPipeline {
+    return this.#with('grayscale', {});
+  }
   ocr(options: OcrOptions): PdfPipeline {
     return this.#with('ocr', options);
   }
@@ -304,6 +314,18 @@ class Pipeline implements PdfPipeline {
     const result = await this.#run(output, options);
     if (result.kind !== 'text') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     return typeof result.text === 'string' ? result.text : [...result.text];
+  }
+
+  async toMarkdown(options?: ToMarkdownOptions): Promise<string> {
+    const own = outputOptions('toMarkdown()', options, ['pages']);
+    const result = await this.#run(
+      { kind: 'text', options: { ...own, format: 'markdown' } },
+      options,
+    );
+    if (result.kind !== 'text' || typeof result.text !== 'string') {
+      throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    }
+    return result.text;
   }
 
   async extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {
@@ -417,6 +439,23 @@ export function fromText(source: TextSource, options: FromTextOptions = {}): Pdf
 export function fromMarkdown(source: TextSource, options: FromMarkdownOptions = {}): PdfPipeline {
   const args = { ...options, source: textInput('fromMarkdown', source) };
   return new Pipeline(undefined, [{ op: 'fromMarkdown', args }]);
+}
+
+/**
+ * Start a pipeline from an SVG drawing: a page of its size, where paths stay paths and texts stay
+ * texts. Nothing is downloaded: give the images in `images`. Filters and HTML are left out, with a
+ * warning. Nothing is read until a terminal method runs.
+ *
+ * @example
+ * ```ts
+ * const poster = await fromSVG(file, { pageSize: 'A4', margin: 36 }).save();
+ * ```
+ *
+ * @public
+ */
+export function fromSVG(source: TextSource, options: FromSVGOptions = {}): PdfPipeline {
+  const args = { ...options, source: textInput('fromSVG', source) };
+  return new Pipeline(undefined, [{ op: 'fromSVG', args }]);
 }
 
 /**

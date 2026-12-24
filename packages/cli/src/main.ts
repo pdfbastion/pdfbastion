@@ -12,6 +12,7 @@ import packageJson from '../package.json' with { type: 'json' };
 import { compare } from './commands/compare.ts';
 import { compress } from './commands/compress.ts';
 import { create } from './commands/create.ts';
+import { grayscale } from './commands/grayscale.ts';
 import { images } from './commands/images.ts';
 import { info } from './commands/info.ts';
 import { merge } from './commands/merge.ts';
@@ -35,6 +36,7 @@ const COMMANDS: readonly Command[] = [
   split,
   rotate,
   compress,
+  grayscale,
   protect,
   unlock,
   redact,
@@ -67,6 +69,7 @@ Examples:
   pdfbastion split big.pdf --every 10 -o parts/
   pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
   pdfbastion compress big.pdf -o small.pdf
+  pdfbastion grayscale flyer.pdf -o gray.pdf
   pdfbastion protect payslip.pdf --user-password secret -o locked.pdf
   pdfbastion redact scan.pdf --detect email,iban,phone --overlay '[REDACTED]' -o clean.pdf
   pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf

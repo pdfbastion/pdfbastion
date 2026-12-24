@@ -1,0 +1,94 @@
+---
+title: From an SVG
+description: Turn an SVG drawing into a PDF page that stays sharp at any size.
+---
+
+```ts
+import { fromSVG } from 'pdfbastion';
+
+declare const drawing: Blob;
+
+const bytes = await fromSVG(drawing).save();
+```
+
+The page has the size of the drawing (96 pixels are one inch). It is not a picture of the drawing:
+shapes stay shapes, and texts stay texts that can be selected, searched and copied.
+
+To place it on a page, and go on as with any other pipeline:
+
+```ts
+import { fromSVG } from 'pdfbastion';
+
+declare const drawing: Blob;
+
+const poster = await fromSVG(drawing, { pageSize: 'A4', margin: 36 })
+  .setMetadata({ title: 'Floor plan' })
+  .save();
+```
+
+`orientation` and `fit` work as in [`fromImages`](./images.mdx). To give the SVG itself instead of a
+file, pass `{ text }`:
+
+```ts
+import { fromSVG } from 'pdfbastion';
+
+const svg =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><circle cx="45" cy="45" r="40"/></svg>';
+const bytes = await fromSVG({ text: svg }).save();
+```
+
+## What it draws
+
+| In the SVG                                                                          | In the PDF                                               |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| paths, shapes, `<use>`, `<symbol>`, markers, nested `<svg>`                         | drawings                                                 |
+| linear and radial gradients, patterns, transparency, blend modes                    | the same, without turning anything into pixels           |
+| clips and masks                                                                     | the same                                                 |
+| `<style>`: tags, classes, identifiers, attributes, descendants, variables, `@media` | read; other selectors are left out, with a warning       |
+| `<text>` and `<tspan>`                                                              | text, in the fonts explained below                       |
+| pictures inside the file (`data:`)                                                  | pictures: JPEG, PNG and WebP                             |
+| pictures of other files                                                             | those you give in `images`; nothing is downloaded        |
+| filters (blur, shadow), HTML (`foreignObject`), text along a path                   | left out, with an `SVG_PARTS_IGNORED` warning            |
+| animations and scripts                                                              | the drawing as it is without them; scripts are never run |
+
+## Fonts
+
+An SVG names its fonts but does not hold them. Without other instructions, texts use the standard PDF
+font closest to the one named: Helvetica, Times or Courier. They only have Latin letters. To use your
+own fonts, give their files:
+
+```ts
+import { fromSVG } from 'pdfbastion';
+
+declare const drawing: Blob;
+declare const regular: Blob;
+declare const bold: Blob;
+
+const bytes = await fromSVG(drawing, { fonts: { regular, bold } }).save();
+```
+
+A character that the font lacks fails with `INVALID_ARGUMENT`, unless you pass
+`missingCharacters: 'replace'`, as [for texts](./text.mdx).
+
+## Pictures of other files
+
+```ts
+import { fromSVG } from 'pdfbastion';
+
+declare const drawing: Blob;
+declare const logo: Blob;
+
+const bytes = await fromSVG(drawing, { images: { 'logo.png': logo } }).save({
+  onWarning: ({ message }) => {
+    console.log(message);
+  },
+});
+```
+
+The key is the address as the drawing writes it. A picture left out gives an `IMAGE_NOT_INCLUDED`
+warning.
+
+## Diagrams
+
+Mermaid writes the labels of its diagrams in HTML, which cannot be drawn: export them with
+`htmlLabels: false`. Compressed drawings (`.svgz`) must be decompressed first.

@@ -45,8 +45,18 @@ that pass its checks.
 | `fr-nir`        | French social security numbers, with their key                                              |
 | `fr-siret`      | French SIRET numbers, with their checksum                                                   |
 | `fr-siren`      | French SIREN numbers, with their checksum                                                   |
+| `es-dni`        | Spanish identity numbers (DNI), with their control letter                                   |
+| `es-nie`        | Spanish numbers of foreigners (NIE), with their control letter                              |
+| `pt-nif`        | Portuguese tax numbers (NIF) of people, with their key                                      |
+| `br-cpf`        | Brazilian tax numbers (CPF), with their keys                                                |
+| `de-steuer-id`  | German tax identification numbers (Steuer-ID), with their key                               |
+| `gb-nino`       | British National Insurance numbers. They have no key: the letters are checked               |
+| `us-ssn`        | American social security numbers, written with dashes or spaces. They have no key           |
 
 Spaces, dots and dashes inside numbers are allowed, as people write them.
+
+A short key lets about one number in ten through by chance: a detector may find a number that is not
+personal. Ask only for the countries your documents come from, and review the matches.
 
 To let someone review the matches before removing them, find them first with
 `openDocument(file)` then `doc.findPersonalData(['email', 'iban'])`, which returns each match with

@@ -15,6 +15,13 @@ const DETECTORS: readonly PersonalDataType[] = [
   'fr-nir',
   'fr-siret',
   'fr-siren',
+  'es-dni',
+  'es-nie',
+  'pt-nif',
+  'br-cpf',
+  'de-steuer-id',
+  'gb-nino',
+  'us-ssn',
   'date-of-birth',
 ];
 

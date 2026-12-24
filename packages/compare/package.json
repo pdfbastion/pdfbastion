@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/compare",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Compare two PDFs locally: changed areas, changed words, added and removed pages.",
   "license": "MIT",
   "keywords": [

@@ -21,6 +21,7 @@
     "prepare": "husky",
     "corpus:sign": "node packages/test-utils/scripts/generate-signed.ts",
     "corpus:signers": "node packages/test-utils/scripts/generate-signers.ts",
+    "corpus:timestamps": "node packages/test-utils/scripts/generate-timestamps.ts",
     "corpus:generate": "node packages/test-utils/scripts/generate-corpus.ts && prettier --write test-corpus/README.md",
     "docs:samples": "pnpm --filter docs samples:check",
     "docs:e2e": "pnpm --filter docs test:e2e",

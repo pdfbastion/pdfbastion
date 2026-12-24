@@ -104,6 +104,24 @@ export interface OperationDefinition {
   };
 }
 
+/** Given to an image converter. @beta */
+export interface ImageConverterContext {
+  readonly signal: AbortSignal;
+  readonly warn: (code: WarningCode, message: string) => void;
+}
+
+/** Reads a picture format that core does not, for every operation that takes images. @beta */
+export interface ImageConverter {
+  /** Name of the format, for messages: `HEIC`. */
+  readonly format: string;
+  /** Whether these bytes, those of a whole file, are in this format. */
+  readonly accepts: (bytes: Uint8Array) => boolean;
+  /** Loaded the first time a file is in this format. Gives JPEG or PNG files, in the same order. */
+  readonly load: () => Promise<
+    (images: readonly Uint8Array[], context: ImageConverterContext) => Promise<Uint8Array[]>
+  >;
+}
+
 /** @beta */
 export interface PdfBastionPlugin {
   /** npm package name, e.g. `@pdfbastion/secure`. */
@@ -112,6 +130,8 @@ export interface PdfBastionPlugin {
   readonly operations: readonly OperationDefinition[];
   /** Engines this plugin provides, loaded lazily. */
   readonly engines?: Readonly<Partial<Record<EngineId, () => Promise<EngineAdapter>>>>;
+  /** Picture formats this plugin reads. */
+  readonly images?: readonly ImageConverter[];
 }
 
 /** `use(...plugins)`: register plugins. Registering the same plugin twice is a no-op. @public */

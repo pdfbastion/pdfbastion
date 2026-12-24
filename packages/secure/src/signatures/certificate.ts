@@ -79,6 +79,8 @@ export interface Certificate {
   readonly publicKey: DerNode;
   readonly keyIdentifier: Uint8Array | undefined;
   readonly keyUsage: number | undefined;
+  /** What the key is for, when the certificate says it. */
+  readonly purposes: readonly string[] | undefined;
   readonly isCa: boolean;
   /** How many CA certificates may follow it in a chain. */
   readonly pathLength: number | undefined;
@@ -165,6 +167,7 @@ export function parseCertificate(bytes: Uint8Array): Certificate {
 
   let keyIdentifier: Uint8Array | undefined;
   let keyUsage: number | undefined;
+  let purposes: string[] | undefined;
   let isCa = false;
   let pathLength: number | undefined;
   let unknownCritical = false;
@@ -181,6 +184,7 @@ export function parseCertificate(bytes: Uint8Array): Certificate {
     const value = readDer(octets(parts.at(-1)));
     if (oid === '2.5.29.14') keyIdentifier = octets(value);
     if (oid === '2.5.29.15') keyUsage = expectTag(value, TAG.bitString).content[1] ?? 0;
+    if (oid === '2.5.29.37') purposes = children(expectTag(value, TAG.sequence)).map(oidOf);
     if (oid === '2.5.29.19') {
       const constraints = children(expectTag(value, TAG.sequence));
       isCa = constraints[0]?.tag === TAG.boolean && constraints[0].content[0] !== 0;
@@ -201,6 +205,7 @@ export function parseCertificate(bytes: Uint8Array): Certificate {
     publicKey: expectTag(publicKey, TAG.sequence),
     keyIdentifier,
     keyUsage,
+    purposes,
     isCa,
     pathLength,
     unknownCritical,

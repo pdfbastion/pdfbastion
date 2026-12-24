@@ -46,6 +46,28 @@ when it is `'valid'`, its signer signed the file as you have it, earlier signatu
 The same problem appears when anything else was added after signing: a comment, a filled field, or
 different content. The library does not guess whether an addition is harmless.
 
+## Timestamps
+
+A signature may hold the date of a timestamp authority. The report gives it in `timestamp`:
+
+```ts
+import { verifySignatures } from 'pdfbastion';
+
+declare const contract: Blob;
+declare const companyRoot: Blob;
+declare const authorityRoot: Blob;
+
+const [report] = await verifySignatures(contract, { trusted: [companyRoot, authorityRoot] });
+if (report?.timestamp?.trusted) console.log('Signed before', report.timestamp.time);
+```
+
+Anyone can make a timestamp with any date: believe it only when `trusted` is `true`, which needs the root
+of the authority in the `trusted` option. The certificate of the signer is then checked at that date,
+rather than at the one the signer claims.
+
+A timestamp that is missing, wrong or from an unknown authority does not change the `status` of the
+signature.
+
 ## What is checked
 
 - The signature leaves out nothing but itself.
@@ -59,10 +81,11 @@ different content. The library does not guess whether an addition is harmless.
 
 - **Revocation.** The library never goes online, so a certificate cancelled by its issuer is not
   detected.
-- **The signing date.** It is the one the signer's computer wrote, not a timestamp authority's.
+- **The signing date**, `signedAt`. It is the one the signer's computer wrote. Only a trusted
+  [timestamp](#timestamps) confirms it.
 - **Missing certificates** are not downloaded. If a chain is incomplete, add the intermediate to
   `trusted`.
-- **Document timestamps** and the older `adbe.pkcs7.sha1` and `adbe.x509.rsa_sha1` formats are
+- **Document timestamps**, which are signatures of their own, and the older `adbe.pkcs7.sha1` and `adbe.x509.rsa_sha1` formats are
   reported as `UNSUPPORTED_FORMAT`; SHA-1 and short RSA keys as `UNSUPPORTED_ALGORITHM`.
 
 To make a signature, see [Sign with a certificate](./digital-signature.mdx).

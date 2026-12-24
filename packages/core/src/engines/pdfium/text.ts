@@ -59,13 +59,15 @@ const BELOW = 0.25;
 /** Glyph boxes thinner than this share of the font size are empty glyphs. */
 const FLAT = 0.02;
 
-function withTextPage<T>(
+/** Runs `read` with a page and its text open. `pointer` is the document. @internal */
+export function withTextPage<T>(
   doc: PdfiumDocument,
   index: number,
-  read: (m: WrappedPdfiumModule, page: number, textPage: number) => T,
+  read: (m: WrappedPdfiumModule, page: number, textPage: number, pointer: number) => T,
 ): T {
   const m = loaded();
-  const page = m.FPDF_LoadPage(live(doc), index);
+  const pointer = live(doc);
+  const page = m.FPDF_LoadPage(pointer, index);
   if (!page) {
     throw new PdfBastionError('CORRUPT_FILE', `Page ${index + 1} cannot be read.`, {
       details: { page: index + 1 },
@@ -79,7 +81,7 @@ function withTextPage<T>(
       });
     }
     try {
-      return read(m, page, textPage);
+      return read(m, page, textPage, pointer);
     } finally {
       m.FPDFText_ClosePage(textPage);
     }

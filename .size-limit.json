@@ -58,6 +58,18 @@
     "gzip": true
   },
   {
+    "name": "@pdfbastion/core toMarkdown(), loaded on first use",
+    "path": ["packages/core/dist/to-markdown-*.js"],
+    "limit": "18 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/core SVG drawing of fromSVG(), loaded on first use (dependencies excluded)",
+    "path": ["packages/core/dist/from-svg-*.js"],
+    "limit": "28 kB",
+    "gzip": true
+  },
+  {
     "name": "@pdfbastion/core Markdown parser, loaded by fromMarkdown()",
     "path": ["packages/core/dist/markdown-*.js"],
     "limit": "68 kB",
@@ -107,6 +119,12 @@
     "gzip": true
   },
   {
+    "name": "@pdfbastion/optimize grayscale(), loaded on first use (dependencies excluded)",
+    "path": ["packages/optimize/dist/grayscale-*.js"],
+    "limit": "14 kB",
+    "gzip": true
+  },
+  {
     "name": "@pdfbastion/secure: plugin entry and its operations, loaded on first use (dependencies excluded)",
     "path": ["packages/secure/dist/*.js", "!packages/secure/dist/sign-*.js"],
     "limit": "24 kB",
@@ -128,6 +146,12 @@
     "name": "@pdfbastion/ocr: plugin entry, recognition and worker, loaded on first use (dependencies excluded)",
     "path": ["packages/ocr/dist/*.js"],
     "limit": "15 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/heic: plugin entry, conversion and worker, loaded on first use (dependencies excluded)",
+    "path": ["packages/heic/dist/*.js"],
+    "limit": "8 kB",
     "gzip": true
   }
 ]

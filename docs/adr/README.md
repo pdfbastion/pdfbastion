@@ -12,6 +12,7 @@ One file per decision, numbered, never rewritten once accepted: a later ADR supe
 | [0006](0006-api-freeze.md)         | API review before 1.0.0     | Accepted |
 | [0007](0007-digital-signatures.md) | Digital signatures (PAdES)  | Accepted |
 | [0008](0008-text-to-pdf.md)        | A PDF from text or Markdown | Accepted |
+| [0009](0009-additions-of-1.3.md)   | Additions of 1.3            | Accepted |
 
 ## Template
 

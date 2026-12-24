@@ -1,0 +1,62 @@
+{
+  "name": "@pdfbastion/heic",
+  "version": "1.3.0",
+  "description": "PDF Bastion plugin: turn HEIC photos into PDF pages, without uploading them.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "heic",
+    "heif",
+    "iphone",
+    "photo"
+  ],
+  "homepage": "https://docs.pdfbastion.com",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/heic"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/worker.js",
+    "./dist/worker.cjs"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@pdfbastion/core": "workspace:*",
+    "libheif-js": "1.23.7"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
+  }
+}

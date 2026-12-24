@@ -487,6 +487,9 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   fromMarkdown: implementation<'fromMarkdown'>(async (ctx, args) =>
     (await import('./text/from-text.ts')).fromMarkdown(ctx, args),
   ),
+  fromSVG: implementation<'fromSVG'>(async (ctx, args) =>
+    (await import('./svg/from-svg.ts')).fromSVG(ctx, args),
+  ),
   merge,
   split,
   extractPages,

@@ -86,4 +86,11 @@ describe('pdfbastion in the browser', () => {
     const lines = all.fromText(new File(['One line\nAnother line'], 'a.txt'));
     expect(await lines.toText()).toBe('One line\nAnother line');
   });
+
+  it('makes a PDF from an SVG drawing, in its worker', async () => {
+    const all = (await import(/* @vite-ignore */ dist('../dist/index.js'))) as typeof All;
+    const text =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="50" height="50" fill="red"/><text x="60" y="40">Drawn</text></svg>';
+    expect(await all.fromSVG({ text }).toText()).toBe('Drawn');
+  });
 });

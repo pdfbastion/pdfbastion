@@ -1,0 +1,41 @@
+---
+title: Grayscale
+description: Turn a PDF to black and white, without turning its pages into pictures.
+---
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const gray = await pdf(file).grayscale().save();
+```
+
+`grayscale()` replaces each color with the gray level the PDF specification gives it. Text stays
+text: it can still be searched and copied, and stays sharp at any size.
+
+It covers everything a page shows:
+
+- text and drawings, in RGB, CMYK, calibrated, ICC, Lab, indexed and spot colors;
+- gradients and patterns;
+- pictures: they are written again with one gray channel, which makes most files lighter;
+- annotations and form fields.
+
+To make the file smaller still, compress it after:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const file: Blob;
+
+const small = await pdf(file).grayscale().compress().save();
+```
+
+## What to know
+
+- CMYK colors are converted with the simple formula of the specification, not with a color
+  profile. A light cyan may look a little lighter than you expect.
+- A color that cannot be read, in a damaged file for example, stays as it is, with a
+  `COLORS_NOT_CONVERTED` warning.
+- The colors of bookmarks and of rich text in annotations are not changed: they are not printed.
+- In a file signed with a certificate, the signatures no longer match the pages.

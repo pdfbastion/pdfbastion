@@ -98,6 +98,7 @@ page gives the same pixels everywhere.
 ```ts
 const text = await pdf(file).toText({ pages: '1-3' }); // pages separated by a form feed (\f)
 const runs = await pdf(file).toText({ withPositions: true });
+const markdown = await pdf(file).toMarkdown(); // titles, lists, tables, links, bold and italic
 // [{ page: 1, text: 'Invoice 2026-12', area: { x: 72, y: 61.6, width: 115, height: 13.4 }, fontSize: 14 }, …]
 ```
 
@@ -198,8 +199,9 @@ const bytes = await fromImages([photo1, photo2, scan], {
 ```
 
 JPEG, PNG and WebP are accepted, detected from their content. JPEG files are embedded as they are
-(no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG. HEIC
-and AVIF are not supported: convert them first. `fromImages()` starts a pipeline like `pdf()`, so other operations
+(no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG.
+HEIC photos need the package [`@pdfbastion/heic`](../heic). AVIF is not supported: convert it
+first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
 
 ### Creating a PDF from text or Markdown
@@ -225,6 +227,20 @@ images are never downloaded (`IMAGE_NOT_INCLUDED`). Headings become bookmarks, u
 A character that the font lacks fails with `INVALID_ARGUMENT`; `missingCharacters: 'replace'` writes `?`
 instead. For other scripts than Latin ones, give font files: `fonts: { regular, bold, italic, code }`,
 or `font: { file }` for `fromText()`. Arabic, Hebrew and the scripts of India cannot be written yet.
+
+### Creating a PDF from an SVG drawing
+
+```ts
+import { fromSVG } from '@pdfbastion/core';
+
+const plan = await fromSVG(file).save(); // a page of the size of the drawing
+const poster = await fromSVG(file, { pageSize: 'A4', margin: 36 }).save();
+```
+
+Shapes stay shapes and texts stay texts: the page is sharp at any size, and can be searched. Filters,
+HTML (`foreignObject`) and texts along a path are left out (`SVG_PARTS_IGNORED` warning). Images outside
+the drawing are never downloaded: give them in `images`. Texts use the standard PDF fonts closest to
+those the drawing names, unless you give `fonts: { regular, bold, italic, boldItalic, code }`.
 
 ### Crop, resize and links
 

@@ -56,6 +56,22 @@ export interface CertificateInfo {
   readonly validTo: Date;
 }
 
+/** The date of a signature, given by a timestamp authority. @public */
+export interface TimestampReport {
+  readonly time: Date;
+  readonly authority?: CertificateInfo;
+  /**
+   * The timestamp is one of this signature, made with the key of `authority`. `false` when it is
+   * wrong, damaged or of a kind not handled.
+   */
+  readonly intact: boolean;
+  /**
+   * Whether `authority` leads to one of `trusted`, and may give timestamps; `undefined` when no
+   * certificate is given. Anyone can make a timestamp with any date: believe it only when `true`.
+   */
+  readonly trusted?: boolean;
+}
+
 /** One digital signature of a document. @public */
 export interface SignatureReport {
   /** Name of the signature field. */
@@ -63,8 +79,13 @@ export interface SignatureReport {
   readonly page?: PageNumber;
   /** Format of the signature: `'adbe.pkcs7.detached'`, `'ETSI.CAdES.detached'`… */
   readonly subFilter: string;
-  /** Date claimed by the signer, not confirmed by a timestamp authority. */
+  /** Date claimed by the signer. `timestamp` may confirm it. */
   readonly signedAt?: Date;
+  /**
+   * The timestamp of the signature, when it has one that can be read. It does not change `status`,
+   * but a trusted one gives the date at which the certificate of the signer must be valid.
+   */
+  readonly timestamp?: TimestampReport;
   readonly reason?: string;
   readonly signer?: CertificateInfo;
   /** The digest and the signature value match the signed bytes. */

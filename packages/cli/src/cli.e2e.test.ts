@@ -129,6 +129,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       rotate: [locked, '--degrees', '90'],
       redact: [locked, '--text', 'nothing like this'],
       compress: [locked],
+      grayscale: [locked],
       repair: [locked],
       ocr: [locked, '--language', language],
       xfdf: ['import', locked, 'empty.xfdf'],
@@ -218,6 +219,14 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(coarse.stderr).toContain('error [INVALID_ARGUMENT]');
   });
 
+  it('turns a file to gray', async () => {
+    const result = await cli(['grayscale', corpus('redaction.pdf'), '-o', 'gray.pdf']);
+    expect([result.code, result.stdout.toString()]).toEqual([0, 'Wrote gray.pdf\n']);
+    expect((await cli(['text', 'gray.pdf'])).stdout.toString()).toBe(
+      (await cli(['text', corpus('redaction.pdf')])).stdout.toString(),
+    );
+  });
+
   it('repairs a cut file, with a warning', async () => {
     const whole = await readFile(corpus('simple.pdf'));
     await writeFile(join(dir, 'cut.pdf'), whole.subarray(0, Math.floor(whole.length * 0.9)));
@@ -228,6 +237,15 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       expect.stringContaining('warning [REPAIR_INCOMPLETE]'),
     ]);
     expect((await infoOf('repaired.pdf')).pageCount).toBe(3);
+  });
+
+  it('gives the text as Markdown', async () => {
+    await writeFile(join(dir, 'list.md'), '# Title\n\n- One\n- Two\n');
+    await cli(['create', 'list.md', '-o', 'list.pdf']);
+    const { stdout } = await cli(['text', 'list.pdf', '--markdown']);
+    expect(stdout.toString()).toBe('# Title\n\n- One\n- Two\n');
+    const both = await cli(['text', 'list.pdf', '--markdown', '--json']);
+    expect(both.code).toBe(2);
   });
 
   it('prints text', async () => {
@@ -326,6 +344,21 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     const result = pdf(join(dir, 'notes.pdf'));
     expect(await result.extractImages()).toHaveLength(1);
     expect(await result.toText()).toMatch(/Notes[\s\S]+\[b\][\s\S]+\[c\][\s\S]+\[d\]/);
+  });
+
+  it('creates a PDF from an SVG drawing', async () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text y="50">Plan</text><image href="../outside.png" width="9" height="9"/></svg>';
+    await mkdir(join(dir, 'drawings'));
+    await writeFile(join(dir, 'drawings/plan.svg'), svg);
+    const made = await cli(['create', 'drawings/plan.svg', '-o', 'plan.pdf']);
+    expect([made.code, made.stdout.toString()]).toEqual([0, 'Wrote plan.pdf\n']);
+    expect(made.stderr).toContain('[IMAGE_NOT_INCLUDED]');
+    const result = pdf(join(dir, 'plan.pdf'));
+    expect(await result.toText()).toBe('Plan');
+    expect((await result.info()).pages[0]).toMatchObject({ width: 150, height: 75 });
+    const wrong = await cli(['create', 'drawings/plan.svg', '--font-size', '9', '-o', 'x.pdf']);
+    expect([wrong.code, wrong.stderr]).toEqual([2, expect.stringContaining('not for SVG')]);
   });
 
   it('creates a PDF from text, through a pipe', async () => {
