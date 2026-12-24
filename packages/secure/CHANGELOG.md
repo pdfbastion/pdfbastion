@@ -1,5 +1,26 @@
 # @pdfbastion/secure
 
+## 1.3.0
+
+### Minor Changes
+
+- 4cd1242: `redact({ detect })` and `findPersonalData()` find the numbers of six more countries: `es-dni` and `es-nie` (Spain), `pt-nif` (Portugal), `br-cpf` (Brazil), `de-steuer-id` (Germany), `gb-nino` (United Kingdom) and `us-ssn` (United States).
+- f3bfdd2: Signatures can hold the date of a timestamp authority (PAdES, level B-T). Give `addSignature()` a `timestamp` function that carries the request to the authority of your choice (RFC 3161): the library never goes online itself, and the request holds nothing of the document. The answer is checked before it goes in the file.
+  
+  `verifySignatures()` and `pdfbastion verify` report the `timestamp` of a signature, and whether it leads to an authority you trust.
+  
+  A new error code, `TIMESTAMP_FAILED`, says that the function failed or that its answer is not a timestamp of this signature.
+
+### Patch Changes
+
+- Updated dependencies [0dfb651]
+- Updated dependencies [94ac699]
+- Updated dependencies [2f4a39d]
+- Updated dependencies [4cd1242]
+- Updated dependencies [f3bfdd2]
+- Updated dependencies [8e20937]
+  - @pdfbastion/core@1.3.0
+
 ## 1.2.1
 
 ### Patch Changes

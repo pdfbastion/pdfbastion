@@ -1,6 +1,6 @@
 {
   "name": "@pdfbastion/ocr",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "PDF Bastion plugin: make scanned PDFs searchable with text recognition (OCR), without uploading them.",
   "license": "MIT",
   "keywords": [

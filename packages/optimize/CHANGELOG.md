@@ -1,5 +1,23 @@
 # @pdfbastion/optimize
 
+## 1.3.0
+
+### Minor Changes
+
+- 94ac699: `grayscale()` turns every color of a PDF into a gray level: text, drawings, gradients, pictures, annotations and form fields. Text stays text.
+  
+  On the command line: `pdfbastion grayscale flyer.pdf -o gray.pdf`.
+
+### Patch Changes
+
+- Updated dependencies [0dfb651]
+- Updated dependencies [94ac699]
+- Updated dependencies [2f4a39d]
+- Updated dependencies [4cd1242]
+- Updated dependencies [f3bfdd2]
+- Updated dependencies [8e20937]
+  - @pdfbastion/core@1.3.0
+
 ## 1.2.1
 
 ### Patch Changes
