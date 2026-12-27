@@ -1,5 +1,28 @@
 # @pdfbastion/core
 
+## 1.3.0
+
+### Minor Changes
+
+- 0dfb651: `fromSVG()` makes a PDF from an SVG drawing: shapes, gradients, patterns, clips, masks and texts stay what they are, sharp at any size. Nothing is downloaded, and what a PDF cannot hold (filters, HTML) is left out with the new `SVG_PARTS_IGNORED` warning.
+  
+  On the command line: `pdfbastion create plan.svg -o plan.pdf`.
+- 94ac699: `grayscale()` turns every color of a PDF into a gray level: text, drawings, gradients, pictures, annotations and form fields. Text stays text.
+  
+  On the command line: `pdfbastion grayscale flyer.pdf -o gray.pdf`.
+- 2f4a39d: HEIC photos: with the new package `@pdfbastion/heic` and `use(heicPlugin)`, every operation that takes an image accepts those of iPhones and iPads. They are turned upright and converted to sRGB, on the device. The package is separate because its decoder, libheif, is large and under LGPL-3.0.
+  
+  For plugin authors (beta): a plugin can read other picture formats, with `images`.
+- 4cd1242: `redact({ detect })` and `findPersonalData()` find the numbers of six more countries: `es-dni` and `es-nie` (Spain), `pt-nif` (Portugal), `br-cpf` (Brazil), `de-steuer-id` (Germany), `gb-nino` (United Kingdom) and `us-ssn` (United States).
+- f3bfdd2: Signatures can hold the date of a timestamp authority (PAdES, level B-T). Give `addSignature()` a `timestamp` function that carries the request to the authority of your choice (RFC 3161): the library never goes online itself, and the request holds nothing of the document. The answer is checked before it goes in the file.
+  
+  `verifySignatures()` and `pdfbastion verify` report the `timestamp` of a signature, and whether it leads to an authority you trust.
+  
+  A new error code, `TIMESTAMP_FAILED`, says that the function failed or that its answer is not a timestamp of this signature.
+- 8e20937: `toMarkdown()` gives the text of a PDF with its structure: titles, paragraphs, lists, tables, links, bold and italic. It follows the tags of the document when it has some, and works the structure out from the layout otherwise. Page numbers are left out, repeated headers are written once, and what goes on to the next page is put back together.
+  
+  On the command line: `pdfbastion text report.pdf --markdown -o report.md`.
+
 ## 1.2.1
 
 ### Patch Changes
