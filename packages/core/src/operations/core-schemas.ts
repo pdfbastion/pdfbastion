@@ -82,6 +82,7 @@ export interface CoreArgsMap {
     | ({ byBookmarks: { level?: Opt<number> } } & Naming);
   extractPages: { pages: JsonPageSelection };
   removePages: { pages: JsonPageSelection };
+  removeBlankPages: Pages;
   reorder: { order: number[] };
   rotate: { pages?: Opt<JsonPageSelection>; degrees: 90 | 180 | 270 | -90 | -180 | -270 };
   duplicate: { pages: JsonPageSelection; copies?: Opt<number> };
@@ -309,6 +310,7 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
   ]),
   extractPages: z.strictObject({ pages: pageSelectionSchema }),
   removePages: z.strictObject({ pages: pageSelectionSchema }),
+  removeBlankPages: z.strictObject({ pages: z.optional(pageSelectionSchema) }),
   reorder: z.strictObject({ order: z.array(pageNumberSchema).check(z.minLength(1)) }),
   rotate: z.strictObject({
     pages: z.optional(pageSelectionSchema),

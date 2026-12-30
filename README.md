@@ -68,7 +68,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 
 | Area               | Operations                                                                                                                                               | Package                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Pages              | `merge`, `split`, `extractPages`, `removePages`, `reorder`, `rotate`, `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`                     | `@pdfbastion/core`                         |
+| Pages              | `merge`, `split`, `extractPages`, `removePages`, `removeBlankPages`, `reorder`, `rotate`, `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet` | `@pdfbastion/core`                         |
 | Content            | `addText`, `addImage`, `addShape`, `addLink`, `watermark`, `pageNumbers`, `bates`, `headerFooter`, `setMetadata`                                         | `@pdfbastion/core`                         |
 | Structure          | `setBookmarks`, `setLayers`, `setPageLabels`, `addAttachment`, `removeAttachments`, linearized files, incremental save that keeps signatures             | `@pdfbastion/core`                         |
 | Convert            | `fromImages`, `fromText`, `fromMarkdown`, `fromSVG`, `toImages` (PNG, JPEG, WebP), `toText`, `toMarkdown`, `extractImages`                               | `@pdfbastion/core`                         |

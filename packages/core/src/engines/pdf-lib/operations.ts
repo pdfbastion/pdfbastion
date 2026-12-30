@@ -19,6 +19,7 @@ import type {
   OperationOutput,
 } from '../../api/plugin.ts';
 import { PdfBastionError } from '../../errors.ts';
+import { takeBlankPages } from '../../runtime/blank-pages.ts';
 import type { CoreArgs, CoreOp } from '../../operations/core-schemas.ts';
 import { pageIndex, resolvePages } from '../../runtime/pages.ts';
 import { pageSizePoints } from '../page-sizes.ts';
@@ -316,6 +317,13 @@ const removePages = implementation<'removePages'>((ctx, args) => {
   return Promise.resolve();
 });
 
+/** The blank pages are already found, by PDFium (see `engines/pdfium/blank.ts`). */
+const removeBlankPages = implementation<'removeBlankPages'>((ctx, args) => {
+  const blank = takeBlankPages(args);
+  if (blank.length > 0) removeIndexes(ctx.doc.pdf, blank);
+  return Promise.resolve();
+});
+
 const reorder = implementation<'reorder'>((ctx, args) => {
   const pdf = ctx.doc.pdf;
   const count = pdf.getPageCount();
@@ -494,6 +502,7 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   split,
   extractPages,
   removePages,
+  removeBlankPages,
   reorder,
   rotate,
   duplicate,

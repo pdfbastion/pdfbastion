@@ -37,7 +37,7 @@ Pages are 1-based; negative numbers count from the end. A page number always ref
 document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
-(`ranges`, `every`, `maxBytes`, `byBookmarks`), `extractPages`, `removePages`, `reorder`, `rotate`,
+(`ranges`, `every`, `maxBytes`, `byBookmarks`), `extractPages`, `removePages`, `removeBlankPages`, `reorder`, `rotate`,
 `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `setLayers`,
 `setPageLabels`, `addAttachment`, `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`, `addLink`,
 `watermark`, `pageNumbers`, `bates`, `headerFooter`). Other operations are declared and typed here and

@@ -130,6 +130,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       redact: [locked, '--text', 'nothing like this'],
       compress: [locked],
       grayscale: [locked],
+      'remove-blank': [locked],
       repair: [locked],
       ocr: [locked, '--language', language],
       xfdf: ['import', locked, 'empty.xfdf'],
@@ -217,6 +218,32 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect((await readFile(join(dir, 'small.pdf'))).length).toBeLessThan(before.length);
     const coarse = await cli(['compress', corpus('simple.pdf'), '--dpi', '5', '-o', 'x.pdf']);
     expect(coarse.stderr).toContain('error [INVALID_ARGUMENT]');
+  });
+
+  it('lists the blank pages, then removes them', async () => {
+    const recipe = join(dir, 'blank.json');
+    await writeFile(
+      recipe,
+      JSON.stringify({
+        version: 2,
+        inputs: [{ id: 'main', kind: 'pdf' }],
+        steps: [{ op: 'insertBlank', args: { after: 1, count: 2 } }],
+        output: { kind: 'pdf' },
+      }),
+    );
+    const made = await cli([
+      'run',
+      recipe,
+      '--input',
+      `main=${corpus('simple.pdf')}`,
+      '-o',
+      'b.pdf',
+    ]);
+    expect([made.code, made.stderr]).toEqual([0, '']);
+    expect((await cli(['remove-blank', 'b.pdf', '--list'])).stdout.toString()).toBe('2\n3\n');
+    const result = await cli(['remove-blank', 'b.pdf', '-o', 'full.pdf']);
+    expect([result.code, result.stdout.toString()]).toEqual([0, 'Wrote full.pdf\n']);
+    expect((await infoOf('full.pdf')).pageCount).toBe(3);
   });
 
   it('turns a file to gray', async () => {

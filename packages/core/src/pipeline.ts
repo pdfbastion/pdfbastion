@@ -37,6 +37,7 @@ import type {
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
+  RemoveBlankPagesOptions,
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
@@ -148,6 +149,9 @@ class Pipeline implements PdfPipeline {
   }
   removePages(pages: PageSelection): PdfPipeline {
     return this.#with('removePages', { pages });
+  }
+  removeBlankPages(options: RemoveBlankPagesOptions = {}): PdfPipeline {
+    return this.#with('removeBlankPages', options);
   }
   reorder(order: readonly PageNumber[]): PdfPipeline {
     return this.#with('reorder', { order });
