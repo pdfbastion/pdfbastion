@@ -1,7 +1,7 @@
 /** One TIFF file to one JPEG or PNG file for each page. Runs in the workers of this package, or on the calling thread. */
 import type { Converter } from '@imgalchemy/core';
 import { PdfBastionError } from '@pdfbastion/core';
-import { encodeImage, encodeJpeg } from '@pdfbastion/core/internal/pdf-lib';
+import { encodeBlackAndWhite, encodeImage, encodeJpeg } from '@pdfbastion/core/internal/pdf-lib';
 import { type ConvertFile, getConfig } from '@pdfbastion/core/internal/worker';
 
 import { readDirectories, type TiffPage } from './directories.ts';
@@ -80,7 +80,7 @@ export const convertPages: ConvertFile = async (bytes, check) => {
     }
     // Sharp edges stay sharp in a PNG.
     if (page.kind === 'line' || isTransparent(pixels.data)) {
-      out.push(await encodeImage(pixels, 'png', QUALITY));
+      out.push((await encodeBlackAndWhite(pixels)) ?? (await encodeImage(pixels, 'png', QUALITY)));
     } else out.push(await encodeJpeg(pixels, QUALITY, page.kind === 'gray'));
   }
   return out;

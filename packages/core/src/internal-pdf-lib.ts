@@ -75,6 +75,7 @@ export {
 } from './engines/pdf-lib/content-stream.ts';
 export type { ContentOperator, Operand } from './engines/pdf-lib/content-stream.ts';
 export { decodeJpeg, encodeImage, encodeJpeg } from './engines/image/codecs.ts';
+export { encodeBlackAndWhite } from './engines/image/png.ts';
 export type { RgbaImage } from './engines/image/codecs.ts';
 export type { EmbeddedImage, ImageSource } from './engines/pdf-lib/images.ts';
 export { pageIndex, resolvePages } from './runtime/pages.ts';
