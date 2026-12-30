@@ -46,6 +46,13 @@ export function detectImageFormat(bytes: Uint8Array, source: ImageSource): Image
       position,
     );
   }
+  if (['II*\0', 'MM\0*'].includes(ascii(bytes, 0, 4))) {
+    throw new PdfBastionError(
+      'UNSUPPORTED_FEATURE',
+      `${source.label} is TIFF, which needs the package @pdfbastion/tiff: install it and call use(tiffPlugin), or convert the image to JPEG, PNG or WebP first.`,
+      position,
+    );
+  }
   throw new PdfBastionError(
     'INVALID_INPUT',
     `${source.label} is not a JPEG, PNG or WebP file.`,
@@ -154,7 +161,7 @@ export interface EmbeddedImage {
 
 /**
  * Embed a JPEG (as is, EXIF orientation kept for drawing), PNG (as is) or WebP (decoded and
- * embedded losslessly as PNG). Throws `INVALID_INPUT`, `UNSUPPORTED_FEATURE` (HEIC) or
+ * embedded losslessly as PNG). Throws `INVALID_INPUT`, `UNSUPPORTED_FEATURE` (HEIC, TIFF) or
  * `LIMIT_EXCEEDED`.
  *
  * @internal

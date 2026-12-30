@@ -62,6 +62,8 @@ export interface ExecuteOptions extends RunOptions {
   readonly inputs: Readonly<Record<string, BinaryInput>>;
   /** Input file names (without extension) known by the caller (inputs read on another thread). */
   readonly names?: Readonly<Record<string, string>>;
+  /** Images after the first one, of the image files with several that the caller converted. */
+  readonly moreImages?: Readonly<Record<string, readonly Uint8Array[]>>;
   readonly secrets?: Readonly<Record<string, string>>;
 }
 
@@ -505,6 +507,7 @@ export async function execute(
   const opened: { engine: EngineAdapter; doc: unknown }[] = [];
   const names = new Map<string, string | undefined>();
   const bytesCache = new Map<string, Uint8Array>();
+  const moreImages = new Map(Object.entries(options.moreImages ?? {}));
   const readBytes = async (id: string): Promise<Uint8Array> => {
     const cached = bytesCache.get(id);
     if (cached) return cached;
@@ -514,7 +517,9 @@ export async function execute(
     const read = await guard(readInput(source, config.limits.maxInputBytes));
     let { bytes } = read;
     if (recipe.inputs.some((input) => input.id === id && input.kind === 'image')) {
-      [bytes = bytes] = await guard(convertImages([bytes], { signal, warn }));
+      const [[first, ...others] = [bytes]] = await guard(convertImages([bytes], { signal, warn }));
+      bytes = first;
+      if (others.length > 0) moreImages.set(id, others);
     }
     bytesCache.set(id, bytes);
     names.set(id, options.names?.[id] ?? read.name);
@@ -655,6 +660,15 @@ export async function execute(
       }
     };
 
+    const readKnown = async (ref: InputRef): Promise<Uint8Array> => {
+      if (!recipe.inputs.some((i) => i.id === ref.$input)) {
+        throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+      }
+      return readBytes(ref.$input);
+    };
+    /** Image inputs whose other pages were left out, told once. */
+    const firstOnly = new Set<string>();
+
     const contextFor = (
       activeEngine: EngineAdapter,
       activeDoc: unknown,
@@ -684,11 +698,21 @@ export async function execute(
       },
       inputName: (ref: InputRef) => names.get(ref.$input),
       readInput: async (ref: InputRef) => {
-        if (!recipe.inputs.some((i) => i.id === ref.$input)) {
-          throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+        const bytes = await readKnown(ref);
+        const others = moreImages.get(ref.$input)?.length ?? 0;
+        if (others > 0 && !firstOnly.has(ref.$input)) {
+          firstOnly.add(ref.$input);
+          warn(
+            'IMAGE_PAGES_IGNORED',
+            `The image "${names.get(ref.$input) ?? ref.$input}" has ${others + 1} pages: only the first one is used.`,
+          );
         }
-        return readBytes(ref.$input);
+        return bytes;
       },
+      readImages: async (ref: InputRef) => [
+        await readKnown(ref),
+        ...(moreImages.get(ref.$input) ?? []),
+      ],
     });
 
     let outputs: readonly OperationOutput[] | undefined;

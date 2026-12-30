@@ -64,8 +64,13 @@ export interface OperationContext<D = unknown> {
   openInput(ref: InputRef): Promise<D>;
   /** File name (without extension) of an input when known. */
   inputName(ref: InputRef): string | undefined;
-  /** Bytes of a recipe input (images, fonts, attachments). */
+  /**
+   * Bytes of a recipe input (images, fonts, attachments). Of an image file with several pages, the
+   * first one, with an `IMAGE_PAGES_IGNORED` warning.
+   */
   readInput(ref: InputRef): Promise<Uint8Array>;
+  /** The images of an image input, in order: several for a file with pages, such as TIFF. */
+  readImages(ref: InputRef): Promise<readonly Uint8Array[]>;
   readonly signal: AbortSignal;
   readonly warn: (code: WarningCode, message: string, page?: number) => void;
   /** Report how much of a long step is done, from 0 to 1. */
@@ -116,9 +121,15 @@ export interface ImageConverter {
   readonly format: string;
   /** Whether these bytes, those of a whole file, are in this format. */
   readonly accepts: (bytes: Uint8Array) => boolean;
-  /** Loaded the first time a file is in this format. Gives JPEG or PNG files, in the same order. */
+  /**
+   * Loaded the first time a file is in this format. Gives a JPEG or PNG file for each one, in the
+   * same order, or the list of those of its pages.
+   */
   readonly load: () => Promise<
-    (images: readonly Uint8Array[], context: ImageConverterContext) => Promise<Uint8Array[]>
+    (
+      images: readonly Uint8Array[],
+      context: ImageConverterContext,
+    ) => Promise<readonly (Uint8Array | readonly Uint8Array[])[]>
   >;
 }
 

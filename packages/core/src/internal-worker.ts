@@ -8,6 +8,9 @@
  */
 export { getConfig } from './config.ts';
 export { wasmBytes } from './engines/wasm.ts';
+export { convertFiles } from './runtime/convert-files.ts';
+export type { ConvertFile, ConverterSource } from './runtime/convert-files.ts';
+export { serveConverter } from './runtime/serve-converter.ts';
 export { detectSpawner, READY_TIMEOUT_MS } from './runtime/pool.ts';
 export type { WorkerHandle, WorkerScript } from './runtime/pool.ts';
 export { deserializeError, serializeError, transferable } from './runtime/protocol.ts';

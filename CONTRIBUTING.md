@@ -47,7 +47,7 @@ branches. `main` always takes a pull request.
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org), with a lowercase subject and one of
-these scopes: `core`, `forms`, `annotate`, `secure`, `optimize`, `compare`, `ocr`, `heic`, `cli`, `web`,
+these scopes: `core`, `forms`, `annotate`, `secure`, `optimize`, `compare`, `ocr`, `heic`, `tiff`, `cli`, `web`,
 `docs`, `i18n`, `seo`, `ci`, `deps`, `corpus`, `release`, `repo`.
 
 ```text

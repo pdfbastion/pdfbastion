@@ -21,6 +21,7 @@ const PACKAGES = [
   { dir: 'compare', name: '@pdfbastion/compare', text: 'Compare two PDFs.' },
   { dir: 'ocr', name: '@pdfbastion/ocr', text: 'Make scans searchable. Not in `pdfbastion`.' },
   { dir: 'heic', name: '@pdfbastion/heic', text: 'Read HEIC photos. Not in `pdfbastion`.' },
+  { dir: 'tiff', name: '@pdfbastion/tiff', text: 'Read TIFF files. Not in `pdfbastion`.' },
   { dir: 'cli', name: '@pdfbastion/cli', text: 'The `pdfbastion` command, as a module.' },
 ] as const;
 
@@ -53,7 +54,7 @@ await writeFile(
   frontmatter('API reference', 'Every export of the packages, generated from their TSDoc.') +
     [
       'Generated from the source with TypeDoc. The `pdfbastion` package re-exports these, except',
-      '`@pdfbastion/ocr`, `@pdfbastion/heic` and `@pdfbastion/cli`, and registers the plugins:',
+      '`@pdfbastion/ocr`, `@pdfbastion/heic`, `@pdfbastion/tiff` and `@pdfbastion/cli`, and registers the plugins:',
       '`import { pdf } from "pdfbastion"` is all most projects need.',
       '',
       ...PACKAGES.map((p) => `- [${p.name}](./${p.dir}.mdx): ${p.text}`),

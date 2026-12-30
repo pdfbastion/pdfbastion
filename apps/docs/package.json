@@ -30,6 +30,7 @@
     "@pdfbastion/heic": "workspace:*",
     "@pdfbastion/ocr": "workspace:*",
     "@pdfbastion/secure": "workspace:*",
+    "@pdfbastion/tiff": "workspace:*",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/mdx": "2.0.14",

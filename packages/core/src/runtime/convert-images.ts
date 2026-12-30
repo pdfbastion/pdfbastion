@@ -13,24 +13,36 @@ interface Options {
   readonly warn?: ((code: WarningCode, message: string) => void) | undefined;
 }
 
-/** The images, those that a plugin reads converted. Others are given back as they are. @internal */
+/**
+ * The images of each file: those a plugin reads are converted, and may be several (the pages of a
+ * TIFF file). Others are given back as they are.
+ *
+ * @internal
+ */
 export async function convertImages(
   images: readonly Uint8Array[],
   { signal = new AbortController().signal, warn = () => undefined }: Options = {},
-): Promise<Uint8Array[]> {
-  const out = [...images];
+): Promise<[Uint8Array, ...Uint8Array[]][]> {
+  const out = images.map((bytes): [Uint8Array, ...Uint8Array[]] => [bytes]);
   for (const converter of imageConverters()) {
     const indexes = [...out.keys()].filter((i) => {
-      const bytes = out[i];
-      return bytes !== undefined && converter.accepts(bytes);
+      const [bytes, second] = out[i] ?? [];
+      return bytes !== undefined && second === undefined && converter.accepts(bytes);
     });
     if (indexes.length === 0) continue;
     const convert = await load(converter);
     const converted = await convert(
-      indexes.map((i) => out[i] ?? new Uint8Array()),
+      indexes.map((i) => out[i]?.[0] ?? new Uint8Array()),
       { signal, warn },
     );
-    for (const [n, i] of indexes.entries()) out[i] = converted[n] ?? new Uint8Array();
+    for (const [n, i] of indexes.entries()) {
+      const given = converted[n] ?? [];
+      const [first, ...others] = given instanceof Uint8Array ? [given] : given;
+      if (first === undefined) {
+        throw new PdfBastionError('INVALID_INPUT', `A ${converter.format} file has no image.`);
+      }
+      out[i] = [first, ...others];
+    }
   }
   return out;
 }

@@ -39,6 +39,7 @@ describe('published packages', () => {
       '@pdfbastion/ocr',
       '@pdfbastion/optimize',
       '@pdfbastion/secure',
+      '@pdfbastion/tiff',
       'pdfbastion',
     ]);
   });

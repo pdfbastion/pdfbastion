@@ -1,0 +1,62 @@
+{
+  "name": "@pdfbastion/tiff",
+  "version": "1.3.0",
+  "description": "PDF Bastion plugin: turn TIFF scans into PDF pages, without uploading them.",
+  "license": "MIT",
+  "keywords": [
+    "pdf",
+    "tiff",
+    "tif",
+    "scan",
+    "fax"
+  ],
+  "homepage": "https://docs.pdfbastion.com",
+  "bugs": "https://github.com/pdfbastion/pdfbastion/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdfbastion/pdfbastion.git",
+    "directory": "packages/tiff"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/worker.js",
+    "./dist/worker.cjs"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@pdfbastion/core": "workspace:*",
+    "@imgalchemy/core": "1.0.1"
+  },
+  "devDependencies": {
+    "@pdfbastion/test-utils": "workspace:*"
+  }
+}

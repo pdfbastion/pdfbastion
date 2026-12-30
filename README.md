@@ -79,6 +79,7 @@ The library makes **no network request**, ever: not even to load its WebAssembly
 | Compare            | `compare`: changed areas and words, added and removed pages, a picture of the differences                                                                | `@pdfbastion/compare`                      |
 | Text recognition   | `ocr`: makes scanned pages searchable, in a package of its own that `pdfbastion` does not include                                                        | `@pdfbastion/ocr`                          |
 | HEIC photos        | Photos of iPhones wherever an image is accepted, in a package of its own that `pdfbastion` does not include                                              | `@pdfbastion/heic`                         |
+| TIFF scans         | Each page of a TIFF file as a page, in a package of its own that `pdfbastion` does not include                                                           | `@pdfbastion/tiff`                         |
 | Size & repair      | `compress`, `grayscale`, `repair`                                                                                                                        | `@pdfbastion/optimize`, `@pdfbastion/core` |
 
 Every operation reports progress, can be cancelled with an `AbortSignal` and fails with a typed
@@ -95,18 +96,19 @@ Turbopack. Getting started guides: [browser](https://docs.pdfbastion.com/docs/ge
 
 ### Packages
 
-| Package                                     | What it is                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [`pdfbastion`](packages/pdfbastion)         | Everything but OCR and HEIC in one install: core and the plugins, registered for you |
-| [`@pdfbastion/core`](packages/core)         | Pipeline, recipes, workers, page and content operations, rendering, text             |
-| [`@pdfbastion/forms`](packages/forms)       | Fill and flatten forms, visual signatures                                            |
-| [`@pdfbastion/annotate`](packages/annotate) | Add, remove, flatten and exchange (XFDF) annotations                                 |
-| [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization, signature checks   |
-| [`@pdfbastion/optimize`](packages/optimize) | Compression                                                                          |
-| [`@pdfbastion/compare`](packages/compare)   | Compare two PDFs                                                                     |
-| [`@pdfbastion/ocr`](packages/ocr)           | Make scans searchable (OCR); to add to `pdfbastion`                                  |
-| [`@pdfbastion/heic`](packages/heic)         | Read HEIC photos; to add to `pdfbastion` (its decoder is LGPL-3.0)                   |
-| [`@pdfbastion/cli`](packages/cli)           | The `pdfbastion` command                                                             |
+| Package                                     | What it is                                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`pdfbastion`](packages/pdfbastion)         | Everything but OCR, HEIC and TIFF in one install: core and the plugins, registered for you |
+| [`@pdfbastion/core`](packages/core)         | Pipeline, recipes, workers, page and content operations, rendering, text                   |
+| [`@pdfbastion/forms`](packages/forms)       | Fill and flatten forms, visual signatures                                                  |
+| [`@pdfbastion/annotate`](packages/annotate) | Add, remove, flatten and exchange (XFDF) annotations                                       |
+| [`@pdfbastion/secure`](packages/secure)     | Passwords, true redaction, personal data detection, sanitization, signature checks         |
+| [`@pdfbastion/optimize`](packages/optimize) | Compression                                                                                |
+| [`@pdfbastion/compare`](packages/compare)   | Compare two PDFs                                                                           |
+| [`@pdfbastion/ocr`](packages/ocr)           | Make scans searchable (OCR); to add to `pdfbastion`                                        |
+| [`@pdfbastion/heic`](packages/heic)         | Read HEIC photos; to add to `pdfbastion` (its decoder is LGPL-3.0)                         |
+| [`@pdfbastion/tiff`](packages/tiff)         | Read TIFF scans, one page for each of theirs; to add to `pdfbastion`                       |
+| [`@pdfbastion/cli`](packages/cli)           | The `pdfbastion` command                                                                   |
 
 ### Command line
 
