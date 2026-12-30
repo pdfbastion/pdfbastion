@@ -40,6 +40,10 @@ Open the pull request into `develop` and fill in its template. Feature pull requ
 merged, so the **pull request title** becomes the commit on `develop`: it must follow the same
 rules as a commit message. Releases and back-merges use merge commits.
 
+Maintainers may merge their own branches into `develop` without a pull request, with a merge commit,
+once CI is green on the branch: it runs on every push to `feature/`, `fix/`, `chore/` and `docs/`
+branches. `main` always takes a pull request.
+
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org), with a lowercase subject and one of
