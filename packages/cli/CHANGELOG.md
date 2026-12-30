@@ -1,5 +1,28 @@
 # @pdfbastion/cli
 
+## 1.4.0
+
+### Minor Changes
+
+- 75cb233: `checkAccessibility()` reports what makes a PDF hard to read with a screen reader, as far as a program can tell: title, language, tags, texts of pictures, order of titles, headers of tables, descriptions of form fields and scanned pages. It is not a certificate. `setMetadata()` takes the `language` of the document, and `info()` gives it. In the command line: `pdfbastion accessibility`.
+- 4125045: `removeBlankPages()` removes the pages where nothing is seen, such as the empty backs of a scan: dust and the shadow of the edges of the sheet do not count, and a page in doubt is kept. `blankPages()` of an open document lists them first. In the command line: `pdfbastion remove-blank`, with `--list`.
+- 2f9abcc: `toTables()` gives the tables of a PDF as the text of their cells, and `tableToCSV()` writes one for a spreadsheet, with the cells that would run as formulas neutralized. In a recipe, it is the new output `tables`. In the command line: `pdfbastion tables`.
+
+### Patch Changes
+
+- Updated dependencies [75cb233]
+- Updated dependencies [4125045]
+- Updated dependencies [09bcc46]
+- Updated dependencies [2f9abcc]
+- Updated dependencies [1c6c6e8]
+  - @pdfbastion/core@1.4.0
+  - @pdfbastion/annotate@1.4.0
+  - @pdfbastion/compare@1.4.0
+  - @pdfbastion/forms@1.4.0
+  - @pdfbastion/ocr@1.4.0
+  - @pdfbastion/optimize@1.4.0
+  - @pdfbastion/secure@1.4.0
+
 ## 1.3.0
 
 ### Minor Changes
