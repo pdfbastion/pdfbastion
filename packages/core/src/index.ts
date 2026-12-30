@@ -5,6 +5,8 @@
  * @packageDocumentation
  */
 export { configure } from './config.ts';
+export { tableToCSV } from './csv.ts';
+export type { TableToCSVOptions } from './csv.ts';
 export { openDocument } from './document.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
 export { fromImages, fromMarkdown, fromSVG, fromText, pdf, runRecipe } from './pipeline.ts';
@@ -64,6 +66,7 @@ export type {
   SplitPipeline,
   ToImagesOptions,
   ToMarkdownOptions,
+  ToTablesOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 export type {
@@ -100,6 +103,7 @@ export type {
   PageInfo,
   PdfBastionWarning,
   RenderedPage,
+  Table,
   TextRun,
 } from './api/results.ts';
 export type { RecipeResult, RunRecipeFunction, RunRecipeOptions } from './api/run.ts';

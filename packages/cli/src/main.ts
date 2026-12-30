@@ -25,6 +25,7 @@ import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
 import { sign } from './commands/sign.ts';
 import { split } from './commands/split.ts';
+import { tables } from './commands/tables.ts';
 import { text } from './commands/text.ts';
 import { unlock } from './commands/unlock.ts';
 import { verify } from './commands/verify.ts';
@@ -45,6 +46,7 @@ const COMMANDS: readonly Command[] = [
   repair,
   ocr,
   text,
+  tables,
   images,
   create,
   info,

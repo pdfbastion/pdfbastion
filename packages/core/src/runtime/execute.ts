@@ -86,6 +86,11 @@ export interface TextOptions {
   readonly format?: 'plain' | 'markdown' | undefined;
 }
 
+/** Options of the `tables` output (`toTables()`). @internal */
+export interface TablesOptions {
+  readonly pages?: JsonPageSelection | undefined;
+}
+
 /** Options of the `imageFiles` output (`extractImages()`). @internal */
 export interface ImageFilesOptions {
   readonly pages?: JsonPageSelection | undefined;
@@ -95,6 +100,10 @@ export interface ImageFilesOptions {
 const imageFilesOutputOptions: z.core.$ZodType<ImageFilesOptions> = z.strictObject({
   pages: z.optional(pageSelectionSchema),
   minSize: z.optional(z.int().check(z.gte(0), z.lte(100_000))),
+});
+
+const tablesOutputOptions: z.core.$ZodType<TablesOptions> = z.strictObject({
+  pages: z.optional(pageSelectionSchema),
 });
 
 const textOutputOptions: z.core.$ZodType<TextOptions> = z.strictObject({
@@ -117,6 +126,7 @@ const METHODS: Readonly<Record<Recipe['output']['kind'], string>> = {
   pdfs: 'saveAll()',
   images: 'toImages()',
   text: 'toText()',
+  tables: 'toTables()',
   imageFiles: 'extractImages()',
   info: 'info()',
 };
@@ -247,6 +257,7 @@ export interface Plan {
   /** Options of the `text` output. */
   readonly textOptions: TextOptions | undefined;
   /** Options of the `imageFiles` output. */
+  readonly tablesOptions: TablesOptions | undefined;
   readonly imageFilesOptions: ImageFilesOptions | undefined;
 }
 
@@ -269,9 +280,11 @@ function checkProtect(
         ? 'rendered images'
         : output === 'text'
           ? 'extracted text'
-          : output === 'imageFiles'
-            ? 'extracted images'
-            : 'document info';
+          : output === 'tables'
+            ? 'extracted tables'
+            : output === 'imageFiles'
+              ? 'extracted images'
+              : 'document info';
     throw new PdfBastionError(
       'INVALID_ARGUMENT',
       output === 'pdfs'
@@ -381,6 +394,8 @@ export function planRecipe(
       'Markdown has no positions: leave out withPositions.',
     );
   }
+  const tablesOptions =
+    output.kind === 'tables' ? outputOptions(tablesOutputOptions, output) : undefined;
   const imageFilesOptions =
     output.kind === 'imageFiles' ? outputOptions(imageFilesOutputOptions, output) : undefined;
   let imageOptions: ImagesOptions | undefined;
@@ -428,6 +443,7 @@ export function planRecipe(
     },
     imageOptions,
     textOptions,
+    tablesOptions,
     imageFilesOptions,
   };
 }
@@ -439,8 +455,17 @@ export async function execute(
 ): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
-  const { recipe, main, steps, output, saveOptions, imageOptions, textOptions, imageFilesOptions } =
-    planRecipe(recipeValue, options.inputs, secrets);
+  const {
+    recipe,
+    main,
+    steps,
+    output,
+    saveOptions,
+    imageOptions,
+    textOptions,
+    tablesOptions,
+    imageFilesOptions,
+  } = planRecipe(recipeValue, options.inputs, secrets);
   const incremental = saveOptions.incremental;
 
   // Abort and timeout.
@@ -609,9 +634,7 @@ export async function execute(
     // Rendering an unchanged document opens it with PDFium directly.
     const firstEngine: EngineId =
       steps.find((s) => !CURRENT_ENGINE_OPS.has(s.definition.op))?.definition.engine ??
-      (output.kind === 'images' || output.kind === 'text' || output.kind === 'imageFiles'
-        ? 'pdfium'
-        : 'pdf-lib');
+      (['images', 'text', 'tables', 'imageFiles'].includes(output.kind) ? 'pdfium' : 'pdf-lib');
     let engine = await guard(loadEngine(firstEngine));
     progress('open', 1);
     let doc: unknown;
@@ -813,6 +836,13 @@ export async function execute(
       result = {
         kind: 'text',
         text: await guard(extractText(engine, doc, textOptions ?? {}, check)),
+      };
+    } else if (output.kind === 'tables') {
+      if (engine.id !== 'pdfium') await switchEngine('pdfium');
+      const { extractTables } = await guard(import('./text.ts'));
+      result = {
+        kind: 'tables',
+        tables: await guard(extractTables(engine, doc, tablesOptions ?? {}, check)),
       };
     } else if (output.kind === 'imageFiles') {
       if (engine.id !== 'pdfium') await switchEngine('pdfium');

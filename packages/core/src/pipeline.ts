@@ -58,10 +58,11 @@ import type {
   SplitPipeline,
   ToImagesOptions,
   ToMarkdownOptions,
+  ToTablesOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 import type { JsonValue, Recipe, RecipeOutput, RecipeV1, ToRecipeOptions } from './api/recipe.ts';
-import type { DocumentInfo, OutputFile, RenderedPage, TextRun } from './api/results.ts';
+import type { DocumentInfo, OutputFile, RenderedPage, Table, TextRun } from './api/results.ts';
 import type { RecipeResult, RunRecipeOptions } from './api/run.ts';
 import { PdfBastionError } from './errors.ts';
 import { compile, type LiveStep } from './recipe/compile.ts';
@@ -103,7 +104,7 @@ function outputOptions(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function withOptions<K extends 'pdf' | 'pdfs' | 'images' | 'text' | 'imageFiles'>(
+function withOptions<K extends 'pdf' | 'pdfs' | 'images' | 'text' | 'tables' | 'imageFiles'>(
   kind: K,
   options: { readonly [key: string]: JsonValue } | undefined,
 ): RecipeOutput {
@@ -330,6 +331,13 @@ class Pipeline implements PdfPipeline {
       throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
     }
     return result.text;
+  }
+
+  async toTables(options?: ToTablesOptions): Promise<Table[]> {
+    const output = withOptions('tables', outputOptions('toTables()', options, ['pages']));
+    const result = await this.#run(output, options);
+    if (result.kind !== 'tables') throw new PdfBastionError('INTERNAL', 'Unexpected result kind.');
+    return [...result.tables];
   }
 
   async extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]> {

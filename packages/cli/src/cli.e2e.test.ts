@@ -275,6 +275,33 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(both.code).toBe(2);
   });
 
+  it('writes tables as CSV and JSON', async () => {
+    const source =
+      '| Item | Price |\n| --- | --- |\n| Paper | 1,50 |\n| =1+1 | -2 |\n\nThen:\n\n| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n';
+    await writeFile(join(dir, 'prices.md'), source);
+    await cli(['create', 'prices.md', '-o', 'prices.pdf']);
+    const all = await cli(['tables', 'prices.pdf', '-o', 'csv']);
+    expect([all.code, all.stdout.toString()]).toEqual([
+      0,
+      'Wrote csv/prices-table-1.csv\nWrote csv/prices-table-2.csv\n',
+    ]);
+    const first = await readFile(join(dir, 'csv/prices-table-1.csv'), 'utf8');
+    expect(first).toBe('Item,Price\r\nPaper,"1,50"\r\n\'=1+1,-2\r\n');
+    const one = ['tables', 'prices.pdf', '--table', '1', '--separator', 'semicolon'];
+    const kept = await cli([...one, '--keep-formulas']);
+    expect(kept.stdout.toString()).toBe('Item;Price\r\nPaper;1,50\r\n=1+1;-2\r\n');
+    const json = await cli(['tables', 'prices.pdf', '--json']);
+    expect(JSON.parse(json.stdout.toString())).toMatchObject([{ page: 1 }, { page: 1 }]);
+
+    const missing = await cli(['tables', 'prices.pdf', '--table', '3']);
+    expect([missing.code, missing.stderr]).toEqual([1, expect.stringContaining('2 tables were')]);
+    const none = await cli(['tables', corpus('simple.pdf'), '-o', 'none']);
+    expect([none.code, none.stdout.toString()]).toEqual([0, 'No table in these pages.\n']);
+    for (const args of [[], ['--separator', 'dot', '--json'], ['--separator', 'dot', '-o', 'x']]) {
+      expect((await cli(['tables', 'prices.pdf', ...args])).code).toBe(2);
+    }
+  });
+
   it('prints text', async () => {
     const all = await cli(['text', corpus('simple.pdf')]);
     expect([all.code, all.stdout.toString()]).toEqual([0, 'Page p1\fPage p2\fPage p3\n']);

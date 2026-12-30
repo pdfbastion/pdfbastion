@@ -32,7 +32,7 @@ interface Pen {
 }
 
 /** A page of 400 × 600 points; `y` from the top. */
-async function drawn(...draws: readonly ((pen: Pen) => void)[]): Promise<string> {
+async function drawing(...draws: readonly ((pen: Pen) => void)[]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const fonts: Record<'plain' | 'bold', PDFFont> = {
     plain: await doc.embedFont(StandardFonts.Helvetica),
@@ -59,8 +59,11 @@ async function drawn(...draws: readonly ((pen: Pen) => void)[]): Promise<string>
     };
     draw({ page, text, wrapped });
   }
-  return pdf(await doc.save()).toMarkdown();
+  return doc.save();
 }
+
+const drawn = async (...draws: readonly ((pen: Pen) => void)[]): Promise<string> =>
+  pdf(await drawing(...draws)).toMarkdown();
 
 describe('toMarkdown', () => {
   it('gives back the Markdown a document was made from', async () => {
@@ -333,5 +336,94 @@ if (a) {
       options,
     ).catch((cause: unknown) => cause);
     expect(isPdfBastionError(error, 'INVALID_ARGUMENT')).toBe(true);
+  });
+});
+
+describe('toTables', () => {
+  const grid =
+    (rows: readonly (readonly string[])[], top = 40) =>
+    ({ page, text }: Pen): void => {
+      const bottom = top + rows.length * 20;
+      const width = (rows[0]?.length ?? 0) * 100;
+      for (let y = top; y <= bottom; y += 20) {
+        page.drawLine({ start: { x: 40, y: 600 - y }, end: { x: 40 + width, y: 600 - y } });
+      }
+      for (let x = 40; x <= 40 + width; x += 100) {
+        page.drawLine({ start: { x, y: 600 - top }, end: { x, y: 600 - bottom } });
+      }
+      rows.forEach((row, r) => {
+        row.forEach((cell, c) => {
+          text(cell, 45 + c * 100, top + 14 + r * 20, 10, r === 0);
+        });
+      });
+    };
+  const prices = [
+    ['Item', 'Price', 'Note'],
+    ['Paper', '1 234,50', 'a | b * c'],
+    ['Ink', '-3,00', ''],
+  ];
+
+  it('gives the text of the cells, without signs of Markdown, and the page', async () => {
+    const people = [
+      ['Name', 'Role'],
+      ['Ann', 'Chair'],
+    ];
+    const bytes = await drawing(
+      ({ text }) => {
+        text('No table on this page.', 40, 40);
+      },
+      (pen) => {
+        pen.text('Prices and people', 40, 30, 18);
+        grid(prices)(pen);
+        pen.text('A sentence between the two tables of this page, long enough.', 40, 130);
+        grid(people, 160)(pen);
+      },
+    );
+    const tables = [
+      { page: 2, rows: prices },
+      { page: 2, rows: people },
+    ];
+    expect(await pdf(bytes).toTables()).toEqual(tables);
+    expect(await pdf(bytes).toTables({ pages: '1' })).toEqual([]);
+    // The number of the page is that of the document, not of the selection.
+    expect(await pdf(bytes).toTables({ pages: '2' })).toEqual(tables);
+  });
+
+  it('gives a table that goes on to the next page once', async () => {
+    const more = [
+      ['Item', 'Price', 'Note'],
+      ['Pen', '2,00', 'blue'],
+    ];
+    const tables = await pdf(await drawing(grid(prices), grid(more))).toTables();
+    expect(tables).toEqual([{ page: 1, rows: [...prices, ...more.slice(1)] }]);
+  });
+
+  it('follows the tags, and puts the lines of a cell together', async () => {
+    const source = `| Country | Sales |\n| --- | --- |\n| **France** ${'and its islands '.repeat(5)}| [1 200](https://example.com) |`;
+    const [table] = await pdf(await fromMarkdown({ text: source }).save()).toTables();
+    expect(table?.rows).toEqual([
+      ['Country', 'Sales'],
+      [`France ${'and its islands '.repeat(5)}`.trim(), '1 200'],
+    ]);
+  });
+
+  it('is an output of recipes, in workers too', async () => {
+    const recipe = {
+      version: 2,
+      inputs: [{ id: 'main', kind: 'pdf' }],
+      steps: [],
+      output: { kind: 'tables', options: { pages: '1' } },
+    } as const;
+    const main = await drawing(grid(prices));
+    for (const enabled of [false, true]) {
+      configure({ workers: { enabled } });
+      expect(await runRecipe(recipe, { inputs: { main } })).toEqual({
+        kind: 'tables',
+        tables: [{ page: 1, rows: prices }],
+      });
+    }
+    configure({ workers: { enabled: false } });
+    const bad = pdf(main).toTables({ page: 1 } as never);
+    await expect(bad).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 });

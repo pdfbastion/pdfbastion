@@ -152,6 +152,7 @@ export function resultBytes(result: RecipeResult): Uint8Array[] {
     case 'images':
       return result.images.map((i) => i.bytes);
     case 'text':
+    case 'tables':
     case 'info':
       return [];
   }

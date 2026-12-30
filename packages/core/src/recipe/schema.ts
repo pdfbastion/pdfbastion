@@ -40,6 +40,7 @@ const recipeSchema = z.strictObject({
     z.strictObject({ kind: z.literal('pdfs'), options: jsonOptions }),
     z.strictObject({ kind: z.literal('images'), options: jsonOptions }),
     z.strictObject({ kind: z.literal('text'), options: jsonOptions }),
+    z.strictObject({ kind: z.literal('tables'), options: jsonOptions }),
     z.strictObject({ kind: z.literal('imageFiles'), options: jsonOptions }),
     z.strictObject({ kind: z.literal('info') }),
   ]),

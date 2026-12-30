@@ -25,6 +25,7 @@ pdfbastion grayscale flyer.pdf -o gray.pdf
 pdfbastion protect payslip.pdf --user-password secret -o locked.pdf
 pdfbastion ocr scan.pdf --language fra.traineddata -o searchable.pdf
 pdfbastion text report.pdf --pages 1-3 -o report.txt
+pdfbastion tables report.pdf -o tables/
 pdfbastion images slides.pdf --format jpeg -o slides/
 pdfbastion create notes.md -o notes.pdf
 pdfbastion info report.pdf --json
@@ -54,6 +55,7 @@ Requires Node.js 22 or later. `pdfbastion <command> --help` lists a command's op
 | `ocr`          | Makes scanned pages searchable: `--language <file>` (required, see below), `--pages`, `--pages-with-text` to read the pages that already have text too, `--dpi`.                                                                                                                        |
 | `text`         | The text of the pages, on stdout by default; `--pages`, `--markdown` for titles, lists and tables, `--json` for positions and font sizes.                                                                                                                                               |
 | `images`       | Draws each page into a directory: `--format png`, `jpeg` or `webp`, `--dpi`, `--quality`, `--background`, `--pages`. `--extract` writes the images inside the PDF instead.                                                                                                              |
+| `tables`       | Writes each table as a CSV file into `-o <directory>`, or one of them with `--table <number>`, or all as JSON with `--json`; `--pages`, `--separator comma\|semicolon\|tab`, `--keep-formulas`.                                                                                         |
 | `create`       | Makes a PDF from Markdown, plain text or an SVG drawing: `--page-size`, `--margin`, `--font-size`, `--font`, `--format` for stdin, `--replace-missing`, `--no-bookmarks`. Only the images in the folder of the file are used.                                                           |
 | `info`         | Pages and their sizes, metadata, encryption, forms, signatures, attachments, JavaScript, layers, page labels. `--json` for scripts.                                                                                                                                                     |
 | `sign`         | Signs with a certificate: `--p12 <file>` with `--p12-password` or `--p12-password-file`, `--reason`, `--location`, `--field`, and `--text` or `--image` at `--area page:x,y,width,height` to show it.                                                                                   |
