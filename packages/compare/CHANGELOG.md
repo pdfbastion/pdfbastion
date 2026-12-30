@@ -1,5 +1,16 @@
 # @pdfbastion/compare
 
+## 1.4.0
+
+### Patch Changes
+
+- Updated dependencies [75cb233]
+- Updated dependencies [4125045]
+- Updated dependencies [09bcc46]
+- Updated dependencies [2f9abcc]
+- Updated dependencies [1c6c6e8]
+  - @pdfbastion/core@1.4.0
+
 ## 1.3.0
 
 ### Patch Changes
