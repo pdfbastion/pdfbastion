@@ -62,6 +62,8 @@ export interface DocumentMetadata {
   readonly producer?: string;
   readonly creationDate?: Date;
   readonly modificationDate?: Date;
+  /** Main language of the document, such as `'fr'` or `'en-GB'`. */
+  readonly language?: string;
 }
 
 /** Summary returned by `info()`. @public */

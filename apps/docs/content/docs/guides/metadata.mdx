@@ -17,12 +17,27 @@ const titled = await pdf(report).setMetadata({ title: 'Annual report 2026', auth
 ```
 
 `setMetadata` changes the fields you name and leaves the others: `title`, `author`, `subject`,
-`keywords`, `creator`, `producer`, `creationDate` and `modificationDate`. `null` removes one. A keyword may
+`keywords`, `creator`, `producer`, `creationDate`, `modificationDate` and `language`. `null` removes one. A keyword may
 hold spaces, but not a comma, which separates two keywords. Saving sets
 the modification date to now, unless you set it.
 
 Some files keep a second copy of their metadata, in XMP. `setMetadata` does not change it, and gives an
 `XMP_METADATA_NOT_UPDATED` warning: some readers would still show the old title.
+
+### Set the language
+
+A screen reader needs to know the language of a document to read it aloud properly. Give its code, such as
+`fr`, `en-GB` or `zh-Hant`:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const french = await pdf(report).setMetadata({ language: 'fr' }).save();
+```
+
+[`checkAccessibility()`](./accessibility.mdx) says when it is missing.
 
 ### Remove all metadata
 

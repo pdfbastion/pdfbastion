@@ -11,6 +11,7 @@ import {
   PDFPageLeaf,
   PDFRef,
   type PDFObject,
+  PDFString,
 } from '@cantoo/pdf-lib';
 
 import type {
@@ -477,7 +478,13 @@ const setMetadata = implementation<'setMetadata'>((ctx, args) => {
   apply('creationDate', (v) => pdf.setCreationDate(new Date(v)));
   apply('modificationDate', (v) => pdf.setModificationDate(new Date(v)));
   if (args.modificationDate !== undefined) ctx.doc.modificationDateSet = true;
-  if (pdf.catalog.has(name('Metadata'))) {
+  if (args.language === null) pdf.catalog.delete(name('Lang'));
+  else if (args.language !== undefined) {
+    pdf.catalog.set(name('Lang'), PDFString.of(args.language));
+  }
+  // The language is not copied in the XMP metadata.
+  const copied = Object.keys(args).some((key) => key !== 'language');
+  if (copied && pdf.catalog.has(name('Metadata'))) {
     ctx.warn(
       'XMP_METADATA_NOT_UPDATED',
       'The document also has XMP metadata, which was left unchanged; some readers show it instead of the updated fields.',

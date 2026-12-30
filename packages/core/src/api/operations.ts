@@ -138,6 +138,8 @@ export interface MetadataPatch {
   readonly producer?: string | null;
   readonly creationDate?: Date | null;
   readonly modificationDate?: Date | null;
+  /** Main language of the document, such as `'fr'` or `'en-GB'`: screen readers follow it. */
+  readonly language?: string | null;
 }
 
 // ─── create (core) ───────────────────────────────────────────────────────────────────────────

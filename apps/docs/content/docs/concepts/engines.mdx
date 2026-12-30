@@ -22,19 +22,19 @@ operations that need it.
 
 ## Packages
 
-| Package                | Brings                                                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `pdfbastion`           | everything below except `ocr`, HEIC photos, TIFF files and the command, with the plugins registered and running in workers |
-| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, PDFs from text and Markdown, text, rendering, `openDocument`                    |
-| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                   |
-| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                    |
-| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `addSignature`, `verifySignatures`                                              |
-| `@pdfbastion/optimize` | `compress`, `grayscale`                                                                                                    |
-| `@pdfbastion/compare`  | `compare`                                                                                                                  |
-| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                                                        |
-| `@pdfbastion/heic`     | HEIC photos, not included in `pdfbastion`                                                                                  |
-| `@pdfbastion/tiff`     | TIFF files, not included in `pdfbastion`                                                                                   |
-| `@pdfbastion/cli`      | the `pdfbastion` command                                                                                                   |
+| Package                | Brings                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pdfbastion`           | everything below except `ocr`, HEIC photos, TIFF files and the command, with the plugins registered and running in workers            |
+| `@pdfbastion/core`     | pipeline, recipes, pages, content, images, PDFs from text and Markdown, text, tables, rendering, `openDocument`, `checkAccessibility` |
+| `@pdfbastion/forms`    | `addFormFields`, `fillForm`, `flattenForm`, `signVisual`                                                                              |
+| `@pdfbastion/annotate` | `addAnnotations`, `removeAnnotations`, `flattenAnnotations`, `importXfdf`, `exportXfdf`                                               |
+| `@pdfbastion/secure`   | `protect`, `unlock`, `redact`, `sanitize`, `addSignature`, `verifySignatures`                                                         |
+| `@pdfbastion/optimize` | `compress`, `grayscale`                                                                                                               |
+| `@pdfbastion/compare`  | `compare`                                                                                                                             |
+| `@pdfbastion/ocr`      | `ocr`, not included in `pdfbastion`                                                                                                   |
+| `@pdfbastion/heic`     | HEIC photos, not included in `pdfbastion`                                                                                             |
+| `@pdfbastion/tiff`     | TIFF files, not included in `pdfbastion`                                                                                              |
+| `@pdfbastion/cli`      | the `pdfbastion` command                                                                                                              |
 
 With separate packages, register the plugins you use:
 

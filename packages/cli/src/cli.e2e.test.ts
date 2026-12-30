@@ -275,6 +275,23 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(both.code).toBe(2);
   });
 
+  it('reports what makes a document hard to read', async () => {
+    const { stdout, stderr, code } = await cli(['accessibility', corpus('simple.pdf')]);
+    expect([code, stderr]).toEqual([1, expect.stringContaining('ACCESSIBILITY_ISSUES')]);
+    const text = stdout.toString();
+    expect(text).toContain('Document  The document has no tags. [tags]\n');
+    expect(text).toContain('Not checked, for lack of tags: texts of pictures, order of titles');
+    expect(text).toContain('This is not a certificate');
+    const json = await cli(['accessibility', corpus('simple.pdf'), '--json', '-o', 'report.json']);
+    expect(json.code).toBe(1);
+    expect(JSON.parse(await readFile(join(dir, 'report.json'), 'utf8'))).toMatchObject({
+      issues: expect.arrayContaining([
+        { rule: 'tags', message: 'The document has no tags.' },
+      ]) as unknown,
+    });
+    expect((await cli(['accessibility'])).code).toBe(2);
+  });
+
   it('writes tables as CSV and JSON', async () => {
     const source =
       '| Item | Price |\n| --- | --- |\n| Paper | 1,50 |\n| =1+1 | -2 |\n\nThen:\n\n| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n';
