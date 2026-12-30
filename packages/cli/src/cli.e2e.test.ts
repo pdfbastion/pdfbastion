@@ -130,6 +130,7 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
       redact: [locked, '--text', 'nothing like this'],
       compress: [locked],
       grayscale: [locked],
+      'remove-blank': [locked],
       repair: [locked],
       ocr: [locked, '--language', language],
       xfdf: ['import', locked, 'empty.xfdf'],
@@ -219,6 +220,32 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(coarse.stderr).toContain('error [INVALID_ARGUMENT]');
   });
 
+  it('lists the blank pages, then removes them', async () => {
+    const recipe = join(dir, 'blank.json');
+    await writeFile(
+      recipe,
+      JSON.stringify({
+        version: 2,
+        inputs: [{ id: 'main', kind: 'pdf' }],
+        steps: [{ op: 'insertBlank', args: { after: 1, count: 2 } }],
+        output: { kind: 'pdf' },
+      }),
+    );
+    const made = await cli([
+      'run',
+      recipe,
+      '--input',
+      `main=${corpus('simple.pdf')}`,
+      '-o',
+      'b.pdf',
+    ]);
+    expect([made.code, made.stderr]).toEqual([0, '']);
+    expect((await cli(['remove-blank', 'b.pdf', '--list'])).stdout.toString()).toBe('2\n3\n');
+    const result = await cli(['remove-blank', 'b.pdf', '-o', 'full.pdf']);
+    expect([result.code, result.stdout.toString()]).toEqual([0, 'Wrote full.pdf\n']);
+    expect((await infoOf('full.pdf')).pageCount).toBe(3);
+  });
+
   it('turns a file to gray', async () => {
     const result = await cli(['grayscale', corpus('redaction.pdf'), '-o', 'gray.pdf']);
     expect([result.code, result.stdout.toString()]).toEqual([0, 'Wrote gray.pdf\n']);
@@ -246,6 +273,50 @@ describe('pdfbastion (binary)', { timeout: 60_000 }, () => {
     expect(stdout.toString()).toBe('# Title\n\n- One\n- Two\n');
     const both = await cli(['text', 'list.pdf', '--markdown', '--json']);
     expect(both.code).toBe(2);
+  });
+
+  it('reports what makes a document hard to read', async () => {
+    const { stdout, stderr, code } = await cli(['accessibility', corpus('simple.pdf')]);
+    expect([code, stderr]).toEqual([1, expect.stringContaining('ACCESSIBILITY_ISSUES')]);
+    const text = stdout.toString();
+    expect(text).toContain('Document  The document has no tags. [tags]\n');
+    expect(text).toContain('Not checked, for lack of tags: texts of pictures, order of titles');
+    expect(text).toContain('This is not a certificate');
+    const json = await cli(['accessibility', corpus('simple.pdf'), '--json', '-o', 'report.json']);
+    expect(json.code).toBe(1);
+    expect(JSON.parse(await readFile(join(dir, 'report.json'), 'utf8'))).toMatchObject({
+      issues: expect.arrayContaining([
+        { rule: 'tags', message: 'The document has no tags.' },
+      ]) as unknown,
+    });
+    expect((await cli(['accessibility'])).code).toBe(2);
+  });
+
+  it('writes tables as CSV and JSON', async () => {
+    const source =
+      '| Item | Price |\n| --- | --- |\n| Paper | 1,50 |\n| =1+1 | -2 |\n\nThen:\n\n| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n';
+    await writeFile(join(dir, 'prices.md'), source);
+    await cli(['create', 'prices.md', '-o', 'prices.pdf']);
+    const all = await cli(['tables', 'prices.pdf', '-o', 'csv']);
+    expect([all.code, all.stdout.toString()]).toEqual([
+      0,
+      'Wrote csv/prices-table-1.csv\nWrote csv/prices-table-2.csv\n',
+    ]);
+    const first = await readFile(join(dir, 'csv/prices-table-1.csv'), 'utf8');
+    expect(first).toBe('Item,Price\r\nPaper,"1,50"\r\n\'=1+1,-2\r\n');
+    const one = ['tables', 'prices.pdf', '--table', '1', '--separator', 'semicolon'];
+    const kept = await cli([...one, '--keep-formulas']);
+    expect(kept.stdout.toString()).toBe('Item;Price\r\nPaper;1,50\r\n=1+1;-2\r\n');
+    const json = await cli(['tables', 'prices.pdf', '--json']);
+    expect(JSON.parse(json.stdout.toString())).toMatchObject([{ page: 1 }, { page: 1 }]);
+
+    const missing = await cli(['tables', 'prices.pdf', '--table', '3']);
+    expect([missing.code, missing.stderr]).toEqual([1, expect.stringContaining('2 tables were')]);
+    const none = await cli(['tables', corpus('simple.pdf'), '-o', 'none']);
+    expect([none.code, none.stdout.toString()]).toEqual([0, 'No table in these pages.\n']);
+    for (const args of [[], ['--separator', 'dot', '--json'], ['--separator', 'dot', '-o', 'x']]) {
+      expect((await cli(['tables', 'prices.pdf', ...args])).code).toBe(2);
+    }
   });
 
   it('prints text', async () => {

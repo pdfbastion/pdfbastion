@@ -3,7 +3,7 @@
  * (JPEG and PNG as they are, WebP converted to PNG). Shared by `fromImages`, `addImage`,
  * `watermark` and `signVisual`.
  */
-import type { PDFDocument, PDFImage } from '@cantoo/pdf-lib';
+import { type PDFDocument, PDFHexString, PDFRawStream, type PDFRef } from '@cantoo/pdf-lib';
 
 import type { OperationContext } from '../../api/plugin.ts';
 import type { InputRef, JsonValue } from '../../api/recipe.ts';
@@ -43,6 +43,13 @@ export function detectImageFormat(bytes: Uint8Array, source: ImageSource): Image
       format === 'heic'
         ? `${source.label} is HEIC, which needs the package @pdfbastion/heic: install it and call use(heicPlugin), or convert the image to JPEG, PNG or WebP first.`
         : `${source.label} is AVIF, which is not supported: convert it to JPEG, PNG or WebP first.`,
+      position,
+    );
+  }
+  if (['II*\0', 'MM\0*'].includes(ascii(bytes, 0, 4))) {
+    throw new PdfBastionError(
+      'UNSUPPORTED_FEATURE',
+      `${source.label} is TIFF, which needs the package @pdfbastion/tiff: install it and call use(tiffPlugin), or convert the image to JPEG, PNG or WebP first.`,
       position,
     );
   }
@@ -142,9 +149,16 @@ function checkSize(size: { width: number; height: number } | undefined, source: 
   }
 }
 
+/** An image stored in a document, of pdf-lib or our own. @internal */
+export interface StoredImage {
+  readonly ref: PDFRef;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** An image embedded in a document, with the EXIF orientation to apply when drawing it. @internal */
 export interface EmbeddedImage {
-  readonly image: PDFImage;
+  readonly image: StoredImage;
   /** EXIF orientation, 1–8 (1 = as stored). */
   readonly orientation: number;
   /** Displayed size in pixels (orientation applied). */
@@ -152,9 +166,40 @@ export interface EmbeddedImage {
   readonly height: number;
 }
 
+/** The pixels are stored as they are in the file when a PDF can read them. */
+async function embedPng(pdf: PDFDocument, bytes: Uint8Array): Promise<StoredImage> {
+  const { readPngPixels } = await import('../image/png.ts');
+  const pixels = await readPngPixels(bytes);
+  if (!pixels) return pdf.embedPng(bytes);
+  const { width, height, bits, channels, palette, data } = pixels;
+  const colors = channels === 3 ? 'DeviceRGB' : 'DeviceGray';
+  const dict = pdf.context.obj({
+    Type: 'XObject',
+    Subtype: 'Image',
+    Width: width,
+    Height: height,
+    BitsPerComponent: bits,
+    ColorSpace: palette
+      ? [
+          'Indexed',
+          'DeviceRGB',
+          palette.length / 3 - 1,
+          PDFHexString.of(
+            Array.from(palette, (byte) => byte.toString(16).padStart(2, '0')).join(''),
+          ),
+        ]
+      : colors,
+    Filter: 'FlateDecode',
+    // 15: each row says which filter of PNG it uses.
+    DecodeParms: { Predictor: 15, Colors: channels, BitsPerComponent: bits, Columns: width },
+    Length: data.length,
+  });
+  return { ref: pdf.context.register(PDFRawStream.of(dict, data)), width, height };
+}
+
 /**
- * Embed a JPEG (as is, EXIF orientation kept for drawing), PNG (as is) or WebP (decoded and
- * embedded losslessly as PNG). Throws `INVALID_INPUT`, `UNSUPPORTED_FEATURE` (HEIC) or
+ * Embed a JPEG (as is, EXIF orientation kept for drawing), PNG (pixels as is, but for transparency) or WebP (decoded and
+ * embedded losslessly as PNG). Throws `INVALID_INPUT`, `UNSUPPORTED_FEATURE` (HEIC, TIFF) or
  * `LIMIT_EXCEEDED`.
  *
  * @internal
@@ -165,7 +210,7 @@ export async function embedImage(
   source: ImageSource,
 ): Promise<EmbeddedImage> {
   const format = detectImageFormat(bytes, source);
-  let image: PDFImage;
+  let image: StoredImage;
   let orientation = 1;
   try {
     if (format === 'jpeg') {
@@ -173,7 +218,7 @@ export async function embedImage(
       orientation = jpegOrientation(bytes);
     } else if (format === 'png') {
       checkSize(pngSize(bytes), source);
-      image = await pdf.embedPng(bytes);
+      image = await embedPng(pdf, bytes);
     } else {
       checkSize(webpSize(bytes), source);
       const { decodeWebp, encodeImage } = await import('../image/codecs.ts');

@@ -15,6 +15,8 @@ export interface RunMessage {
   readonly id: number;
   readonly recipe: Recipe;
   readonly inputs: Readonly<Record<string, Uint8Array>>;
+  /** Images after the first one, for the image inputs that hold several. */
+  readonly moreImages: Readonly<Record<string, readonly Uint8Array[]>>;
   /** File names (without extension) of the inputs, when known. */
   readonly names: Readonly<Record<string, string>>;
   readonly secrets: Readonly<Record<string, string>>;
@@ -150,6 +152,7 @@ export function resultBytes(result: RecipeResult): Uint8Array[] {
     case 'images':
       return result.images.map((i) => i.bytes);
     case 'text':
+    case 'tables':
     case 'info':
       return [];
   }

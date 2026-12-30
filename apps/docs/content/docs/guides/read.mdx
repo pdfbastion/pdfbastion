@@ -5,7 +5,7 @@ description: Open a document to read its text, search it, draw its pages, and li
 
 There are two ways to read a PDF:
 
-- **`pdf(file)`**, to read once: `toText()`, `toMarkdown()`, `toImages()`, `extractImages()` or `info()`. It can follow
+- **`pdf(file)`**, to read once: `toText()`, `toMarkdown()`, `toTables()`, `toImages()`, `extractImages()` or `info()`. It can follow
   other steps.
 - **`openDocument(file)`**, to ask several questions or show the pages one by one, as a viewer does. The
   file is read once.
@@ -48,6 +48,33 @@ const markdown = await pdf(report).toMarkdown();
 A paragraph or a table that goes on to the next page is put back together. Page numbers are left out, and
 headers and footers are written once. Pictures and formulas are not described, and bullets drawn as shapes
 are not seen.
+
+### Tables, for a spreadsheet
+
+`toTables()` gives the tables that `toMarkdown()` finds, as the text of their cells. `tableToCSV()` writes one
+as a file that spreadsheets open.
+
+```ts
+import { pdf, tableToCSV } from 'pdfbastion';
+
+declare const report: Blob;
+
+const tables = await pdf(report).toTables({ pages: '1-3' });
+// [{ page: 1, rows: [['Item', 'Price'], ['Paper', '1 234,50']] }]
+
+const files = tables.map((table) => new Blob(['\ufeff', tableToCSV(table, { separator: ';' })]));
+```
+
+- **Check the result**: without tags in the PDF, tables are worked out from the page, as above.
+- Cells are texts, as they are written. `1 234,50` is not turned into a number, because that depends on
+  the language.
+- Excel expects `;` between the cells where numbers are written `1,5`, and `\ufeff` at the start of the file to
+  read accents.
+- A PDF may hold a text such as `=HYPERLINK(…)`, that a spreadsheet would run. `tableToCSV()` puts a `'` in
+  front of these cells. `keepFormulas: true` leaves them as they are.
+
+A table that goes on to the next page is given once, with the page where it starts. A scan has no table:
+[read it with OCR](./ocr.mdx) first.
 
 ## Open a document
 

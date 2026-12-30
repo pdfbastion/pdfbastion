@@ -33,11 +33,25 @@ const repair: OperationDefinition = {
   load: () => Promise.resolve({ run: () => Promise.resolve() }),
 };
 
+/** `removeBlankPages`: PDFium draws the pages to find the blank ones, pdf-lib removes them. */
+const removeBlankPages: OperationDefinition = {
+  ...pdfLibOperation('removeBlankPages'),
+  engine: 'pdfium',
+  load: async () => (await import('../engines/pdfium/blank.ts')).findBlank,
+  finish: { engine: 'pdf-lib', load: pdfLibOperation('removeBlankPages').load },
+};
+
 /** @internal */
 export const corePlugin: PdfBastionPlugin = {
   name: packageJson.name,
   version: packageJson.version,
-  operations: [...(Object.keys(coreSchemas) as CoreOp[]).map(pdfLibOperation), repair],
+  operations: [
+    ...(Object.keys(coreSchemas) as CoreOp[])
+      .filter((op) => op !== 'removeBlankPages')
+      .map(pdfLibOperation),
+    removeBlankPages,
+    repair,
+  ],
   engines: {
     'pdf-lib': async () => (await import('../engines/pdf-lib/adapter.ts')).pdfLibAdapter,
     pdfium: async () => (await import('../engines/pdfium/adapter.ts')).pdfiumAdapter,

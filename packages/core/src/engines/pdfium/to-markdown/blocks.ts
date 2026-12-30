@@ -34,6 +34,8 @@ export interface TableBlock {
   readonly kind: 'table';
   /** Rows of cells; the first row is the header. */
   readonly rows: readonly (readonly (readonly Line[])[])[];
+  /** Page where it starts, from 1. */
+  readonly page?: number;
 }
 
 /** @internal */

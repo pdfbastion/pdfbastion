@@ -39,6 +39,12 @@ export interface SplitNaming {
   readonly fileName?: string;
 }
 
+/** @public */
+export interface RemoveBlankPagesOptions {
+  /** Pages to look at. Default: all. */
+  readonly pages?: PageSelection;
+}
+
 /** Clockwise rotation added to the current rotation of each page. @public */
 export type RotationDegrees = 90 | 180 | 270 | -90 | -180 | -270;
 
@@ -132,6 +138,8 @@ export interface MetadataPatch {
   readonly producer?: string | null;
   readonly creationDate?: Date | null;
   readonly modificationDate?: Date | null;
+  /** Main language of the document, such as `'fr'` or `'en-GB'`: screen readers follow it. */
+  readonly language?: string | null;
 }
 
 // ─── create (core) ───────────────────────────────────────────────────────────────────────────
@@ -766,6 +774,7 @@ export interface OperationArgs {
   split: SplitOptions & SplitNaming;
   extractPages: { readonly pages: PageSelection };
   removePages: { readonly pages: PageSelection };
+  removeBlankPages: RemoveBlankPagesOptions;
   reorder: { readonly order: readonly PageNumber[] };
   rotate: RotateOptions;
   duplicate: DuplicateOptions;

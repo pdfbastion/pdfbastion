@@ -87,6 +87,16 @@ function join(lines: readonly Line[], { plain, breaks, cell }: InlineOptions): P
   return parts.every(({ mono }) => mono) ? parts.map((part) => ({ ...part, mono: false })) : parts;
 }
 
+/** The text of the lines, without styles. @internal */
+export function plainText(lines: readonly Line[]): string {
+  return join(lines, { cell: true, plain: true })
+    .map(({ text }) => text)
+    .join('')
+    .replaceAll(SOFT_HYPHEN, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function wrap(text: string, mark: string): string {
   const [, before = '', inner = '', after = ''] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? [];
   return inner === '' ? text : `${before}${mark}${inner}${mark}${after}`;

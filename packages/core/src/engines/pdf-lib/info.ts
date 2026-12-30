@@ -7,7 +7,16 @@ import { PDFRef, type PDFContext, type PDFDocument, type PDFObject } from '@cant
 import type { DocumentInfo, DocumentMetadata, PageInfo } from '../../api/results.ts';
 import type { PdfLibDocument } from './document.ts';
 import { scanJavaScript } from './javascript.ts';
-import { arrayOf, dictOf, name, nameOf, nameTreeEntries, numberOf, walkFields } from './objects.ts';
+import {
+  arrayOf,
+  dictOf,
+  name,
+  nameOf,
+  nameTreeEntries,
+  numberOf,
+  walkFields,
+  textOf,
+} from './objects.ts';
 
 /** @internal */
 export function normalizedRotation(angle: number): 0 | 90 | 180 | 270 {
@@ -65,6 +74,8 @@ function metadata(pdf: PDFDocument): DocumentMetadata {
   if (producer !== undefined) out.producer = producer;
   if (creationDate !== undefined) out.creationDate = creationDate;
   if (modificationDate !== undefined) out.modificationDate = modificationDate;
+  const language = read(() => textOf(pdf.context, pdf.catalog.get(name('Lang'))));
+  if (language !== undefined && language !== '') out.language = language;
   return out;
 }
 

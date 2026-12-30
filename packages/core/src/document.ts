@@ -125,6 +125,12 @@ class Document implements PdfDocument {
     );
   }
 
+  blankPages(
+    options: { readonly pages?: PageSelection } & ReadOptions = {},
+  ): Promise<PageNumber[]> {
+    return this.#ask({ method: 'blankPages', pages: options.pages }, options, ['pages']);
+  }
+
   formFields(options: ReadOptions = {}): Promise<FormField[]> {
     return this.#ask({ method: 'formFields' }, options);
   }

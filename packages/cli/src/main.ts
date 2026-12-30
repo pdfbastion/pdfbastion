@@ -9,6 +9,7 @@ import { optimizePlugin } from '@pdfbastion/optimize';
 import { securePlugin } from '@pdfbastion/secure';
 
 import packageJson from '../package.json' with { type: 'json' };
+import { accessibility } from './commands/accessibility.ts';
 import { compare } from './commands/compare.ts';
 import { compress } from './commands/compress.ts';
 import { create } from './commands/create.ts';
@@ -19,11 +20,13 @@ import { merge } from './commands/merge.ts';
 import { ocr } from './commands/ocr.ts';
 import { protect } from './commands/protect.ts';
 import { redact } from './commands/redact.ts';
+import { removeBlank } from './commands/remove-blank.ts';
 import { repair } from './commands/repair.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
 import { sign } from './commands/sign.ts';
 import { split } from './commands/split.ts';
+import { tables } from './commands/tables.ts';
 import { text } from './commands/text.ts';
 import { unlock } from './commands/unlock.ts';
 import { verify } from './commands/verify.ts';
@@ -35,6 +38,7 @@ const COMMANDS: readonly Command[] = [
   merge,
   split,
   rotate,
+  removeBlank,
   compress,
   grayscale,
   protect,
@@ -43,9 +47,11 @@ const COMMANDS: readonly Command[] = [
   repair,
   ocr,
   text,
+  tables,
   images,
   create,
   info,
+  accessibility,
   sign,
   verify,
   compare,

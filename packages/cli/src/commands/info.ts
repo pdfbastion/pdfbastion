@@ -26,6 +26,7 @@ export function formatInfo(
   ];
   const meta = info.metadata;
   if (meta.title !== undefined) lines.push(['Title', meta.title]);
+  if (meta.language !== undefined) lines.push(['Language', meta.language]);
   if (meta.author !== undefined) lines.push(['Author', meta.author]);
   if (meta.subject !== undefined) lines.push(['Subject', meta.subject]);
   if (meta.keywords !== undefined) lines.push(['Keywords', meta.keywords.join(', ')]);

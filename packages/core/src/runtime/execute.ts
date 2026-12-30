@@ -62,6 +62,8 @@ export interface ExecuteOptions extends RunOptions {
   readonly inputs: Readonly<Record<string, BinaryInput>>;
   /** Input file names (without extension) known by the caller (inputs read on another thread). */
   readonly names?: Readonly<Record<string, string>>;
+  /** Images after the first one, of the image files with several that the caller converted. */
+  readonly moreImages?: Readonly<Record<string, readonly Uint8Array[]>>;
   readonly secrets?: Readonly<Record<string, string>>;
 }
 
@@ -84,6 +86,11 @@ export interface TextOptions {
   readonly format?: 'plain' | 'markdown' | undefined;
 }
 
+/** Options of the `tables` output (`toTables()`). @internal */
+export interface TablesOptions {
+  readonly pages?: JsonPageSelection | undefined;
+}
+
 /** Options of the `imageFiles` output (`extractImages()`). @internal */
 export interface ImageFilesOptions {
   readonly pages?: JsonPageSelection | undefined;
@@ -93,6 +100,10 @@ export interface ImageFilesOptions {
 const imageFilesOutputOptions: z.core.$ZodType<ImageFilesOptions> = z.strictObject({
   pages: z.optional(pageSelectionSchema),
   minSize: z.optional(z.int().check(z.gte(0), z.lte(100_000))),
+});
+
+const tablesOutputOptions: z.core.$ZodType<TablesOptions> = z.strictObject({
+  pages: z.optional(pageSelectionSchema),
 });
 
 const textOutputOptions: z.core.$ZodType<TextOptions> = z.strictObject({
@@ -115,6 +126,7 @@ const METHODS: Readonly<Record<Recipe['output']['kind'], string>> = {
   pdfs: 'saveAll()',
   images: 'toImages()',
   text: 'toText()',
+  tables: 'toTables()',
   imageFiles: 'extractImages()',
   info: 'info()',
 };
@@ -245,6 +257,7 @@ export interface Plan {
   /** Options of the `text` output. */
   readonly textOptions: TextOptions | undefined;
   /** Options of the `imageFiles` output. */
+  readonly tablesOptions: TablesOptions | undefined;
   readonly imageFilesOptions: ImageFilesOptions | undefined;
 }
 
@@ -267,9 +280,11 @@ function checkProtect(
         ? 'rendered images'
         : output === 'text'
           ? 'extracted text'
-          : output === 'imageFiles'
-            ? 'extracted images'
-            : 'document info';
+          : output === 'tables'
+            ? 'extracted tables'
+            : output === 'imageFiles'
+              ? 'extracted images'
+              : 'document info';
     throw new PdfBastionError(
       'INVALID_ARGUMENT',
       output === 'pdfs'
@@ -379,6 +394,8 @@ export function planRecipe(
       'Markdown has no positions: leave out withPositions.',
     );
   }
+  const tablesOptions =
+    output.kind === 'tables' ? outputOptions(tablesOutputOptions, output) : undefined;
   const imageFilesOptions =
     output.kind === 'imageFiles' ? outputOptions(imageFilesOutputOptions, output) : undefined;
   let imageOptions: ImagesOptions | undefined;
@@ -426,6 +443,7 @@ export function planRecipe(
     },
     imageOptions,
     textOptions,
+    tablesOptions,
     imageFilesOptions,
   };
 }
@@ -437,8 +455,17 @@ export async function execute(
 ): Promise<RecipeResult> {
   const config = getConfig();
   const secrets = options.secrets ?? {};
-  const { recipe, main, steps, output, saveOptions, imageOptions, textOptions, imageFilesOptions } =
-    planRecipe(recipeValue, options.inputs, secrets);
+  const {
+    recipe,
+    main,
+    steps,
+    output,
+    saveOptions,
+    imageOptions,
+    textOptions,
+    tablesOptions,
+    imageFilesOptions,
+  } = planRecipe(recipeValue, options.inputs, secrets);
   const incremental = saveOptions.incremental;
 
   // Abort and timeout.
@@ -505,6 +532,7 @@ export async function execute(
   const opened: { engine: EngineAdapter; doc: unknown }[] = [];
   const names = new Map<string, string | undefined>();
   const bytesCache = new Map<string, Uint8Array>();
+  const moreImages = new Map(Object.entries(options.moreImages ?? {}));
   const readBytes = async (id: string): Promise<Uint8Array> => {
     const cached = bytesCache.get(id);
     if (cached) return cached;
@@ -514,7 +542,9 @@ export async function execute(
     const read = await guard(readInput(source, config.limits.maxInputBytes));
     let { bytes } = read;
     if (recipe.inputs.some((input) => input.id === id && input.kind === 'image')) {
-      [bytes = bytes] = await guard(convertImages([bytes], { signal, warn }));
+      const [[first, ...others] = [bytes]] = await guard(convertImages([bytes], { signal, warn }));
+      bytes = first;
+      if (others.length > 0) moreImages.set(id, others);
     }
     bytesCache.set(id, bytes);
     names.set(id, options.names?.[id] ?? read.name);
@@ -604,9 +634,7 @@ export async function execute(
     // Rendering an unchanged document opens it with PDFium directly.
     const firstEngine: EngineId =
       steps.find((s) => !CURRENT_ENGINE_OPS.has(s.definition.op))?.definition.engine ??
-      (output.kind === 'images' || output.kind === 'text' || output.kind === 'imageFiles'
-        ? 'pdfium'
-        : 'pdf-lib');
+      (['images', 'text', 'tables', 'imageFiles'].includes(output.kind) ? 'pdfium' : 'pdf-lib');
     let engine = await guard(loadEngine(firstEngine));
     progress('open', 1);
     let doc: unknown;
@@ -655,6 +683,15 @@ export async function execute(
       }
     };
 
+    const readKnown = async (ref: InputRef): Promise<Uint8Array> => {
+      if (!recipe.inputs.some((i) => i.id === ref.$input)) {
+        throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+      }
+      return readBytes(ref.$input);
+    };
+    /** Image inputs whose other pages were left out, told once. */
+    const firstOnly = new Set<string>();
+
     const contextFor = (
       activeEngine: EngineAdapter,
       activeDoc: unknown,
@@ -684,11 +721,21 @@ export async function execute(
       },
       inputName: (ref: InputRef) => names.get(ref.$input),
       readInput: async (ref: InputRef) => {
-        if (!recipe.inputs.some((i) => i.id === ref.$input)) {
-          throw new PdfBastionError('INVALID_RECIPE', `Unknown input "${ref.$input}".`);
+        const bytes = await readKnown(ref);
+        const others = moreImages.get(ref.$input)?.length ?? 0;
+        if (others > 0 && !firstOnly.has(ref.$input)) {
+          firstOnly.add(ref.$input);
+          warn(
+            'IMAGE_PAGES_IGNORED',
+            `The image "${names.get(ref.$input) ?? ref.$input}" has ${others + 1} pages: only the first one is used.`,
+          );
         }
-        return readBytes(ref.$input);
+        return bytes;
       },
+      readImages: async (ref: InputRef) => [
+        await readKnown(ref),
+        ...(moreImages.get(ref.$input) ?? []),
+      ],
     });
 
     let outputs: readonly OperationOutput[] | undefined;
@@ -789,6 +836,13 @@ export async function execute(
       result = {
         kind: 'text',
         text: await guard(extractText(engine, doc, textOptions ?? {}, check)),
+      };
+    } else if (output.kind === 'tables') {
+      if (engine.id !== 'pdfium') await switchEngine('pdfium');
+      const { extractTables } = await guard(import('./text.ts'));
+      result = {
+        kind: 'tables',
+        tables: await guard(extractTables(engine, doc, tablesOptions ?? {}, check)),
       };
     } else if (output.kind === 'imageFiles') {
       if (engine.id !== 'pdfium') await switchEngine('pdfium');

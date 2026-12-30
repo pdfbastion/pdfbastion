@@ -311,7 +311,8 @@ export async function sign(
     doc,
     readInput: async (ref) => {
       const bytes = await readFile(files.get(ref.$input) as BinaryInput);
-      const [converted = bytes] = await convertImages([bytes], { signal: options.signal });
+      // Of a file with several pages, the first one.
+      const [[converted] = [bytes]] = await convertImages([bytes], { signal: options.signal });
       return converted;
     },
   };

@@ -82,6 +82,7 @@ export interface CoreArgsMap {
     | ({ byBookmarks: { level?: Opt<number> } } & Naming);
   extractPages: { pages: JsonPageSelection };
   removePages: { pages: JsonPageSelection };
+  removeBlankPages: Pages;
   reorder: { order: number[] };
   rotate: { pages?: Opt<JsonPageSelection>; degrees: 90 | 180 | 270 | -90 | -180 | -270 };
   duplicate: { pages: JsonPageSelection; copies?: Opt<number> };
@@ -111,6 +112,7 @@ export interface CoreArgsMap {
     producer?: NullableText;
     creationDate?: NullableText;
     modificationDate?: NullableText;
+    language?: NullableText;
   };
   addText: JsonTextStyle &
     Pages & {
@@ -309,6 +311,7 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
   ]),
   extractPages: z.strictObject({ pages: pageSelectionSchema }),
   removePages: z.strictObject({ pages: pageSelectionSchema }),
+  removeBlankPages: z.strictObject({ pages: z.optional(pageSelectionSchema) }),
   reorder: z.strictObject({ order: z.array(pageNumberSchema).check(z.minLength(1)) }),
   rotate: z.strictObject({
     pages: z.optional(pageSelectionSchema),
@@ -355,6 +358,15 @@ export const coreSchemas: { readonly [K in keyof CoreArgsMap]: z.core.$ZodType<C
     producer: nullableText,
     creationDate: z.optional(z.nullable(isoDate)),
     modificationDate: z.optional(z.nullable(isoDate)),
+    language: z.optional(
+      z.nullable(
+        z.string().check(
+          z.regex(/^[a-z]{2,3}(-[a-z0-9]{1,8})*$/i, {
+            message: 'Expected the code of a language, such as "fr" or "en-GB"',
+          }),
+        ),
+      ),
+    ),
   }),
   addText: z.strictObject({
     text: textSchema,

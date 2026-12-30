@@ -48,7 +48,7 @@
       "packages/core/dist/reads-*.js",
       "packages/core/dist/annotations-*.js"
     ],
-    "limit": "17.5 kB",
+    "limit": "18 kB",
     "gzip": true
   },
   {
@@ -151,6 +151,12 @@
   {
     "name": "@pdfbastion/heic: plugin entry, conversion and worker, loaded on first use (dependencies excluded)",
     "path": ["packages/heic/dist/*.js"],
+    "limit": "8 kB",
+    "gzip": true
+  },
+  {
+    "name": "@pdfbastion/tiff: plugin entry, conversion and worker, loaded on first use (dependencies excluded)",
+    "path": ["packages/tiff/dist/*.js"],
     "limit": "8 kB",
     "gzip": true
   }

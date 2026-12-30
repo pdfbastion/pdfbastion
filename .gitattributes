@@ -9,6 +9,7 @@
 *.webp binary
 *.gif binary
 *.heic binary
+*.tif binary
 *.ttf binary
 *.otf binary
 *.woff binary

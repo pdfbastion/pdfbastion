@@ -162,11 +162,13 @@ export async function run(
       warn: (code, message) => options.onWarning?.({ code, message }),
     },
   );
+  const moreImages: Record<string, readonly Uint8Array[]> = {};
   for (const [i, { id }] of images.entries()) {
-    const bytes = converted[i];
+    const [bytes, ...others] = converted[i] ?? [];
     if (bytes === undefined || bytes === inputs[id]) continue;
     inputs[id] = bytes;
-    fresh.push(bytes);
+    if (others.length > 0) moreImages[id] = others;
+    fresh.push(bytes, ...others);
   }
   if (options.signal?.aborted) throw abortError();
 
@@ -177,6 +179,7 @@ export async function run(
         type: 'run',
         recipe: plan.recipe,
         inputs,
+        moreImages,
         names,
         secrets,
         limits: { maxPages: config.limits.maxPages, maxInputBytes: config.limits.maxInputBytes },
@@ -205,6 +208,11 @@ export async function run(
       message: 'Workers could not start in this environment; the run continued on this thread.',
     });
     pool = Promise.resolve(undefined);
-    return execute(recipe, { ...options, inputs: { ...options.inputs, ...inputs }, names });
+    return execute(recipe, {
+      ...options,
+      inputs: { ...options.inputs, ...inputs },
+      moreImages,
+      names,
+    });
   }
 }

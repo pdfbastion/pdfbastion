@@ -16,6 +16,7 @@
     "sign",
     "digital-signature",
     "verify",
+    "accessibility",
     "protect",
     "redact",
     "compress",

@@ -14,6 +14,7 @@ export default {
         'compare',
         'ocr',
         'heic',
+        'tiff',
         'cli',
         'web',
         'docs',

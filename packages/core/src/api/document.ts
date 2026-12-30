@@ -125,6 +125,11 @@ export interface PdfDocument extends AsyncDisposable {
     detectors: readonly PersonalDataType[],
     options?: { readonly pages?: PageSelection } & ReadOptions,
   ): Promise<PersonalDataHit[]>;
+  /**
+   * The numbers of the blank pages, those `removeBlankPages()` would remove, e.g. to let a person
+   * check them first.
+   */
+  blankPages(options?: { readonly pages?: PageSelection } & ReadOptions): Promise<PageNumber[]>;
   /** The fields of the form; none without a form. */
   formFields(options?: ReadOptions): Promise<FormField[]>;
   /**

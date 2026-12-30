@@ -35,6 +35,14 @@ export interface TextRun {
   readonly fontSize: number;
 }
 
+/** A table found by `toTables()`. @public */
+export interface Table {
+  /** The page where it starts. */
+  readonly page: PageNumber;
+  /** The text of each cell, row by row. All rows have the same number of cells; empty ones are `''`. */
+  readonly rows: readonly (readonly string[])[];
+}
+
 /** @public */
 export interface PageInfo {
   readonly number: PageNumber;
@@ -54,6 +62,8 @@ export interface DocumentMetadata {
   readonly producer?: string;
   readonly creationDate?: Date;
   readonly modificationDate?: Date;
+  /** Main language of the document, such as `'fr'` or `'en-GB'`. */
+  readonly language?: string;
 }
 
 /** Summary returned by `info()`. @public */

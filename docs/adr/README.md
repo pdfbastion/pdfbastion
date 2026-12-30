@@ -13,6 +13,7 @@ One file per decision, numbered, never rewritten once accepted: a later ADR supe
 | [0007](0007-digital-signatures.md) | Digital signatures (PAdES)  | Accepted |
 | [0008](0008-text-to-pdf.md)        | A PDF from text or Markdown | Accepted |
 | [0009](0009-additions-of-1.3.md)   | Additions of 1.3            | Accepted |
+| [0010](0010-additions-of-1.4.md)   | Additions of 1.4            | Accepted |
 
 ## Template
 

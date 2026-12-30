@@ -1,12 +1,13 @@
 name: CI
 
-# Every pull request and push runs every job: main and develop require them to merge.
+# Every pull request and push runs every job: main and develop require them to merge. Branches of the
+# maintainers run them too, so that what they merge without a pull request is tested first.
 on:
   pull_request:
     branches: [develop, main, 'release/**']
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [develop, main, 'release/**']
+    branches: [develop, main, 'release/**', 'feature/**', 'fix/**', 'chore/**', 'docs/**']
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -49,7 +50,9 @@ jobs:
       # Not for a back-merge from main: it brings the versions a release has just made from the
       # changesets it consumed.
       - name: Changeset present for published package changes
-        if: github.event_name == 'pull_request' && github.base_ref == 'develop' && github.head_ref != 'main'
+        if: >-
+          (github.event_name == 'pull_request' && github.base_ref == 'develop' && github.head_ref != 'main')
+          || startsWith(github.ref, 'refs/heads/feature/') || startsWith(github.ref, 'refs/heads/fix/')
         run: pnpm changeset status --since=origin/develop
 
       - name: Format

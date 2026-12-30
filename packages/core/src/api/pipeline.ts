@@ -41,6 +41,7 @@ import type {
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
+  RemoveBlankPagesOptions,
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
@@ -59,6 +60,7 @@ import type {
   OutputFile,
   PdfBastionWarning,
   RenderedPage,
+  Table,
   TextRun,
 } from './results.ts';
 
@@ -127,6 +129,11 @@ export interface ToMarkdownOptions extends RunOptions {
 }
 
 /** @public */
+export interface ToTablesOptions extends RunOptions {
+  readonly pages?: PageSelection;
+}
+
+/** @public */
 export interface ExtractImagesOptions extends RunOptions {
   readonly pages?: PageSelection;
   /** Skip images smaller than this, in pixels (icons, bullets). Default 0. */
@@ -147,6 +154,13 @@ export interface PdfPipeline {
   split(options: SplitOptions & SplitNaming): SplitPipeline;
   extractPages(pages: PageSelection): PdfPipeline;
   removePages(pages: PageSelection): PdfPipeline;
+  /**
+   * Remove the pages where nothing is seen, such as the empty backs of a scan. Dust and the shadow
+   * of the edges of the sheet do not count. A page with text (even hidden), a comment, a link or a
+   * form field is kept, and so is a page in doubt. `PdfDocument.blankPages()` lists them first.
+   * Fails with `INVALID_INPUT` when every page is blank.
+   */
+  removeBlankPages(options?: RemoveBlankPagesOptions): PdfPipeline;
   reorder(order: readonly PageNumber[]): PdfPipeline;
   rotate(options: RotateOptions): PdfPipeline;
   duplicate(options: DuplicateOptions): PdfPipeline;
@@ -266,6 +280,12 @@ export interface PdfPipeline {
    * are left out, and so are images. A scan has no text: read it first with `ocr()`.
    */
   toMarkdown(options?: ToMarkdownOptions): Promise<string>;
+  /**
+   * The tables, as the text of their cells: those that `toMarkdown()` writes, found in the same way.
+   * Without tags, this is a guess: check the result. A table that goes on to the next page is given
+   * once. `tableToCSV()` writes one for a spreadsheet.
+   */
+  toTables(options?: ToTablesOptions): Promise<Table[]>;
   extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]>;
   info(options?: RunOptions): Promise<DocumentInfo>;
 

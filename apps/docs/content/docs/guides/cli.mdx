@@ -24,6 +24,10 @@ pdfbastion split big.pdf --ranges 1-3 --ranges 4-last --name 'part-{from}-{to}' 
 # Rotate some pages.
 pdfbastion rotate scan.pdf --degrees 90 --pages even -o upright.pdf
 
+# Remove the empty backs of a scan, or list them first.
+pdfbastion remove-blank scan.pdf --list
+pdfbastion remove-blank scan.pdf -o clean.pdf
+
 # Make a file smaller: --level light, balanced or strong.
 pdfbastion compress big.pdf --level strong -o small.pdf
 pdfbastion grayscale flyer.pdf -o gray.pdf
@@ -51,6 +55,13 @@ pdfbastion text report.pdf --json
 
 # Get the text as Markdown, with its titles, lists and tables.
 pdfbastion text report.pdf --markdown -o report.md
+
+# Find what makes a PDF hard to read with a screen reader.
+pdfbastion accessibility report.pdf
+
+# Write each table as a CSV file, or print one of them.
+pdfbastion tables report.pdf -o tables/ --separator semicolon
+pdfbastion tables report.pdf --table 1
 
 # Draw the pages as images, or take out the images inside the PDF.
 pdfbastion images slides.pdf --format jpeg --dpi 200 -o slides/

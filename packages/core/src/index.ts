@@ -4,7 +4,10 @@
  *
  * @packageDocumentation
  */
+export { checkAccessibility } from './accessibility.ts';
 export { configure } from './config.ts';
+export { tableToCSV } from './csv.ts';
+export type { TableToCSVOptions } from './csv.ts';
 export { openDocument } from './document.ts';
 export { ERROR_CODES, PdfBastionError, isPdfBastionError } from './errors.ts';
 export { fromImages, fromMarkdown, fromSVG, fromText, pdf, runRecipe } from './pipeline.ts';
@@ -13,6 +16,7 @@ export { WARNING_CODES } from './warnings.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
 export type { WarningCode } from './warnings.ts';
 
+export type * from './api/accessibility.ts';
 export type { BastionConfig, ConfigureFunction, WasmAsset } from './api/config.ts';
 export type {
   Annotation,
@@ -64,6 +68,7 @@ export type {
   SplitPipeline,
   ToImagesOptions,
   ToMarkdownOptions,
+  ToTablesOptions,
   ToTextOptions,
 } from './api/pipeline.ts';
 export type {
@@ -100,6 +105,7 @@ export type {
   PageInfo,
   PdfBastionWarning,
   RenderedPage,
+  Table,
   TextRun,
 } from './api/results.ts';
 export type { RecipeResult, RunRecipeFunction, RunRecipeOptions } from './api/run.ts';

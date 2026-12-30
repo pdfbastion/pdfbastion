@@ -133,6 +133,7 @@ async function handle(port: Port, message: RunMessage): Promise<void> {
     applySettings(port, id, message);
     const result = await execute(message.recipe, {
       inputs: message.inputs,
+      moreImages: message.moreImages,
       names: message.names,
       secrets: message.secrets,
       ...(message.progress

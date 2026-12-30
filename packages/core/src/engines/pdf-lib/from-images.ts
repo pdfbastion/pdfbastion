@@ -17,7 +17,7 @@ import { PdfBastionError } from '../../errors.ts';
 import type { CoreArgs } from '../../operations/core-schemas.ts';
 import { marginSides, pageSizePoints } from '../page-sizes.ts';
 import type { PdfLibDocument } from './document.ts';
-import { embedImage, orientationMatrix, POINTS_PER_PIXEL } from './images.ts';
+import { embedImage, type ImageSource, orientationMatrix, POINTS_PER_PIXEL } from './images.ts';
 
 type Args = CoreArgs<'fromImages'>;
 
@@ -89,12 +89,18 @@ export function placeOnPage(
 /** @internal */
 export async function fromImages(ctx: OperationContext<PdfLibDocument>, args: Args): Promise<void> {
   const pdf = ctx.doc.pdf;
+  const images: { bytes: Uint8Array; source: ImageSource }[] = [];
   for (const [index, ref] of args.images.entries()) {
+    const pages = await ctx.readImages(ref);
+    for (const [n, bytes] of pages.entries()) {
+      const label = `Image ${index + 1}${pages.length > 1 ? `, page ${n + 1}` : ''}`;
+      images.push({ bytes, source: { label, details: { image: index + 1 } } });
+    }
+  }
+  for (const [index, { bytes, source }] of images.entries()) {
     if (ctx.signal.aborted) return;
-    const { image, orientation, width, height } = await embedImage(pdf, await ctx.readInput(ref), {
-      label: `Image ${index + 1}`,
-      details: { image: index + 1 },
-    });
+    ctx.progress(index / images.length);
+    const { image, orientation, width, height } = await embedImage(pdf, bytes, source);
 
     const { pageWidth, pageHeight, box, x, y, drawWidth, drawHeight } = placeOnPage(
       args,

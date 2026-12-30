@@ -11,6 +11,7 @@ import {
   PDFPageLeaf,
   PDFRef,
   type PDFObject,
+  PDFString,
 } from '@cantoo/pdf-lib';
 
 import type {
@@ -19,6 +20,7 @@ import type {
   OperationOutput,
 } from '../../api/plugin.ts';
 import { PdfBastionError } from '../../errors.ts';
+import { takeBlankPages } from '../../runtime/blank-pages.ts';
 import type { CoreArgs, CoreOp } from '../../operations/core-schemas.ts';
 import { pageIndex, resolvePages } from '../../runtime/pages.ts';
 import { pageSizePoints } from '../page-sizes.ts';
@@ -316,6 +318,13 @@ const removePages = implementation<'removePages'>((ctx, args) => {
   return Promise.resolve();
 });
 
+/** The blank pages are already found, by PDFium (see `engines/pdfium/blank.ts`). */
+const removeBlankPages = implementation<'removeBlankPages'>((ctx, args) => {
+  const blank = takeBlankPages(args);
+  if (blank.length > 0) removeIndexes(ctx.doc.pdf, blank);
+  return Promise.resolve();
+});
+
 const reorder = implementation<'reorder'>((ctx, args) => {
   const pdf = ctx.doc.pdf;
   const count = pdf.getPageCount();
@@ -469,7 +478,13 @@ const setMetadata = implementation<'setMetadata'>((ctx, args) => {
   apply('creationDate', (v) => pdf.setCreationDate(new Date(v)));
   apply('modificationDate', (v) => pdf.setModificationDate(new Date(v)));
   if (args.modificationDate !== undefined) ctx.doc.modificationDateSet = true;
-  if (pdf.catalog.has(name('Metadata'))) {
+  if (args.language === null) pdf.catalog.delete(name('Lang'));
+  else if (args.language !== undefined) {
+    pdf.catalog.set(name('Lang'), PDFString.of(args.language));
+  }
+  // The language is not copied in the XMP metadata.
+  const copied = Object.keys(args).some((key) => key !== 'language');
+  if (copied && pdf.catalog.has(name('Metadata'))) {
     ctx.warn(
       'XMP_METADATA_NOT_UPDATED',
       'The document also has XMP metadata, which was left unchanged; some readers show it instead of the updated fields.',
@@ -494,6 +509,7 @@ export const operations: Readonly<Record<CoreOp, OperationImplementation>> = {
   split,
   extractPages,
   removePages,
+  removeBlankPages,
   reorder,
   rotate,
   duplicate,

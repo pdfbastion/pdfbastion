@@ -37,7 +37,7 @@ Pages are 1-based; negative numbers count from the end. A page number always ref
 document as it is at that step.
 
 Operations available in this package: `merge` (form fields and bookmarks included), `split`
-(`ranges`, `every`, `maxBytes`, `byBookmarks`), `extractPages`, `removePages`, `reorder`, `rotate`,
+(`ranges`, `every`, `maxBytes`, `byBookmarks`), `extractPages`, `removePages`, `removeBlankPages`, `reorder`, `rotate`,
 `crop`, `resize`, `duplicate`, `insertBlank`, `nUp`, `booklet`, `setMetadata`, `repair`, `setBookmarks`, `setLayers`,
 `setPageLabels`, `addAttachment`, `removeAttachments`, and the content operations below (`addText`, `addImage`, `addShape`, `addLink`,
 `watermark`, `pageNumbers`, `bates`, `headerFooter`). Other operations are declared and typed here and
@@ -99,6 +99,8 @@ page gives the same pixels everywhere.
 const text = await pdf(file).toText({ pages: '1-3' }); // pages separated by a form feed (\f)
 const runs = await pdf(file).toText({ withPositions: true });
 const markdown = await pdf(file).toMarkdown(); // titles, lists, tables, links, bold and italic
+const [table] = await pdf(file).toTables(); // { page: 1, rows: [['Item', 'Price'], …] }
+const csv = table && tableToCSV(table); // formulas are neutralized
 // [{ page: 1, text: 'Invoice 2026-12', area: { x: 72, y: 61.6, width: 115, height: 13.4 }, fontSize: 14 }, …]
 ```
 
@@ -200,9 +202,24 @@ const bytes = await fromImages([photo1, photo2, scan], {
 
 JPEG, PNG and WebP are accepted, detected from their content. JPEG files are embedded as they are
 (no re-encoding) and their EXIF orientation is applied; WebP is converted to lossless PNG.
-HEIC photos need the package [`@pdfbastion/heic`](../heic). AVIF is not supported: convert it
+HEIC photos need the package [`@pdfbastion/heic`](../heic), and TIFF files
+[`@pdfbastion/tiff`](../tiff), which gives a page for each of theirs. AVIF is not supported: convert it
 first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
+
+### Accessibility
+
+`checkAccessibility(file)` finds what makes a document hard to read with a screen reader, as far as a
+program can tell. It is not a certificate.
+
+```ts
+import { checkAccessibility } from '@pdfbastion/core';
+
+const { issues, checked } = await checkAccessibility(file);
+// [{ rule: 'language', message: 'The document does not say its language.' }, { rule: 'image-alt', page: 3, … }]
+```
+
+`setMetadata({ title, language })` corrects the two most common issues.
 
 ### Creating a PDF from text or Markdown
 

@@ -13,6 +13,7 @@
       "@pdfbastion/compare",
       "@pdfbastion/ocr",
       "@pdfbastion/heic",
+      "@pdfbastion/tiff",
       "@pdfbastion/cli"
     ]
   ],
