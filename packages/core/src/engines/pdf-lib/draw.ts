@@ -16,7 +16,6 @@ import {
   drawText,
   type PDFDocument,
   type PDFFont,
-  type PDFImage,
   PDFArray,
   PDFDict,
   PDFName,
@@ -40,7 +39,7 @@ import type { InputRef } from '../../api/recipe.ts';
 import { PdfBastionError } from '../../errors.ts';
 import { parseColor } from '../../runtime/color.ts';
 import type { PdfLibDocument } from './document.ts';
-import { type EmbeddedImage, orientationMatrix } from './images.ts';
+import { type EmbeddedImage, orientationMatrix, type StoredImage } from './images.ts';
 import { normalizedRotation } from './info.ts';
 
 /** `[a b c d e f]` of a PDF transformation (`cm`). @internal */
@@ -115,7 +114,7 @@ export abstract class Canvas {
   protected readonly pdf: PDFDocument;
   protected readonly operators: PDFOperator[] = [];
   readonly #fonts = new Map<PDFFont, PDFName>();
-  readonly #images = new Map<PDFImage, PDFName>();
+  readonly #images = new Map<StoredImage, PDFName>();
   readonly #forms = new Map<PDFRef, PDFName>();
   readonly #states = new Map<string, PDFName>();
 
@@ -149,7 +148,7 @@ export abstract class Canvas {
     return key;
   }
 
-  imageName(image: PDFImage): PDFName {
+  imageName(image: StoredImage): PDFName {
     let key = this.#images.get(image);
     if (!key) {
       key = this.resource('XObject', 'Image', image.ref);
