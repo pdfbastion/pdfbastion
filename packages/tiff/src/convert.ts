@@ -1,0 +1,29 @@
+/** Reads TIFF files in the workers of this package, or on the calling thread. */
+import type { ImageConverterContext } from '@pdfbastion/core';
+import { convertFiles, type WorkerScript } from '@pdfbastion/core/internal/worker';
+
+const script: WorkerScript = {
+  plugins: [],
+  // Literal `new Worker(new URL(…, import.meta.url))` so bundlers (Vite, webpack, Rollup) detect
+  // and emit the worker file.
+  browser: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
+  // Built: dist/worker.js next to this file. From source (tests; Node strips types): worker.ts.
+  // Kept out of bundlers' sight, like core's own Node worker URL (see its runtime/pool.ts).
+  node: () =>
+    new globalThis.URL(
+      import.meta.url.endsWith('.ts') ? './worker.ts' : './worker.js',
+      import.meta.url,
+    ),
+};
+
+/** The images of each file: one for each of its pages. @internal */
+export function convertTiffs(
+  files: readonly Uint8Array[],
+  context: ImageConverterContext,
+): Promise<(readonly Uint8Array[])[]> {
+  return convertFiles(files, context, {
+    format: 'TIFF',
+    script,
+    load: async () => (await import('./pages.ts')).convertPages,
+  });
+}

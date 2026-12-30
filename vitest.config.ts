@@ -8,6 +8,7 @@ const WASM_PACKAGES = [
   '@jsquash/webp',
   'tesseract-wasm',
   'libheif-js',
+  '@imgalchemy/core',
 ];
 
 export default defineConfig({

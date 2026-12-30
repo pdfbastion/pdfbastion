@@ -8,7 +8,7 @@ package that nothing else depends on (see [HEIC decoder](#heic-decoder)). No GPL
 
 These are the runtime dependencies of `@pdfbastion/core`. The plugin packages depend only on
 `@cantoo/pdf-lib` and `@pdfbastion/core`, except `@pdfbastion/ocr`, which adds `tesseract-wasm`,
-and `@pdfbastion/heic`, which adds `libheif-js`.
+`@pdfbastion/heic`, which adds `libheif-js`, and `@pdfbastion/tiff`, which adds `@imgalchemy/core`.
 
 | Library            | Version | License                                                      | Used for                                 | Source                                         |
 | ------------------ | ------- | ------------------------------------------------------------ | ---------------------------------------- | ---------------------------------------------- |
@@ -19,21 +19,27 @@ and `@pdfbastion/heic`, which adds `libheif-js`.
 | `@jsquash/png`     | 3.1.1   | Apache-2.0; PNG codec: BSD-3-Clause                          | PNG encoding and decoding                | https://github.com/jamsinclair/jSquash         |
 | `@jsquash/webp`    | 1.5.0   | Apache-2.0; libwebp: BSD-3-Clause                            | WebP encoding and decoding               | https://github.com/jamsinclair/jSquash         |
 | `tesseract-wasm`   | 0.11.0  | BSD-2-Clause; Tesseract: Apache-2.0; Leptonica: BSD-2-Clause | Text recognition, in `@pdfbastion/ocr`   | https://github.com/robertknight/tesseract-wasm |
+| `@imgalchemy/core` | 1.0.1   | MIT                                                          | Reading TIFF, in `@pdfbastion/tiff`      | https://www.npmjs.com/package/@imgalchemy/core |
 | `zod`              | 4.6.7   | MIT                                                          | Validating options and recipes           | https://github.com/colinhacks/zod              |
 | `html-entities`    | 2.6.0   | MIT                                                          | Peer dependency of pdf-lib               | https://github.com/mdevils/html-entities       |
 
 Their own dependencies:
 
-| Library                   | Version | License    | Pulled in by     |
-| ------------------------- | ------- | ---------- | ---------------- |
-| `fflate`                  | 0.8.3   | MIT        | pdf-lib, fontkit |
-| `culori`                  | 4.0.2   | MIT        | pdf-lib          |
-| `node-html-better-parser` | 1.5.9   | MIT        | pdf-lib          |
-| `tslib`                   | 2.9.1   | 0BSD       | pdf-lib          |
-| `brotli`                  | 1.3.3   | MIT        | fontkit          |
-| `dfa`                     | 1.2.0   | MIT        | fontkit          |
-| `restructure`             | 3.0.2   | MIT        | fontkit          |
-| `comlink`                 | 4.4.2   | Apache-2.0 | tesseract-wasm   |
+| Library                   | Version | License    | Pulled in by                     |
+| ------------------------- | ------- | ---------- | -------------------------------- |
+| `fflate`                  | 0.8.3   | MIT        | pdf-lib, fontkit                 |
+| `culori`                  | 4.0.2   | MIT        | pdf-lib                          |
+| `node-html-better-parser` | 1.5.9   | MIT        | pdf-lib                          |
+| `tslib`                   | 2.9.1   | 0BSD       | pdf-lib                          |
+| `brotli`                  | 1.3.3   | MIT        | fontkit                          |
+| `dfa`                     | 1.2.0   | MIT        | fontkit                          |
+| `restructure`             | 3.0.2   | MIT        | fontkit                          |
+| `comlink`                 | 4.4.2   | Apache-2.0 | tesseract-wasm, @imgalchemy/core |
+| `@imgalchemy/formats`     | 1.0.1   | MIT        | @imgalchemy/core                 |
+| `@jsquash/avif`           | 2.1.1   | Apache-2.0 | @imgalchemy/core                 |
+| `@jsquash/jxl`            | 1.3.0   | Apache-2.0 | @imgalchemy/core                 |
+| `@jsquash/oxipng`         | 2.3.0   | Apache-2.0 | @imgalchemy/core                 |
+| `wasm-feature-detect`     | 1.10.1  | Apache-2.0 | @imgalchemy/core                 |
 
 Written into the file that `fromMarkdown()` loads, with their licenses in `dist/licenses/`:
 

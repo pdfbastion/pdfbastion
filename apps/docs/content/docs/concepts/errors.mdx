@@ -88,6 +88,7 @@ These matter for the safety or the content of the document.
 | `HTML_IGNORED`               | The text given to `fromMarkdown()` holds HTML, which is not in the PDF.                                                                                                   |
 | `IMAGE_NOT_EXTRACTED`        | `extractImages()` could not decode an image, or it is too large.                                                                                                          |
 | `IMAGE_NOT_INCLUDED`         | `fromMarkdown()` was not given an image that the text names: its text is written instead. Nothing is downloaded. Also an image that a drawing given to `fromSVG()` names. |
+| `IMAGE_PAGES_IGNORED`        | An image file with several pages, such as a TIFF, was given to an operation that draws one image: the first page is used. `fromImages()` uses them all.                   |
 | `SVG_PARTS_IGNORED`          | `fromSVG()` left out what a PDF cannot hold: filters, HTML, texts along a path. The message says which.                                                                   |
 | `LAYER_NOT_FOUND`            | `setLayers()` found no layer with this name.                                                                                                                              |
 | `NO_BOOKMARKS`               | `split()` by bookmarks found none: the result is one file.                                                                                                                |

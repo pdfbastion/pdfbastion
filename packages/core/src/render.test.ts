@@ -207,6 +207,13 @@ describe('fromImages', () => {
         expect.stringContaining(message),
       ]);
     }
+    for (const start of ['II*\0', 'MM\0*']) {
+      const error = await rejection(fromImages([new TextEncoder().encode(`${start}1234`)]).save());
+      expect([error.code, error.message]).toEqual([
+        'UNSUPPORTED_FEATURE',
+        expect.stringContaining('@pdfbastion/tiff'),
+      ]);
+    }
     expect(() => fromImages([])).toThrow(/at least one image/);
   });
 
