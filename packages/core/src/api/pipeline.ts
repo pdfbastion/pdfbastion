@@ -41,6 +41,7 @@ import type {
   PageNumbersOptions,
   ProtectOptions,
   RedactOptions,
+  RemoveBlankPagesOptions,
   ResizeOptions,
   RotateOptions,
   SanitizeOptions,
@@ -147,6 +148,13 @@ export interface PdfPipeline {
   split(options: SplitOptions & SplitNaming): SplitPipeline;
   extractPages(pages: PageSelection): PdfPipeline;
   removePages(pages: PageSelection): PdfPipeline;
+  /**
+   * Remove the pages where nothing is seen, such as the empty backs of a scan. Dust and the shadow
+   * of the edges of the sheet do not count. A page with text (even hidden), a comment, a link or a
+   * form field is kept, and so is a page in doubt. `PdfDocument.blankPages()` lists them first.
+   * Fails with `INVALID_INPUT` when every page is blank.
+   */
+  removeBlankPages(options?: RemoveBlankPagesOptions): PdfPipeline;
   reorder(order: readonly PageNumber[]): PdfPipeline;
   rotate(options: RotateOptions): PdfPipeline;
   duplicate(options: DuplicateOptions): PdfPipeline;

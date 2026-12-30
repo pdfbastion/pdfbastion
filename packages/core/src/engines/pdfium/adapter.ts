@@ -182,7 +182,8 @@ export function loaded(): WrappedPdfiumModule {
   return ready;
 }
 
-function renderPage(
+/** See `RenderCapableAdapter`. @internal */
+export function renderPage(
   doc: PdfiumDocument,
   index: number,
   scale: number,
@@ -251,6 +252,18 @@ function renderPage(
     }
   } finally {
     if (doc.form) m.FORM_OnBeforeClosePage(page, doc.form);
+    m.FPDF_ClosePage(page);
+  }
+}
+
+/** Comments, links and form fields of a page. 0-based `index`. @internal */
+export function annotationCount(doc: PdfiumDocument, index: number): number {
+  const m = loaded();
+  const page = m.FPDF_LoadPage(live(doc), index);
+  if (!page) return 0;
+  try {
+    return m.FPDFPage_GetAnnotCount(page);
+  } finally {
     m.FPDF_ClosePage(page);
   }
 }

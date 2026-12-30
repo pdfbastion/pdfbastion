@@ -1,6 +1,6 @@
 ---
 title: Crop, resize and link pages
-description: Cut margins, change the paper size, and add links to a PDF.
+description: Cut margins, change the paper size, remove blank pages, and add links to a PDF.
 ---
 
 ## Crop
@@ -55,6 +55,28 @@ const withRoom = await pdf(drawing)
   .resize({ size: { width: 700, height: 900 }, scale: 'none' })
   .save();
 ```
+
+## Blank pages
+
+A scan of both sides often has empty backs. `removeBlankPages()` removes them:
+
+```ts
+import { openDocument, pdf } from 'pdfbastion';
+
+declare const scan: Blob;
+
+const clean = await pdf(scan).removeBlankPages().save();
+
+// Or let a person check them first.
+const doc = await openDocument(scan);
+const blank = await doc.blankPages(); // [2, 6]
+await doc.close();
+```
+
+Dust, the shadow of the edges of the sheet and what shows through the paper do not count. Every page
+in doubt is kept: one with a page number, a thin line, punch holes, a colored background, or a
+comment, a link, a form field or text, even hidden. The run fails with `INVALID_INPUT` when every
+page is blank, since a PDF needs one.
 
 ## Links
 

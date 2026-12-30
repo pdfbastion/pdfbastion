@@ -49,6 +49,7 @@ export type DocumentRequest =
       readonly detectors: readonly PersonalDataType[];
       readonly pages: SelectionLike | undefined;
     }
+  | { readonly method: 'blankPages'; readonly pages: SelectionLike | undefined }
   | { readonly method: 'formFields' }
   | { readonly method: 'formValues' }
   | { readonly method: 'annotations'; readonly pages: SelectionLike | undefined }
@@ -70,6 +71,7 @@ export interface DocumentAnswers {
   text: string | TextRun[];
   search: SearchHit[];
   findPersonalData: PersonalDataHit[];
+  blankPages: PageNumber[];
   formFields: FormField[];
   formValues: FormValues;
   annotations: Annotation[];
@@ -260,6 +262,18 @@ export class DocumentSession {
           }
         }
         return hits;
+      }
+      case 'blankPages': {
+        const { isBlankPage } = await import('../engines/pdfium/blank.ts');
+        const indexes = [...new Set(resolvePages(request.pages ?? 'all', this.pageCount))].sort(
+          (a, b) => a - b,
+        );
+        const blank: PageNumber[] = [];
+        for (const index of indexes) {
+          check();
+          if (isBlankPage(this.#pdfium, index)) blank.push(index + 1);
+        }
+        return blank;
       }
       case 'info': {
         const [{ pdfLibAdapter }, doc] = await Promise.all([

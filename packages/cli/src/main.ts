@@ -19,6 +19,7 @@ import { merge } from './commands/merge.ts';
 import { ocr } from './commands/ocr.ts';
 import { protect } from './commands/protect.ts';
 import { redact } from './commands/redact.ts';
+import { removeBlank } from './commands/remove-blank.ts';
 import { repair } from './commands/repair.ts';
 import { rotate } from './commands/rotate.ts';
 import { run } from './commands/run.ts';
@@ -35,6 +36,7 @@ const COMMANDS: readonly Command[] = [
   merge,
   split,
   rotate,
+  removeBlank,
   compress,
   grayscale,
   protect,
