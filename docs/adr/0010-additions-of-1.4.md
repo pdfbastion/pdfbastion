@@ -1,6 +1,6 @@
 # 0010. Additions of 1.4
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-30
 
 ## Context
