@@ -9,6 +9,7 @@ import { optimizePlugin } from '@pdfbastion/optimize';
 import { securePlugin } from '@pdfbastion/secure';
 
 import packageJson from '../package.json' with { type: 'json' };
+import { accessibility } from './commands/accessibility.ts';
 import { compare } from './commands/compare.ts';
 import { compress } from './commands/compress.ts';
 import { create } from './commands/create.ts';
@@ -50,6 +51,7 @@ const COMMANDS: readonly Command[] = [
   images,
   create,
   info,
+  accessibility,
   sign,
   verify,
   compare,

@@ -207,6 +207,20 @@ HEIC photos need the package [`@pdfbastion/heic`](../heic), and TIFF files
 first. `fromImages()` starts a pipeline like `pdf()`, so other operations
 can follow.
 
+### Accessibility
+
+`checkAccessibility(file)` finds what makes a document hard to read with a screen reader, as far as a
+program can tell. It is not a certificate.
+
+```ts
+import { checkAccessibility } from '@pdfbastion/core';
+
+const { issues, checked } = await checkAccessibility(file);
+// [{ rule: 'language', message: 'The document does not say its language.' }, { rule: 'image-alt', page: 3, … }]
+```
+
+`setMetadata({ title, language })` corrects the two most common issues.
+
 ### Creating a PDF from text or Markdown
 
 ```ts

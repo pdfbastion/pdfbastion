@@ -14,6 +14,7 @@ import type {
   PersonalDataHit,
   SearchHit,
 } from '../api/document.ts';
+import type { AccessibilityReport } from '../api/accessibility.ts';
 import type { FormValues, PersonalDataType } from '../api/operations.ts';
 import type { PageNumber } from '../api/pages.ts';
 import type { DocumentInfo, OutputFile, PageInfo, RenderedPage, TextRun } from '../api/results.ts';
@@ -57,6 +58,7 @@ export type DocumentRequest =
   | { readonly method: 'attachments' }
   | { readonly method: 'attachment'; readonly name: string }
   | { readonly method: 'bookmarks' }
+  | { readonly method: 'accessibility' }
   | { readonly method: 'layers' }
   | { readonly method: 'pageLabels' }
   | { readonly method: 'signatures' }
@@ -72,6 +74,7 @@ export interface DocumentAnswers {
   search: SearchHit[];
   findPersonalData: PersonalDataHit[];
   blankPages: PageNumber[];
+  accessibility: AccessibilityReport;
   formFields: FormField[];
   formValues: FormValues;
   annotations: Annotation[];
@@ -274,6 +277,21 @@ export class DocumentSession {
           if (isBlankPage(this.#pdfium, index)) blank.push(index + 1);
         }
         return blank;
+      }
+      case 'accessibility': {
+        const [{ documentIssues }, { isPicture }, doc] = await Promise.all([
+          import('../engines/pdf-lib/accessibility.ts'),
+          import('../engines/pdfium/scanned.ts'),
+          this.#lib(),
+        ]);
+        const { issues, checked, described } = await readable(doc, () => documentIssues(doc.pdf));
+        for (let index = 0; index < this.pageCount; index += 1) {
+          check();
+          if (described.has(index + 1) || !isPicture(this.#pdfium, index)) continue;
+          const message = 'The page is a picture without text.';
+          issues.push({ rule: 'page-text', message, page: index + 1 });
+        }
+        return { issues, checked: [...checked, 'page-text'] };
       }
       case 'info': {
         const [{ pdfLibAdapter }, doc] = await Promise.all([

@@ -55,6 +55,18 @@ function imageObjects(m: WrappedPdfiumModule, page: number): number[] {
   return out;
 }
 
+/** Whether an object of a page is an image, or a form that holds one. @internal */
+export function hasImage(m: WrappedPdfiumModule, object: number, depth = 0): boolean {
+  const type = m.FPDFPageObj_GetType(object);
+  if (type === FPDF_PAGEOBJ_IMAGE) return true;
+  if (type !== FPDF_PAGEOBJ_FORM || depth >= MAX_FORM_DEPTH) return false;
+  for (let i = 0; i < m.FPDFFormObj_CountObjects(object); i += 1) {
+    const child = m.FPDFFormObj_GetObject(object, i);
+    if (child && hasImage(m, child, depth + 1)) return true;
+  }
+  return false;
+}
+
 /** Reads `size` bytes PDFium writes through `write(buffer, size)`. */
 function readBuffer(
   m: WrappedPdfiumModule,

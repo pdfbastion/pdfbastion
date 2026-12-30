@@ -4,6 +4,7 @@
  *
  * @packageDocumentation
  */
+export { checkAccessibility } from './accessibility.ts';
 export { configure } from './config.ts';
 export { tableToCSV } from './csv.ts';
 export type { TableToCSVOptions } from './csv.ts';
@@ -15,6 +16,7 @@ export { WARNING_CODES } from './warnings.ts';
 export type { ErrorCode, PdfBastionErrorOptions } from './errors.ts';
 export type { WarningCode } from './warnings.ts';
 
+export type * from './api/accessibility.ts';
 export type { BastionConfig, ConfigureFunction, WasmAsset } from './api/config.ts';
 export type {
   Annotation,

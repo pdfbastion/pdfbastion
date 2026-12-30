@@ -56,6 +56,9 @@ pdfbastion text report.pdf --json
 # Get the text as Markdown, with its titles, lists and tables.
 pdfbastion text report.pdf --markdown -o report.md
 
+# Find what makes a PDF hard to read with a screen reader.
+pdfbastion accessibility report.pdf
+
 # Write each table as a CSV file, or print one of them.
 pdfbastion tables report.pdf -o tables/ --separator semicolon
 pdfbastion tables report.pdf --table 1

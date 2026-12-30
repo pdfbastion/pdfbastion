@@ -1,0 +1,61 @@
+---
+title: Check accessibility
+description: Find what makes a PDF hard to read with a screen reader, and correct the most common issues.
+---
+
+People who cannot see a page listen to it, with a screen reader. The PDF must help: say its language,
+which text is a title, what a picture shows. `checkAccessibility` reports what is missing:
+
+```ts
+import { checkAccessibility } from 'pdfbastion';
+
+declare const report: Blob;
+
+const { issues, checked } = await checkAccessibility(report);
+
+for (const { rule, page, message } of issues) {
+  console.log(page === undefined ? 'Document' : `Page ${page}`, rule, message);
+}
+```
+
+It is a function, not a pipeline step: it reads the document and changes nothing. Give
+`{ input, password }` for an encrypted file.
+
+<Callout type="warn" title="This is not a certificate">
+  An empty list does not mean that the document is accessible, or that it follows PDF/UA or a law. A
+  program sees that a picture has a text; only a person can tell whether it is a good one.
+</Callout>
+
+## What it looks for
+
+| Rule            | Found when                                                        |
+| --------------- | ----------------------------------------------------------------- |
+| `title`         | the document has no title                                         |
+| `language`      | it does not say its language, or gives something else than a code |
+| `tags`          | it has no tags, or does not say that it has some                  |
+| `image-alt`     | a picture in the tags has no text                                 |
+| `heading-order` | the first title is not of level 1, or a level is skipped          |
+| `table-headers` | a table does not say which cells are headers                      |
+| `field-name`    | a form field has no description                                   |
+| `page-text`     | a page is only a picture, such as a scan                          |
+
+`checked` lists the rules that could be checked. Without tags, nothing can be said of pictures, titles and
+tables: these three rules are not in the list. A picture that the tags leave out is not seen.
+
+`message` is in English, for developers. Translate by `rule`. New rules may come in minor versions.
+
+## Correct a document
+
+The title and the language are the most common issues, and the simplest to correct:
+
+```ts
+import { pdf } from 'pdfbastion';
+
+declare const report: Blob;
+
+const better = await pdf(report).setMetadata({ title: 'Annual report', language: 'en' }).save();
+```
+
+- For scanned pages, [`ocr()`](./ocr.mdx) adds the text.
+- Tags, texts of pictures and headers of tables are best added where the document was written, in Word or
+  LibreOffice for example, before it is saved as a PDF again. PDF Bastion does not add them.
