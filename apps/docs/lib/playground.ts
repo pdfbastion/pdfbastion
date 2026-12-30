@@ -214,6 +214,7 @@ export function resultFiles(result: RecipeResult, stem: string): readonly Result
         mimeType: image.mimeType,
       }));
     case 'text':
+    case 'tables':
     case 'info':
       return [];
   }

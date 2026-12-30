@@ -1,12 +1,14 @@
 /**
  * `toMarkdown()`: the text of a document with its titles, paragraphs, lists and tables. They come
- * from its tags when it has some, and from its layout otherwise. Loaded on first use.
+ * from its tags when it has some, and from its layout otherwise. `toTables()` gives its tables alone.
+ * Loaded on first use.
  */
+import type { Table } from '../../../api/results.ts';
 import type { PdfiumDocument } from '../adapter.ts';
 import type { Block, ListItem, TableBlock, TextBlock } from './blocks.ts';
 import { lineText } from './blocks.ts';
 import { EDGE, withoutEdges } from './edges.ts';
-import { escapeStart, inline, LEADERS } from './inline.ts';
+import { escapeStart, inline, LEADERS, plainText } from './inline.ts';
 import { isText, joinBlocks, mainSize, roundSize } from './join.ts';
 import { layout } from './layout.ts';
 import { type PageContent, readPage, type Segment } from './page.ts';
@@ -129,16 +131,12 @@ function write(block: Block): string {
   }
 }
 
-/**
- * The pages (0-based `indexes`) as one Markdown text.
- *
- * @internal
- */
-export function pagesToMarkdown(
+/** The parts of the pages (0-based `indexes`), what goes on from one to the next put together. */
+function readBlocks(
   doc: PdfiumDocument,
   indexes: readonly number[],
   check: () => void,
-): string {
+): { readonly blocks: Block[]; readonly body: number } {
   const read: PageContent[] = [];
   for (const index of indexes) {
     check();
@@ -148,7 +146,7 @@ export function pagesToMarkdown(
   const body = bodySize(pages);
   const tagged = pages.some(({ tags }) => isTelling(tags));
   let blocks: Block[] = [];
-  for (const page of pages) {
+  for (const [i, page] of pages.entries()) {
     check();
     const byTags = tagged ? readTagged(page) : undefined;
     let own: Block[];
@@ -160,10 +158,45 @@ export function pagesToMarkdown(
       own = [...header, ...tagsBlocks, ...others];
     } else own = layout(page);
     for (const segments of page.turned) own.push(...layout({ ...NO_RULES, segments }));
-    blocks = joinBlocks(blocks, own);
+    const number = (indexes[i] ?? 0) + 1;
+    blocks = joinBlocks(
+      blocks,
+      own.map((block) => (block.kind === 'table' ? { ...block, page: number } : block)),
+    );
   }
+  return { blocks, body };
+}
+
+/**
+ * The pages (0-based `indexes`) as one Markdown text.
+ *
+ * @internal
+ */
+export function pagesToMarkdown(
+  doc: PdfiumDocument,
+  indexes: readonly number[],
+  check: () => void,
+): string {
+  const { blocks, body } = readBlocks(doc, indexes, check);
   return withTitles(blocks, body)
     .map(write)
     .filter((text) => text !== '')
     .join('\n\n');
+}
+
+/**
+ * The tables of the pages (0-based `indexes`), as the text of their cells.
+ *
+ * @internal
+ */
+export function pagesToTables(
+  doc: PdfiumDocument,
+  indexes: readonly number[],
+  check: () => void,
+): Table[] {
+  return readBlocks(doc, indexes, check).blocks.flatMap((block) =>
+    block.kind === 'table'
+      ? [{ page: block.page ?? 1, rows: block.rows.map((row) => row.map(plainText)) }]
+      : [],
+  );
 }

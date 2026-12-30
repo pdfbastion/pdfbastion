@@ -138,6 +138,14 @@ shell history): prefer recipes without passwords on shared machines.`,
         await writeOutput(ctx.io, values.output ?? '-', text, force);
         return;
       }
+      case 'tables':
+        await writeOutput(
+          ctx.io,
+          values.output ?? '-',
+          `${JSON.stringify(result.tables, null, 2)}\n`,
+          force,
+        );
+        return;
       case 'info':
         await writeOutput(
           ctx.io,

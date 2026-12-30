@@ -56,6 +56,10 @@ pdfbastion text report.pdf --json
 # Get the text as Markdown, with its titles, lists and tables.
 pdfbastion text report.pdf --markdown -o report.md
 
+# Write each table as a CSV file, or print one of them.
+pdfbastion tables report.pdf -o tables/ --separator semicolon
+pdfbastion tables report.pdf --table 1
+
 # Draw the pages as images, or take out the images inside the PDF.
 pdfbastion images slides.pdf --format jpeg --dpi 200 -o slides/
 pdfbastion images slides.pdf --extract -o pictures/

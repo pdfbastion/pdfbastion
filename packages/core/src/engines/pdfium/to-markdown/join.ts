@@ -48,7 +48,7 @@ export function joinBlocks(before: Block[], after: Block[]): Block[] {
       // The end of a cell that the page cut.
       const cut = row !== undefined && filled === 1 && next[0]?.length === 0;
       const joined: TableBlock = {
-        kind: 'table',
+        ...last,
         rows: cut
           ? [
               ...last.rows.slice(0, -1),

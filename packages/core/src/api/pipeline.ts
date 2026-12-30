@@ -60,6 +60,7 @@ import type {
   OutputFile,
   PdfBastionWarning,
   RenderedPage,
+  Table,
   TextRun,
 } from './results.ts';
 
@@ -124,6 +125,11 @@ export interface ToTextOptions extends RunOptions {
 
 /** @public */
 export interface ToMarkdownOptions extends RunOptions {
+  readonly pages?: PageSelection;
+}
+
+/** @public */
+export interface ToTablesOptions extends RunOptions {
   readonly pages?: PageSelection;
 }
 
@@ -274,6 +280,12 @@ export interface PdfPipeline {
    * are left out, and so are images. A scan has no text: read it first with `ocr()`.
    */
   toMarkdown(options?: ToMarkdownOptions): Promise<string>;
+  /**
+   * The tables, as the text of their cells: those that `toMarkdown()` writes, found in the same way.
+   * Without tags, this is a guess: check the result. A table that goes on to the next page is given
+   * once. `tableToCSV()` writes one for a spreadsheet.
+   */
+  toTables(options?: ToTablesOptions): Promise<Table[]>;
   extractImages(options?: ExtractImagesOptions): Promise<OutputFile[]>;
   info(options?: RunOptions): Promise<DocumentInfo>;
 
